@@ -1,7 +1,7 @@
 """Capture every feed advertised by Tugo's public GBFS 3.0 manifest.
 
 Each run stores a complete response snapshot (including empty feeds) in
-raw_tugo_gbfs_snapshots. The daily workflow therefore preserves a daily history
+raw_tugo_gbfs_snapshots. The hourly workflow therefore preserves an hourly history
 while preview_tugo_stations exposes the latest inventory and availability.
 """
 

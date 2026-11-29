@@ -64,7 +64,8 @@
   ],
   "triggers": {
     "crons": [
-      "17 12 * * *"
+      "17 12 * * *",
+      "23 * * * *"
     ]
   },
   "vars": {
@@ -73,5 +74,11 @@
     "ACCESS_AUD": "e499a65107cb96391be204c047c5b2fe39c17b96281721fcd4f088ce2326587b",
     "BACKEND_BUILD": "6123e7f6ec6412187ea145aff05643b41e0d1e4e067987592a0ad550517324ec"
   },
-  "account_id": "8d873f67f68bf917fd9b6cc0c50c0187"
+  "account_id": "8d873f67f68bf917fd9b6cc0c50c0187",
+  "kv_namespaces": [
+    {
+      "binding": "TUGO_DATA",
+      "id": "39d6be5025d24605b4a0dae60e6a1a5a"
+    }
+  ]
 }

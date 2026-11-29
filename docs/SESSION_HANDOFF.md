@@ -1,3 +1,10 @@
+## TuGo pipeline checkpoint — November 29
+
+- Hourly GitHub GBFS snapshots use existing ingestion database secret; removed duplicate daily TuGo step.
+- Hourly Cloudflare KV station refresh serves `/api/tugo-stations` behind tester login without container startup.
+- Live source validated: 40 stations. Last-good fallback and two-hour stale warning; five-minute visible-page polling.
+- Details and SQL: `docs/TUGO_PIPELINE.md`.
+
 ## November 29 production checkpoint
 
 - Cloudflare static release: `4950e5d7-0998-4e9d-b1a7-20c1192ebab7`; backend unchanged.

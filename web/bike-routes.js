@@ -36,6 +36,25 @@
   el('map-layers').addEventListener('toggle',()=>{if(el('map-layers').open)trackProductEvent('map_layers_opened');});
   el('route-types-toggle').onclick=()=>{const button=el('route-types-toggle'),expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));el('route-filters').hidden=expanded;};
   [['route-crossings',()=>crossings],['route-stations',()=>stations],['route-wards',()=>wards]].forEach(([id,get])=>el(id).onchange=()=>{trackProductEvent('layer_changed',{layer:{'route-crossings':'crossings','route-stations':'stations','route-wards':'wards'}[id],enabled:el(id).checked});const layer=get();if(layer){if(el(id).checked)layer.addTo(map);else map.removeLayer(layer);}});
+  function renderStations(stationData){
+    const visible=stations?map.hasLayer(stations):el('route-stations').checked;
+    if(stations)map.removeLayer(stations);
+    stations=L.geoJSON(stationData,{pointToLayer:(f,ll)=>L.marker(ll,{title:f.properties.name,icon:L.divIcon({className:'station-marker',html:'<span aria-hidden="true">🚲</span>',iconSize:[28,28],iconAnchor:[14,14]})}),onEachFeature:(f,l)=>{
+      const p=f.properties,updated=p.status_reported_at||p.status_captured_at,stale=!updated||Date.now()-Date.parse(updated)>7200000,html=`<strong>${esc(p.name)}</strong>${p.is_smart?'<div>SMART · App rental</div>':''}<div>Bikes available: ${esc(p.bikes_available??'Unknown')}</div><div>Spots available: ${esc(p.spots_available??p.docks_available??p.docks??'Unknown')}</div>${stale?'<div>Availability may be out of date</div>':''}<small>Refreshed: ${updated?esc(new Date(updated).toLocaleString('en-US',{timeZone:'America/Phoenix'})):'Unknown'}</small>`;
+      l.bindTooltip(html,{className:'station-tooltip',direction:'top'}).bindPopup(html);
+    }});
+    if(visible)stations.addTo(map);
+  }
+  async function refreshStations(){
+    if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return;
+    try{
+      const response=await fetch('/api/tugo-stations',{cache:'no-store'});
+      if(!response.ok)throw Error('TuGo refresh unavailable');
+      const data=await response.json();
+      renderStations(data);
+    }catch{ /* Keep the last displayed station snapshot and its visible timestamp. */ }
+  }
+  setInterval(()=>{if(!document.hidden)refreshStations();},300000);
   fetch(view.dataset.endpoint,{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error('Map layers unavailable. Route search can still work.');return response.json();}).then(data=>{
     const byType=new Map();data.routes.features.forEach(f=>{const original=f.properties.facility_type;if(original==='OSM bicycle permission only')return;const type=aliases[original]||original;if(!colors[type])return;if(!byType.has(type))byType.set(type,[]);byType.get(type).push(f);});
     [...byType].sort(([a],[b])=>a.localeCompare(b)).forEach(([type,features])=>{
@@ -48,10 +67,8 @@
       const label=document.createElement('label'),checkbox=document.createElement('input'),swatch=document.createElement('span');checkbox.type='checkbox';checkbox.checked=el('route-network').checked;swatch.className='layer-swatch';swatch.style.background=colors[type];label.append(checkbox,swatch,document.createTextNode(type));el('route-filters').append(label);groups.set(type,{layer,checkbox});checkbox.onchange=()=>{syncNetwork();trackProductEvent('layer_changed',{layer:'facility_type',enabled:checkbox.checked});};
     });
     crossings=L.geoJSON(data.crossings,{pointToLayer:(f,ll)=>L.marker(ll,{title:'Push-button crossing',icon:L.divIcon({className:'crossing-marker',html:'<span aria-hidden="true">🚦</span>',iconSize:[26,26],iconAnchor:[13,13]})}),onEachFeature:(f,l)=>l.bindPopup(`<strong>Push-button crossing</strong><p>${esc([f.properties.Street,f.properties.Intersecti].filter(Boolean).join(' / '))}</p>`)});
-    stations=L.geoJSON(data.stations,{pointToLayer:(f,ll)=>L.marker(ll,{title:f.properties.name,icon:L.divIcon({className:'station-marker',html:'<span aria-hidden="true">🚲</span>',iconSize:[28,28],iconAnchor:[14,14]})}),onEachFeature:(f,l)=>{
-      const p=f.properties,updated=p.status_reported_at||p.status_captured_at,html=`<strong>${esc(p.name)}</strong>${p.is_smart?'<div>SMART · App rental</div>':''}<div>Bikes available: ${esc(p.bikes_available??'Unknown')}</div><div>Spots available: ${esc(p.spots_available??p.docks_available??p.docks??'Unknown')}</div><small>Refreshed: ${updated?esc(new Date(updated).toLocaleString('en-US',{timeZone:'America/Phoenix'})):'Unknown'}</small>`;
-      l.bindTooltip(html,{className:'station-tooltip',direction:'top'}).bindPopup(html);
-    }});
+    renderStations(data.stations);
+    refreshStations();
     wards=drawWards(map,data.wards,undefined,false);refresh();el('route-data-status').textContent='Routes cover Tucson and the surrounding three-mile area.';
   }).catch(error=>el('route-data-status').textContent=error.message);
   window.addEventListener('resize',()=>map.invalidateSize());

@@ -1,3 +1,7 @@
+## TuGo hourly pipeline — November 29, 2026
+
+Hourly GBFS history now has its own GitHub workflow. The beta reads hourly station GeoJSON from Cloudflare KV without waking the router; see `docs/TUGO_PIPELINE.md`. GIS snapshots and research retention remain separate.
+
 # Tucson Bikes foundation plan
 
 November 29 basemap/performance fix deployed, Worker62f9fcc5-8f22-4256-8a37-5ff17841e299.

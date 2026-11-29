@@ -1,0 +1,24 @@
+name: Capture TuGo station data
+on:
+  schedule:
+    - cron: '11 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tugo-ingestion
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests==2.34.2 psycopg2-binary==2.9.12 python-dotenv==1.2.2
+      - name: Capture complete GBFS feeds in the existing ingestion database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python pull_tugo_gbfs.py

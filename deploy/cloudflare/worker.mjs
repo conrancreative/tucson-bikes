@@ -1,3 +1,4 @@
+import {refreshTugo} from './tugo.mjs';
 import {DurableObject} from 'cloudflare:workers';
 import {handle,privateResponse} from './handler.mjs';
 import {backendRequest,safeBackendError,ensureBackend,backendName} from './backend.mjs';
@@ -30,6 +31,7 @@ export default {
   catch(error){console.error('backend_proxy_failed',safeBackendError(error,env));return privateResponse(Response.json({error:'The service is unavailable. Please try again.'},{status:503}));}
  },
  async scheduled(controller,env){
+  if(controller.cron==='23 * * * *'){await refreshTugo(env);return;}
   const result=await env.BACKEND.getByName(backendName(env)).fetch(new Request('http://container/internal/retention',{
    method:'POST',headers:{'X-Backend-Token':env.BACKEND_TOKEN,'X-Research-Owner':'verified'}}));
   if(!result.ok)throw Error('Research retention failed');
