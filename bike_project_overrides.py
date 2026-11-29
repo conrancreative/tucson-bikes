@@ -1,0 +1,231 @@
+"""Private completed-project evidence shared by ingestion, router and preview."""
+
+import hashlib
+import json
+import math
+from collections import defaultdict
+
+from shapely.geometry import shape, mapping,LineString,Point
+from build_bikeway_catalog import normalized_street
+
+
+def road_key(name):
+    words=normalized_street(name).split()
+    return ' '.join(w for w in words if w not in {'n','s','e','w'})
+
+
+def inherit_roundabout_facilities(edges,nodes,tagged_nodes):
+    """Carry a confirmed bike corridor through its genuine roundabout nodes.
+
+    Require matching corridor identity on opposite arms. A single nearby bike
+    street or two adjacent carriageway nodes cannot classify a whole circle.
+    Direction, barriers and turn restrictions are not relaxed.
+    """
+    from bicycle_evidence import bicycle_evidence
+    from validate_routing_network import edge_status
+    order=['Shared-Use Path','Separated Bike Lane','Enhanced Bike Route','Bike Boulevard','Bike Lane','Bike Route']
+    circles=defaultdict(list);incident=defaultdict(list)
+    for edge in edges:
+        for node in (edge['from'],edge['to']):incident[node].append(edge)
+        if edge['tags'].get('junction')=='roundabout':circles[edge['way_id']].append(edge)
+    for way,circle in circles.items():
+        circle_nodes={n for e in circle for n in (e['from'],e['to'])}
+        center=[sum(nodes[n]['metric'][i] for n in circle_nodes)/len(circle_nodes) for i in (0,1)]
+        corridors=defaultdict(dict)
+        for node in circle_nodes:
+            for edge in incident[node]:
+                if edge['way_id']==way or edge['status'] not in ('supported','ordinary_street_pending'):
+                    continue
+                project=edge.get('project_override')
+                matches=edge.get('agency_matches',[])
+                if project:
+                    kind=project['facility_type'];source='project_override';identity='project:'+project['id']
+                elif matches:
+                    kind=max((m['facility_type'] for m in matches if m['facility_type'] in order),key=order.index,default=None)
+                    source='pag';identity='road:'+road_key(edge['tags'].get('name'))
+                else:
+                    evidence=bicycle_evidence(edge['tags'],[],edge.get('osm_route_ids',[]))
+                    if evidence['reason']!='osm_bicycle_infrastructure':continue
+                    cycle={v for k,v in edge['tags'].items() if k=='cycleway' or k.startswith('cycleway:')}
+                    kind='Separated Bike Lane' if cycle & {'track','opposite_track'} else 'Bike Lane' if cycle & {'lane','opposite_lane'} else 'Bike Route'
+                    source='osm';identity='road:'+road_key(edge['tags'].get('name'))
+                if kind and identity not in ('road:','project:'):
+                    corridors[identity][node]=(kind,source,edge['id'])
+        eligible=[]
+        for identity,arms in corridors.items():
+            for a in arms:
+                for b in arms:
+                    x=[nodes[a]['metric'][i]-center[i] for i in (0,1)]
+                    y=[nodes[b]['metric'][i]-center[i] for i in (0,1)]
+                    magnitude=math.hypot(*x)*math.hypot(*y)
+                    if magnitude and sum(u*v for u,v in zip(x,y))/magnitude <= math.cos(math.radians(100)):
+                        kind=max((arms[a][0],arms[b][0]),key=order.index)
+                        source=max((arms[a][1],arms[b][1]),key=['project_override','pag','osm'].index)
+                        eligible.append((kind,source,identity,[arms[a][2],arms[b][2]]))
+        if not eligible:continue
+        kind,source,identity,evidence=min(eligible,key=lambda x:(['project_override','pag','osm'].index(x[1]),order.index(x[0])))
+        for edge in circle:
+            if edge.get('project_override') or edge.get('agency_matches'):continue
+            proof={'facility_type':kind,'source':source,'corridor':identity,'evidence_edges':evidence,'kind':'roundabout_continuity'}
+            effective=[{'objectid':'junction:'+str(way),'facility_type':kind}]
+            state,reason=edge_status(edge['tags'],effective,[tagged_nodes.get(edge['from'],{}),tagged_nodes.get(edge['to'],{})])
+            if state=='supported' and edge['direction_resolved']:
+                edge.update(status=state,reason='bike_corridor_roundabout',junction_inheritance=proof,
+                            evidence={'source':source,'bicycle_candidate':True,'reason':'bike_corridor_roundabout'})
+
+
+def project_crossing_controls(controls,edges,nodes,forbidden,matches,movements,reviews):
+    """Match an agency signal to a connected, explicitly updated junction chain.
+
+    Road identity, cross-street identity, short geometry and actual edge/node
+    connectivity must all agree. A project does not create a signal by itself.
+    """
+    incoming=defaultdict(list);outgoing=defaultdict(list);links=defaultdict(dict)
+    for edge in edges:
+        p=edge.get('project_override')
+        if not p or edge['status'] not in ('supported','ordinary_street_pending'):continue
+        incoming[edge['to']].append(edge);outgoing[edge['from']].append(edge)
+        if p.get('is_junction') and edge['tags'].get('junction')!='roundabout':
+            links[p['id']][(edge['way_id'],min(edge['from'],edge['to']),max(edge['from'],edge['to']))]=edge
+    movement_map={(m['from_edge'],m['to_edge']):m for m in movements}
+    for control in controls:
+        names={road_key(control['properties'].get(k)) for k in ('Street','Intersecti')}
+        names.discard('')
+        if len(names)<2:continue
+        candidates=[]
+        for project,physical in links.items():
+            close=[e for e in physical.values() if road_key(e['project_override']['road_name']) in names and
+                   road_key(e['tags'].get('name')) in names and
+                   LineString([nodes[e['from']]['metric'],nodes[e['to']]['metric']]).distance(control['metric'])<=25]
+            # Connected components prevent one signal being spread to separate junctions.
+            remaining=set(range(len(close)))
+            while remaining:
+                todo=[remaining.pop()];component=[];connected=set()
+                while todo:
+                    edge=close[todo.pop()];component.append(edge);connected.update((edge['from'],edge['to']))
+                    adjacent={i for i in remaining if {close[i]['from'],close[i]['to']} & connected}
+                    remaining-=adjacent;todo.extend(adjacent)
+                if sum(e['meters'] for e in component)>120:continue
+                if any(Point(nodes[n]['metric']).distance(control['metric'])>60 for n in connected):continue
+                arms={n for n in connected for e in incoming[n]+outgoing[n]
+                      if not e['project_override'].get('is_junction') and e['project_override']['id']==project}
+                if len(arms)>=2:candidates.append((project,connected,component))
+        if len(candidates)!=1:continue
+        project,connected,component=candidates[0];added=[]
+        for node in connected:
+            for a in incoming[node]:
+                for b in outgoing[node]:
+                    if a['from']==b['to'] or (a['id'],b['id']) in forbidden:continue
+                    if a['project_override']['id']!=project or b['project_override']['id']!=project:continue
+                    if not (a['project_override'].get('is_junction') or b['project_override'].get('is_junction')):continue
+                    key=(a['id'],b['id'])
+                    movement=movement_map.setdefault(key,{'from_edge':key[0],'to_edge':key[1],'via_node':node,
+                                                          'cost_class':'controlled_crossing','controls':[]})
+                    if control['id'] not in movement['controls']:movement['controls'].append(control['id'])
+                    added.append(list(key))
+        if added:
+            reviews=[r for r in reviews if r['id']!=control['id']]
+            matches=[m for m in matches if m['id']!=control['id']]
+            matches.append({**control['public'],'nodes':sorted(connected),'movements':added,
+                            'method':'agency_signal_and_completed_project_junction','project_id':project})
+    return matches,list(movement_map.values()),reviews
+
+
+def override_fingerprint(cursor):
+    cursor.execute("select to_regclass('public.ref_bike_project_overrides')")
+    if not cursor.fetchone()[0]:
+        return None
+    cursor.execute("""select project_id::text,status,source_record,network_extract_sha256,
+        st_astext(geom),updated_at::text from ref_bike_project_overrides order by project_id""")
+    rows=cursor.fetchall()
+    cursor.execute('select project_id::text,way_id,node_a,node_b,is_junction from bike_project_override_edges order by project_id,way_id,node_a,node_b')
+    return hashlib.sha256(json.dumps([rows,cursor.fetchall()],sort_keys=True,default=str).encode()).hexdigest()
+
+
+def load_edge_overrides(cursor):
+    """Only apply matches made against the current local network snapshot."""
+    cursor.execute("select to_regclass('public.ref_bike_project_overrides')")
+    if not cursor.fetchone()[0]:
+        return {}
+    cursor.execute("""select p.project_id::text,p.road_name,p.facility_type,p.speed_limit_mph,
+        p.vehicle_lane_count,p.direction,p.observed_on::text,p.source_url,p.source_row,p.evidence,
+        e.way_id,e.node_a,e.node_b,e.is_junction,p.status
+        from ref_bike_project_overrides p join bike_project_override_edges e using(project_id)
+        join osm_network_snapshots s on s.scope_key=p.scope_key
+        where p.status in ('completed','verified_existing') and p.network_extract_sha256=s.extract_sha256
+        order by p.project_id,e.way_id,e.node_a,e.node_b""")
+    result={}
+    for identifier,road,kind,speed,lanes,direction,date,url,row,evidence,way,a,b,junction,status in cursor:
+        record={'id':identifier,'road_name':road,'facility_type':kind,'speed_mph':speed,
+                'lanes':lanes,'direction':direction,'observed_on':date,'source_url':url,
+                'source_row':row,'evidence':evidence,'is_junction':junction,'status':status}
+        if junction:
+            record['speed_mph']=record['lanes']=None
+        key=(way,a,b)
+        if key in result and result[key]['id'] != identifier:
+            raise ValueError(f'Overlapping completed-project updates on {road}; resolve the overlapping rows.')
+        result[key]=record
+    return result
+
+
+def project_map_features(cursor):
+    cursor.execute("select to_regclass('public.ref_bike_project_overrides')")
+    if not cursor.fetchone()[0]:
+        return []
+    cursor.execute("""select p.project_id::text,p.road_name,p.facility_type,p.observed_on::text,
+        p.source_url,p.source_row,p.speed_limit_mph,p.vehicle_lane_count,p.evidence,
+        p.start_cross_street,p.end_cross_street,st_asgeojson(p.geom)::json,
+        st_asgeojson(st_transform(st_buffer(st_transform(p.geom,32612),12),4326))::json,
+        st_length(p.geom::geography)/1609.344,
+        p.network_extract_sha256=s.extract_sha256,
+        (select array_agg(distinct e.way_id::text) from bike_project_override_edges e where e.project_id=p.project_id),p.status
+        from ref_bike_project_overrides p join osm_network_snapshots s using(scope_key)
+        where p.status in ('completed','verified_existing') order by project_id""")
+    result=[]
+    for identifier,road,kind,date,url,row,speed,lanes,evidence,start,end,geo,buffer,miles,current,way_ids,status in cursor:
+        result.append({'type':'Feature','id':'project:'+identifier,'geometry':geo,'_mask':buffer,'_current':current,'_way_ids':way_ids or [],
+            'properties':{'section_id':'project:'+identifier,'source':'project_override','source_id':identifier,
+                'source_url':url,'source_date':date,'street':road,'facility_type':kind,'length_miles':miles,
+                'bikeway_ids':['project:'+identifier],'bikeway_names':[road+' project update'],
+                'facts':{'status':status,'source_row':row,'speed_limit_mph':speed,'vehicle_lane_count':lanes,
+                         'evidence':evidence,'start_cross_street':start,'end_cross_street':end}}})
+    return result
+
+
+def apply_map_overrides(data, projects, cursor=None):
+    """Clip lower-precedence display records only on the same road and extent."""
+    stale=[p['properties']['street'] for p in projects if not p['_current']]
+    projects=[p for p in projects if p['_current']]
+    for project in projects:
+        mask=shape(project.pop('_mask'))
+        project.pop('_current')
+        way_ids=set(project.pop('_way_ids',[]))
+        membership=set(project['properties']['bikeway_ids'])
+        for feature in data['routes']['features']:
+            props=feature['properties']
+            same_road=road_key(props.get('street')) == road_key(project['properties']['street'])
+            same_way=props.get('source')=='osm' and str(props.get('source_id')) in way_ids
+            if props.get('source')=='project_override' or not (same_road or same_way):
+                continue
+            geometry=shape(feature['geometry']) if feature.get('geometry') else None
+            if geometry is None or not geometry.intersects(mask):
+                continue
+            membership.update(props.get('bikeway_ids',[]))
+            remaining=geometry.difference(mask)
+            feature['geometry']=mapping(remaining) if not remaining.is_empty else None
+            if not remaining.is_empty and cursor is not None:
+                cursor.execute('select st_length(st_setsrid(st_geomfromgeojson(%s),4326)::geography)/1609.344',
+                               (json.dumps(mapping(remaining)),))
+                props['length_miles']=cursor.fetchone()[0]
+        project['properties']['bikeway_ids']=sorted(membership)
+        data['routes']['features'].append(project)
+        if 'catalog' in data:
+            props=project['properties']
+            data['catalog'].append({'id':project['id'],'name':props['street']+' · completed project',
+                'kind':'project_override','source_names':[props['street']],
+                'details':{'sources':{'project_override':{'sections':1,'source_miles':round(props['length_miles'],2),
+                    'geometry_groups':1}},'facility_types':[props['facility_type']],'streets':[props['street']]}})
+    data['routes']['features']=[f for f in data['routes']['features'] if f.get('geometry')]
+    data['project_updates']={'active':len(projects),'stale_roads':stale,
+                            'precedence':['project_override','pag','osm']}
+    return data

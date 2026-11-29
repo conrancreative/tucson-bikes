@@ -1,0 +1,4358 @@
+{
+  "version": "tucson-public-100-v2",
+  "seed": 20261124,
+  "cases": [
+    {
+      "id": "journey-001",
+      "start_place_id": "reference-hop-shop",
+      "finish_place_id": "reference-cafe-passe",
+      "name": "Tucson Hop Shop \u2192 Caf\u00e9 Passe",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "reference-cafe-passe|reference-hop-shop",
+      "review_status": "not_reviewed",
+      "reference_basis": "existing public Hop Shop example"
+    },
+    {
+      "id": "journey-002",
+      "start_place_id": "reference-cafe-passe",
+      "finish_place_id": "reference-hop-shop",
+      "name": "Caf\u00e9 Passe \u2192 Tucson Hop Shop",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "reference-cafe-passe|reference-hop-shop",
+      "review_status": "not_reviewed",
+      "reference_basis": "existing public Hop Shop example"
+    },
+    {
+      "id": "journey-003",
+      "start_place_id": "osm-way-236730174",
+      "finish_place_id": "osm-way-462246050",
+      "name": "Roy Laos Transit Center \u2192 Manuel Herrera Junior Park",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "osm-way-236730174|osm-way-462246050",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-004",
+      "start_place_id": "osm-way-1061544625",
+      "finish_place_id": "osm-way-441860663",
+      "name": "Sprouts Farmers Market \u2192 Gadsden-Pacific Division Toy Train Operating Museum",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "osm-way-1061544625|osm-way-441860663",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-005",
+      "start_place_id": "osm-way-818867877",
+      "finish_place_id": "osm-node-14031733301",
+      "name": "Pima Community College East Campus \u2192 W. Anne Gibson-Esmond Station Library",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "osm-node-14031733301|osm-way-818867877",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-006",
+      "start_place_id": "osm-way-275617882",
+      "finish_place_id": "osm-way-984519529",
+      "name": "Children's Memorial Park \u2192 Laser Tag",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "osm-way-275617882|osm-way-984519529",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-007",
+      "start_place_id": "osm-node-12535642131",
+      "finish_place_id": "osm-way-32942742",
+      "name": "Hello Bicycle \u2192 Arizona State Museum South",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "osm-node-12535642131|osm-way-32942742",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-008",
+      "start_place_id": "osm-way-590879272",
+      "finish_place_id": "osm-way-1016731194",
+      "name": "Fred Archer Community Center \u2192 Flowing Wells Library",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "osm-way-1016731194|osm-way-590879272",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-009",
+      "start_place_id": "osm-node-7998330649",
+      "finish_place_id": "osm-way-838356166",
+      "name": "University of Phoenix \u2192 Albertsons",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "osm-node-7998330649|osm-way-838356166",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-010",
+      "start_place_id": "osm-node-10744405271",
+      "finish_place_id": "osm-way-229558301",
+      "name": "Children\u2019s Museum Oro Valley \u2192 Tohono Tadai Transit Center",
+      "group": "reference_review",
+      "split": "development",
+      "pair_family": "osm-node-10744405271|osm-way-229558301",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-011",
+      "start_place_id": "osm-way-588863536",
+      "finish_place_id": "osm-way-477544812",
+      "name": "Starbucks \u2192 El Pueblo Activity Center",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-477544812|osm-way-588863536",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-012",
+      "start_place_id": "osm-way-477544812",
+      "finish_place_id": "osm-way-588863536",
+      "name": "El Pueblo Activity Center \u2192 Starbucks",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-477544812|osm-way-588863536",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-013",
+      "start_place_id": "osm-node-9065189817",
+      "finish_place_id": "osm-way-872062016",
+      "name": "BICAS (Bicycle Inter-Community Art & Salvage) \u2192 Sky Island Bikes",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-node-9065189817|osm-way-872062016",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-014",
+      "start_place_id": "osm-way-872062016",
+      "finish_place_id": "osm-node-9065189817",
+      "name": "Sky Island Bikes \u2192 BICAS (Bicycle Inter-Community Art & Salvage)",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-node-9065189817|osm-way-872062016",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-015",
+      "start_place_id": "osm-way-817343681",
+      "finish_place_id": "osm-way-229488734",
+      "name": "Civano Community Building \u2192 Desert Aire Park",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-229488734|osm-way-817343681",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-016",
+      "start_place_id": "osm-way-229488734",
+      "finish_place_id": "osm-way-817343681",
+      "name": "Desert Aire Park \u2192 Civano Community Building",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-229488734|osm-way-817343681",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-017",
+      "start_place_id": "osm-way-1053155946",
+      "finish_place_id": "osm-way-331952431",
+      "name": "Yup Yup Aquatics \u2192 Northwest YMCA",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-1053155946|osm-way-331952431",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-018",
+      "start_place_id": "osm-way-331952431",
+      "finish_place_id": "osm-way-1053155946",
+      "name": "Northwest YMCA \u2192 Yup Yup Aquatics",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-1053155946|osm-way-331952431",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-019",
+      "start_place_id": "osm-way-463356290",
+      "finish_place_id": "osm-node-5623667508",
+      "name": "Walmart Neighborhood Market \u2192 Food City",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-node-5623667508|osm-way-463356290",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-020",
+      "start_place_id": "osm-node-5623667508",
+      "finish_place_id": "osm-way-463356290",
+      "name": "Food City \u2192 Walmart Neighborhood Market",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-node-5623667508|osm-way-463356290",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-021",
+      "start_place_id": "osm-node-12439649963",
+      "finish_place_id": "osm-way-221565619",
+      "name": "Bazil's \u2192 Paseo Del Rio Neighborhood Park",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-node-12439649963|osm-way-221565619",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-022",
+      "start_place_id": "osm-way-221565619",
+      "finish_place_id": "osm-node-12439649963",
+      "name": "Paseo Del Rio Neighborhood Park \u2192 Bazil's",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-node-12439649963|osm-way-221565619",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-023",
+      "start_place_id": "osm-way-666784253",
+      "finish_place_id": "osm-way-380184643",
+      "name": "Tucson Greyhound Bus Depot \u2192 Santa Rosa Library",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-380184643|osm-way-666784253",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-024",
+      "start_place_id": "osm-way-380184643",
+      "finish_place_id": "osm-way-666784253",
+      "name": "Santa Rosa Library \u2192 Tucson Greyhound Bus Depot",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-380184643|osm-way-666784253",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-025",
+      "start_place_id": "osm-way-1084323545",
+      "finish_place_id": "osm-node-13686784479",
+      "name": "Pima Community College Northwest \u2192 Bicycle Ranch",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-node-13686784479|osm-way-1084323545",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-026",
+      "start_place_id": "osm-node-13686784479",
+      "finish_place_id": "osm-way-1084323545",
+      "name": "Bicycle Ranch \u2192 Pima Community College Northwest",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-node-13686784479|osm-way-1084323545",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-027",
+      "start_place_id": "osm-way-867837240",
+      "finish_place_id": "osm-way-836190115",
+      "name": "Pima County Library \u2192 Miller-Golf Links Library",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-836190115|osm-way-867837240",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-028",
+      "start_place_id": "osm-way-836190115",
+      "finish_place_id": "osm-way-867837240",
+      "name": "Miller-Golf Links Library \u2192 Pima County Library",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-836190115|osm-way-867837240",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-029",
+      "start_place_id": "osm-way-160220805",
+      "finish_place_id": "osm-way-507945459",
+      "name": "James C Thomas Park \u2192 Century Theaters at Tucson Marketplace",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-way-160220805|osm-way-507945459",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-030",
+      "start_place_id": "osm-node-1651994559",
+      "finish_place_id": "osm-way-229520494",
+      "name": "Starbucks \u2192 Fry's Food and Drug",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-1651994559|osm-way-229520494",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-031",
+      "start_place_id": "osm-way-975085138",
+      "finish_place_id": "osm-way-899344096",
+      "name": "Frances McClelland Leadership Center \u2192 San Pedro Chapel",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-899344096|osm-way-975085138",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-032",
+      "start_place_id": "osm-way-845867106",
+      "finish_place_id": "osm-way-479624392",
+      "name": "Pressroom Fitness \u2192 Golf Links/Park & Ride (inside)",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-way-479624392|osm-way-845867106",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-033",
+      "start_place_id": "osm-way-738060932",
+      "finish_place_id": "osm-way-402203894",
+      "name": "AMC Foothills 15 \u2192 International Wildlife Museum",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-way-402203894|osm-way-738060932",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-034",
+      "start_place_id": "osm-node-1677184724",
+      "finish_place_id": "osm-way-845239711",
+      "name": "Starbucks \u2192 Street Scene Park",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-1677184724|osm-way-845239711",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-035",
+      "start_place_id": "osm-way-884550532",
+      "finish_place_id": "osm-way-1106214294",
+      "name": "Fry's Food and Drug \u2192 Sprouts Farmers Market",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-way-1106214294|osm-way-884550532",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-036",
+      "start_place_id": "osm-node-11696678837",
+      "finish_place_id": "osm-way-232271647",
+      "name": "Putney's Pitstop Sports Bar & Grill \u2192 Tucson Racquet and Fitness Club",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-11696678837|osm-way-232271647",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-037",
+      "start_place_id": "osm-way-897721879",
+      "finish_place_id": "osm-way-435571786",
+      "name": "Grand Canyon University \u2192 Pima Community College",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-way-435571786|osm-way-897721879",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-038",
+      "start_place_id": "osm-node-14071972123",
+      "finish_place_id": "osm-node-11017983250",
+      "name": "Tucson Endurance Performance Center \u2192 Sabino Cycles",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-11017983250|osm-node-14071972123",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-039",
+      "start_place_id": "osm-way-692509563",
+      "finish_place_id": "osm-way-487080933",
+      "name": "MIssion Public Library \u2192 Ebonee Marie Moody Park",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-487080933|osm-way-692509563",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-040",
+      "start_place_id": "osm-node-12586246489",
+      "finish_place_id": "osm-way-477544810",
+      "name": "Red Captain Coffee Company \u2192 Frank De La Cruz-El Pueblo Library",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-12586246489|osm-way-477544810",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-041",
+      "start_place_id": "osm-node-1237765261",
+      "finish_place_id": "osm-way-895999371",
+      "name": "Tucson \u2192 Santa Rosa Neighborhood Center",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-1237765261|osm-way-895999371",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-042",
+      "start_place_id": "osm-way-529801073",
+      "finish_place_id": "osm-way-39242192",
+      "name": "Stefan Gollob Park \u2192 Galaxy Tucson",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-39242192|osm-way-529801073",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-043",
+      "start_place_id": "osm-way-164209600",
+      "finish_place_id": "osm-way-965789465",
+      "name": "Feliz Paseos Park \u2192 Safeway",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-way-164209600|osm-way-965789465",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-044",
+      "start_place_id": "osm-node-12444783528",
+      "finish_place_id": "osm-node-6374448185",
+      "name": "Tap + Bottle \u2192 Natural Grocers",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-12444783528|osm-node-6374448185",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-045",
+      "start_place_id": "osm-way-487080188",
+      "finish_place_id": "osm-way-117767654",
+      "name": "Midvale Fitness Park \u2192 Bravo Park",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-117767654|osm-way-487080188",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-046",
+      "start_place_id": "osm-way-230173073",
+      "finish_place_id": "osm-node-8091934539",
+      "name": "Duffy Family & Community Center \u2192 Blacklidge Community Collective",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-8091934539|osm-way-230173073",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-047",
+      "start_place_id": "osm-node-9042090117",
+      "finish_place_id": "osm-way-315823600",
+      "name": "Roadrunner Bicycles \u2192 ProBike",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-9042090117|osm-way-315823600",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-048",
+      "start_place_id": "osm-way-1023136624",
+      "finish_place_id": "osm-way-308482225",
+      "name": "Topgolf \u2192 Sporting Chance Center",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-1023136624|osm-way-308482225",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-049",
+      "start_place_id": "osm-way-236025787",
+      "finish_place_id": "osm-way-871529635",
+      "name": "Sprouts Farmers Market \u2192 Nimbus Brewing Company",
+      "group": "common_trips",
+      "split": "development",
+      "pair_family": "osm-way-236025787|osm-way-871529635",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-050",
+      "start_place_id": "osm-node-1235442103",
+      "finish_place_id": "osm-node-1225954623",
+      "name": "Starbucks \u2192 Starbucks",
+      "group": "common_trips",
+      "split": "holdout",
+      "pair_family": "osm-node-1225954623|osm-node-1235442103",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-051",
+      "start_place_id": "osm-way-330930429",
+      "finish_place_id": "osm-way-871070109",
+      "name": "Fry's Food and Drug \u2192 Veterans Memorial Plaza",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-330930429|osm-way-871070109",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-052",
+      "start_place_id": "osm-way-871070109",
+      "finish_place_id": "osm-way-330930429",
+      "name": "Veterans Memorial Plaza \u2192 Fry's Food and Drug",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-330930429|osm-way-871070109",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-053",
+      "start_place_id": "osm-way-230812079",
+      "finish_place_id": "osm-way-959715984",
+      "name": "The Drawing Studio \u2192 Pima Community College",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-230812079|osm-way-959715984",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-054",
+      "start_place_id": "osm-way-959715984",
+      "finish_place_id": "osm-way-230812079",
+      "name": "Pima Community College \u2192 The Drawing Studio",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-230812079|osm-way-959715984",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-055",
+      "start_place_id": "osm-way-253751144",
+      "finish_place_id": "osm-way-788071432",
+      "name": "Kirk-Bear Canyon Public Library \u2192 Broadway Bicycles",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-253751144|osm-way-788071432",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-056",
+      "start_place_id": "osm-way-788071432",
+      "finish_place_id": "osm-way-253751144",
+      "name": "Broadway Bicycles \u2192 Kirk-Bear Canyon Public Library",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-253751144|osm-way-788071432",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-057",
+      "start_place_id": "osm-way-324900147",
+      "finish_place_id": "osm-node-6484669271",
+      "name": "Wildwood Park \u2192 Demont Family Swim School",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-node-6484669271|osm-way-324900147",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-058",
+      "start_place_id": "osm-node-6484669271",
+      "finish_place_id": "osm-way-324900147",
+      "name": "Demont Family Swim School \u2192 Wildwood Park",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-node-6484669271|osm-way-324900147",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-059",
+      "start_place_id": "osm-way-368887995",
+      "finish_place_id": "osm-way-330930428",
+      "name": "Walmart Supercenter \u2192 Food City",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-330930428|osm-way-368887995",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-060",
+      "start_place_id": "osm-way-330930428",
+      "finish_place_id": "osm-way-368887995",
+      "name": "Food City \u2192 Walmart Supercenter",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-330930428|osm-way-368887995",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-061",
+      "start_place_id": "osm-node-5411218824",
+      "finish_place_id": "osm-node-6222259785",
+      "name": "Arizona Wine Collective \u2192 Fini's Landing",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-node-5411218824|osm-node-6222259785",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-062",
+      "start_place_id": "osm-node-4414001868",
+      "finish_place_id": "osm-node-407919783",
+      "name": "Arizona Historical Society Downtown Museum \u2192 Museum of Art",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-node-407919783|osm-node-4414001868",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-063",
+      "start_place_id": "osm-way-235913812",
+      "finish_place_id": "osm-way-316167654",
+      "name": "Palo Verde Park \u2192 Murphy Wilmot Branch Library",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-way-235913812|osm-way-316167654",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-064",
+      "start_place_id": "osm-way-326532275",
+      "finish_place_id": "osm-way-427552435",
+      "name": "Juhan Park \u2192 Grijalva Park",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-way-326532275|osm-way-427552435",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-065",
+      "start_place_id": "osm-way-1057245423",
+      "finish_place_id": "osm-way-229520891",
+      "name": "Carmelin Castro \u00cdtom Us\u00edm Children's Park \u2192 Trader Joe's",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-1057245423|osm-way-229520891",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-066",
+      "start_place_id": "osm-way-401061317",
+      "finish_place_id": "osm-way-229822328",
+      "name": "AHSC Library \u2192 Eckstrom-Columbus Branch Library",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-229822328|osm-way-401061317",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-067",
+      "start_place_id": "osm-way-838366640",
+      "finish_place_id": "osm-way-563496432",
+      "name": "Copper Spoke Cycles \u2192 Albertsons",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-563496432|osm-way-838366640",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-068",
+      "start_place_id": "osm-way-330930452",
+      "finish_place_id": "osm-way-387116138",
+      "name": "Sunny Daze Caf\u00e9 \u2192 Rudy Garcia Park",
+      "group": "infrastructure_challenges",
+      "split": "development",
+      "pair_family": "osm-way-330930452|osm-way-387116138",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-069",
+      "start_place_id": "osm-way-310702007",
+      "finish_place_id": "osm-way-311142171",
+      "name": "Riley's Irish Travern \u2192 Whole Foods Market",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-way-310702007|osm-way-311142171",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-070",
+      "start_place_id": "osm-node-10577042439",
+      "finish_place_id": "osm-way-892528634",
+      "name": "Tucson Desert Art Museum \u2192 Southeast Houghton Area Recharge Project",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-node-10577042439|osm-way-892528634",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-071",
+      "start_place_id": "osm-node-837524481",
+      "finish_place_id": "osm-node-4401580899",
+      "name": "Caff\u00e9 Luc\u00e9 \u2192 JJ Bicycles",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-node-4401580899|osm-node-837524481",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-072",
+      "start_place_id": "osm-way-221565625",
+      "finish_place_id": "osm-way-1195334228",
+      "name": "Albertsons \u2192 Richardson Park",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-way-1195334228|osm-way-221565625",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-073",
+      "start_place_id": "osm-way-883950781",
+      "finish_place_id": "osm-way-1009755452",
+      "name": "Starbucks \u2192 Old Nogales Park",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-way-1009755452|osm-way-883950781",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-074",
+      "start_place_id": "osm-node-13573868329",
+      "finish_place_id": "osm-node-9164088210",
+      "name": "Quincie Douglas Pool \u2192 Cicli Noe",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-node-13573868329|osm-node-9164088210",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-075",
+      "start_place_id": "osm-way-520160430",
+      "finish_place_id": "osm-way-1545309686",
+      "name": "Walmart Neighborhood Market \u2192 Black Rock Coffee",
+      "group": "infrastructure_challenges",
+      "split": "holdout",
+      "pair_family": "osm-way-1545309686|osm-way-520160430",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-076",
+      "start_place_id": "osm-node-9799703359",
+      "finish_place_id": "osm-way-1052487703",
+      "name": "Lee Lee Oriental Supermarket \u2192 Bashas'",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-node-9799703359|osm-way-1052487703",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-077",
+      "start_place_id": "osm-way-1052487703",
+      "finish_place_id": "osm-node-9799703359",
+      "name": "Bashas' \u2192 Lee Lee Oriental Supermarket",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-node-9799703359|osm-way-1052487703",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-078",
+      "start_place_id": "osm-way-240895480",
+      "finish_place_id": "osm-node-1229573397",
+      "name": "Limberlost Family Park \u2192 Starbucks",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-node-1229573397|osm-way-240895480",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-079",
+      "start_place_id": "osm-node-1229573397",
+      "finish_place_id": "osm-way-240895480",
+      "name": "Starbucks \u2192 Limberlost Family Park",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-node-1229573397|osm-way-240895480",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-080",
+      "start_place_id": "osm-way-616841434",
+      "finish_place_id": "osm-way-1204758358",
+      "name": "Parque del Prisidio \u2192 Barrio Brewing Company",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-way-1204758358|osm-way-616841434",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-081",
+      "start_place_id": "osm-way-1204758358",
+      "finish_place_id": "osm-way-616841434",
+      "name": "Barrio Brewing Company \u2192 Parque del Prisidio",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-way-1204758358|osm-way-616841434",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-082",
+      "start_place_id": "osm-way-329054438",
+      "finish_place_id": "osm-way-32977373",
+      "name": "Pima Community College (Downtown Campus) \u2192 Ronstadt Transit Center",
+      "group": "sparse_infrastructure",
+      "split": "holdout",
+      "pair_family": "osm-way-329054438|osm-way-32977373",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-083",
+      "start_place_id": "osm-way-737852295",
+      "finish_place_id": "osm-way-38083309",
+      "name": "Cinemark \u2192 Ice Rink",
+      "group": "sparse_infrastructure",
+      "split": "holdout",
+      "pair_family": "osm-way-38083309|osm-way-737852295",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-084",
+      "start_place_id": "osm-way-965789670",
+      "finish_place_id": "osm-way-480233770",
+      "name": "Safeway \u2192 Bashas'",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-way-480233770|osm-way-965789670",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-085",
+      "start_place_id": "osm-way-1026140045",
+      "finish_place_id": "osm-node-6633097492",
+      "name": "The Edge A Tucson Bar \u2192 Starbucks",
+      "group": "sparse_infrastructure",
+      "split": "holdout",
+      "pair_family": "osm-node-6633097492|osm-way-1026140045",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-086",
+      "start_place_id": "osm-node-14079549502",
+      "finish_place_id": "osm-way-1225326898",
+      "name": "Kino Pickleball Courts \u2192 Deer Park",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-node-14079549502|osm-way-1225326898",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-087",
+      "start_place_id": "osm-way-34690693",
+      "finish_place_id": "osm-node-5265318680",
+      "name": "Armory Park Center \u2192 Hellenic Community Center",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-node-5265318680|osm-way-34690693",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-088",
+      "start_place_id": "osm-node-11128945053",
+      "finish_place_id": "osm-way-38607928",
+      "name": "Safeway \u2192 Fry's Food and Drug",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-node-11128945053|osm-way-38607928",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-089",
+      "start_place_id": "osm-way-711864540",
+      "finish_place_id": "osm-way-1347359743",
+      "name": "Starbucks \u2192 Meander Bend Park",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-way-1347359743|osm-way-711864540",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-090",
+      "start_place_id": "osm-node-3070905444",
+      "finish_place_id": "osm-way-243738218",
+      "name": "JW Market \u2192 Rillito Park and Racetrack",
+      "group": "sparse_infrastructure",
+      "split": "development",
+      "pair_family": "osm-node-3070905444|osm-way-243738218",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-091",
+      "start_place_id": "osm-way-477544805",
+      "finish_place_id": "osm-node-8988644212",
+      "name": "El Pueblo Senior Center \u2192 Pima Community College",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-node-8988644212|osm-way-477544805",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-092",
+      "start_place_id": "osm-node-8988644212",
+      "finish_place_id": "osm-way-477544805",
+      "name": "Pima Community College \u2192 El Pueblo Senior Center",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-node-8988644212|osm-way-477544805",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-093",
+      "start_place_id": "osm-way-1057676415",
+      "finish_place_id": "osm-way-220420559",
+      "name": "Tucson Indian Center \u2192 Pima Community College",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-way-1057676415|osm-way-220420559",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-094",
+      "start_place_id": "osm-way-220420559",
+      "finish_place_id": "osm-way-1057676415",
+      "name": "Pima Community College \u2192 Tucson Indian Center",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-way-1057676415|osm-way-220420559",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-095",
+      "start_place_id": "osm-way-118506489",
+      "finish_place_id": "osm-way-1550924368",
+      "name": "Pima Air & Space Museum \u2192 Celebrity Row",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-way-118506489|osm-way-1550924368",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-096",
+      "start_place_id": "osm-way-1028485831",
+      "finish_place_id": "osm-way-154363725",
+      "name": "Safeway \u2192 Tohono Chul",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-way-1028485831|osm-way-154363725",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-097",
+      "start_place_id": "osm-way-229823496",
+      "finish_place_id": "osm-way-504080859",
+      "name": "Woods Branch Library \u2192 Nanini Library",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-way-229823496|osm-way-504080859",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-098",
+      "start_place_id": "osm-way-387116137",
+      "finish_place_id": "osm-way-321507506",
+      "name": "Pima County Rodeo Grounds \u2192 USA Raceway",
+      "group": "endpoint_edge_cases",
+      "split": "holdout",
+      "pair_family": "osm-way-321507506|osm-way-387116137",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-099",
+      "start_place_id": "osm-node-4423184136",
+      "finish_place_id": "osm-way-1057694519",
+      "name": "Pima Community College Downtown Library \u2192 Campfire Cycling",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-node-4423184136|osm-way-1057694519",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    },
+    {
+      "id": "journey-100",
+      "start_place_id": "osm-way-118506486",
+      "finish_place_id": "osm-way-1455846779",
+      "name": "390th Memorial Museum \u2192 Tucson Military Vehicle Museum",
+      "group": "endpoint_edge_cases",
+      "split": "development",
+      "pair_family": "osm-way-118506486|osm-way-1455846779",
+      "review_status": "not_reviewed",
+      "reference_basis": "public-place review candidate; not a rider-approved reference route"
+    }
+  ],
+  "places": [
+    {
+      "id": "osm-node-10577042439",
+      "name": "Tucson Desert Art Museum",
+      "category": "culture",
+      "coordinates": [
+        -110.8418881,
+        32.2499355
+      ],
+      "source_url": "https://www.openstreetmap.org/node/10577042439",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        514893.8679263773,
+        3568150.670740489
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 82.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 6400.8
+    },
+    {
+      "id": "osm-node-10744405271",
+      "name": "Children\u2019s Museum Oro Valley",
+      "category": "culture",
+      "coordinates": [
+        -110.978941,
+        32.3380166
+      ],
+      "source_url": "https://www.openstreetmap.org/node/10744405271",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        501981.80310462683,
+        3577903.4790353314
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 28.6,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 730.8
+    },
+    {
+      "id": "osm-node-11017983250",
+      "name": "Sabino Cycles",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.8417818,
+        32.2521162
+      ],
+      "source_url": "https://www.openstreetmap.org/node/11017983250",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        514903.525013035,
+        3568392.409627868
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 73.2,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 6159.0
+    },
+    {
+      "id": "osm-node-11128945053",
+      "name": "Safeway",
+      "category": "grocery",
+      "coordinates": [
+        -110.7910475,
+        32.190357
+      ],
+      "source_url": "https://www.openstreetmap.org/node/11128945053",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        519695.8140016878,
+        3561554.7805922963
+      ],
+      "ward": "4",
+      "region": "east",
+      "nearest_network_m": 117.2,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 8136.5
+    },
+    {
+      "id": "osm-node-11696678837",
+      "name": "Putney's Pitstop Sports Bar & Grill",
+      "category": "food_social",
+      "coordinates": [
+        -110.9753375,
+        32.3172184
+      ],
+      "source_url": "https://www.openstreetmap.org/node/11696678837",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502321.44901003846,
+        3575598.1082492997
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 34.8,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 3034.6
+    },
+    {
+      "id": "osm-node-1225954623",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -110.944945,
+        32.2878131
+      ],
+      "source_url": "https://www.openstreetmap.org/node/1225954623",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        505183.9294614511,
+        3572339.659908204
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 46.3,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 5252.0
+    },
+    {
+      "id": "osm-node-1229573397",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -110.9287962,
+        32.3219665
+      ],
+      "source_url": "https://www.openstreetmap.org/node/1229573397",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        506701.9719329889,
+        3576126.3854342345
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 48.7,
+      "nearest_category": "ordinary_30_to_40",
+      "boundary_distance_m": 1584.9
+    },
+    {
+      "id": "osm-node-1235442103",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -110.965696,
+        32.2869796
+      ],
+      "source_url": "https://www.openstreetmap.org/node/1235442103",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        503230.06331439555,
+        3572246.4546187543
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 44.6,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 6350.5
+    },
+    {
+      "id": "osm-node-1237765261",
+      "name": "Tucson",
+      "category": "transit",
+      "coordinates": [
+        -110.9667086,
+        32.2231264
+      ],
+      "source_url": "https://www.openstreetmap.org/node/1237765261",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        503136.9117792454,
+        3565168.49311323
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 34.9,
+      "nearest_category": "signed_bike_route",
+      "boundary_distance_m": 11831.3
+    },
+    {
+      "id": "osm-node-12439649963",
+      "name": "Bazil's",
+      "category": "food_social",
+      "coordinates": [
+        -110.8907681,
+        32.3089688
+      ],
+      "source_url": "https://www.openstreetmap.org/node/12439649963",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        510282.7909679201,
+        3574688.6288689678
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 52.9,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 1195.5
+    },
+    {
+      "id": "osm-node-12444783528",
+      "name": "Tap + Bottle",
+      "category": "food_social",
+      "coordinates": [
+        -110.9767114,
+        32.3386332
+      ],
+      "source_url": "https://www.openstreetmap.org/node/12444783528",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502191.609617259,
+        3577971.8715911983
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 52.2,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 666.0
+    },
+    {
+      "id": "osm-node-12535642131",
+      "name": "Hello Bicycle",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.9140101,
+        32.2673984
+      ],
+      "source_url": "https://www.openstreetmap.org/node/12535642131",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        508098.54634532024,
+        3570078.659099226
+      ],
+      "ward": null,
+      "region": "central",
+      "nearest_network_m": 17.8,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 6081.3
+    },
+    {
+      "id": "osm-node-12586246489",
+      "name": "Red Captain Coffee Company",
+      "category": "food_social",
+      "coordinates": [
+        -110.9718567,
+        32.2800108
+      ],
+      "source_url": "https://www.openstreetmap.org/node/12586246489",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502650.174677028,
+        3571473.8121757642
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 24.5,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 7151.6
+    },
+    {
+      "id": "osm-node-13573868329",
+      "name": "Quincie Douglas Pool",
+      "category": "recreation",
+      "coordinates": [
+        -110.9503488,
+        32.1934278
+      ],
+      "source_url": "https://www.openstreetmap.org/node/13573868329",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        504679.9491386661,
+        3561877.1133995615
+      ],
+      "ward": "5",
+      "region": "central",
+      "nearest_network_m": 60.6,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 11998.2
+    },
+    {
+      "id": "osm-node-13686784479",
+      "name": "Bicycle Ranch",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.9757806,
+        32.3354158
+      ],
+      "source_url": "https://www.openstreetmap.org/node/13686784479",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502279.28462813987,
+        3577615.247466474
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 62.3,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 1021.0
+    },
+    {
+      "id": "osm-node-14031733301",
+      "name": "W. Anne Gibson-Esmond Station Library",
+      "category": "library",
+      "coordinates": [
+        -110.7587173,
+        32.0857357
+      ],
+      "source_url": "https://www.openstreetmap.org/node/14031733301",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        522769.2375022809,
+        3549964.379686327
+      ],
+      "ward": "4",
+      "region": "east",
+      "nearest_network_m": 98.5,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 8345.4
+    },
+    {
+      "id": "osm-node-14071972123",
+      "name": "Tucson Endurance Performance Center",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.8381287,
+        32.2359661
+      ],
+      "source_url": "https://www.openstreetmap.org/node/14071972123",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        515250.33127409563,
+        3566602.733650554
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 31.1,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 7907.2
+    },
+    {
+      "id": "osm-node-14079549502",
+      "name": "Kino Pickleball Courts",
+      "category": "park",
+      "coordinates": [
+        -110.9297795,
+        32.1731071
+      ],
+      "source_url": "https://www.openstreetmap.org/node/14079549502",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        506620.21041989175,
+        3559625.731688144
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 47.5,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 13028.6
+    },
+    {
+      "id": "osm-node-1651994559",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -111.010753,
+        32.3067496
+      ],
+      "source_url": "https://www.openstreetmap.org/node/1651994559",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        498987.7177098769,
+        3574437.4471383435
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 113.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 4377.9
+    },
+    {
+      "id": "osm-node-1677184724",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -110.973398,
+        32.2972467
+      ],
+      "source_url": "https://www.openstreetmap.org/node/1677184724",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502504.56097402243,
+        3573384.3319375194
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 20.6,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 5249.8
+    },
+    {
+      "id": "osm-node-3070905444",
+      "name": "JW Market",
+      "category": "food_social",
+      "coordinates": [
+        -111.049929,
+        32.215949
+      ],
+      "source_url": "https://www.openstreetmap.org/node/3070905444",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        495295.0257759497,
+        3564373.5118074156
+      ],
+      "ward": "1",
+      "region": "west",
+      "nearest_network_m": 78.0,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 5105.0
+    },
+    {
+      "id": "osm-node-407919783",
+      "name": "Museum of Art",
+      "category": "culture",
+      "coordinates": [
+        -110.955811,
+        32.2355764
+      ],
+      "source_url": "https://www.openstreetmap.org/node/407919783",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        504163.1802846227,
+        3566548.9021081515
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 39.4,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 10790.8
+    },
+    {
+      "id": "osm-node-4401580899",
+      "name": "JJ Bicycles",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.9714427,
+        32.2299169
+      ],
+      "source_url": "https://www.openstreetmap.org/node/4401580899",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502690.6369166754,
+        3565921.0674244924
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 30.4,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 11239.2
+    },
+    {
+      "id": "osm-node-4414001868",
+      "name": "Arizona Historical Society Downtown Museum",
+      "category": "culture",
+      "coordinates": [
+        -110.971271,
+        32.2237005
+      ],
+      "source_url": "https://www.openstreetmap.org/node/4414001868",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502706.99854953226,
+        3565232.005952659
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 18.8,
+      "nearest_category": "separated_bike_lane",
+      "boundary_distance_m": 11398.5
+    },
+    {
+      "id": "osm-node-4423184136",
+      "name": "Pima Community College Downtown Library",
+      "category": "library",
+      "coordinates": [
+        -110.9729272,
+        32.2366612
+      ],
+      "source_url": "https://www.openstreetmap.org/node/4423184136",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502550.5805729919,
+        3566668.613593237
+      ],
+      "ward": "3",
+      "region": "central",
+      "nearest_network_m": 70.5,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 10990.8
+    },
+    {
+      "id": "osm-node-5265318680",
+      "name": "Hellenic Community Center",
+      "category": "community",
+      "coordinates": [
+        -110.9539155,
+        32.2654771
+      ],
+      "source_url": "https://www.openstreetmap.org/node/5265318680",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        504340.3385679546,
+        3569863.3759197406
+      ],
+      "ward": "3",
+      "region": "central",
+      "nearest_network_m": 35.3,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 7766.1
+    },
+    {
+      "id": "osm-node-5411218824",
+      "name": "Arizona Wine Collective",
+      "category": "food_social",
+      "coordinates": [
+        -110.9432948,
+        32.285
+      ],
+      "source_url": "https://www.openstreetmap.org/node/5411218824",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        505339.47568137664,
+        3572027.915753967
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 35.5,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 5408.8
+    },
+    {
+      "id": "osm-node-5623667508",
+      "name": "Food City",
+      "category": "grocery",
+      "coordinates": [
+        -110.99047,
+        32.1613949
+      ],
+      "source_url": "https://www.openstreetmap.org/node/5623667508",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        500898.5790659375,
+        3558325.367994745
+      ],
+      "ward": "1",
+      "region": "south",
+      "nearest_network_m": 85.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 7164.3
+    },
+    {
+      "id": "osm-node-6222259785",
+      "name": "Fini's Landing",
+      "category": "food_social",
+      "coordinates": [
+        -110.8931133,
+        32.3101946
+      ],
+      "source_url": "https://www.openstreetmap.org/node/6222259785",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        510061.88468604186,
+        3574824.283763512
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 49.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 1128.9
+    },
+    {
+      "id": "osm-node-6374448185",
+      "name": "Natural Grocers",
+      "category": "grocery",
+      "coordinates": [
+        -110.9734582,
+        32.3216116
+      ],
+      "source_url": "https://www.openstreetmap.org/node/6374448185",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502498.2244688028,
+        3576085.1282158257
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 111.3,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 2550.6
+    },
+    {
+      "id": "osm-node-6484669271",
+      "name": "Demont Family Swim School",
+      "category": "recreation",
+      "coordinates": [
+        -111.0287173,
+        32.3388006
+      ],
+      "source_url": "https://www.openstreetmap.org/node/6484669271",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        497297.5191557805,
+        3577990.551638028
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 95.0,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 2438.6
+    },
+    {
+      "id": "osm-node-6633097492",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -110.976559,
+        32.2805478
+      ],
+      "source_url": "https://www.openstreetmap.org/node/6633097492",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502207.3594155854,
+        3571533.230761107
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 142.3,
+      "nearest_category": "ordinary_30_to_40",
+      "boundary_distance_m": 7098.8
+    },
+    {
+      "id": "osm-node-7998330649",
+      "name": "University of Phoenix",
+      "category": "campus",
+      "coordinates": [
+        -110.875869,
+        32.2178338
+      ],
+      "source_url": "https://www.openstreetmap.org/node/7998330649",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        511697.0352632418,
+        3564588.0972445924
+      ],
+      "ward": "6",
+      "region": "east",
+      "nearest_network_m": 55.6,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 10585.0
+    },
+    {
+      "id": "osm-node-8091934539",
+      "name": "Blacklidge Community Collective",
+      "category": "community",
+      "coordinates": [
+        -110.979746,
+        32.2281691
+      ],
+      "source_url": "https://www.openstreetmap.org/node/8091934539",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        501908.3457696632,
+        3565727.1522377054
+      ],
+      "ward": "1",
+      "region": "central",
+      "nearest_network_m": 16.0,
+      "nearest_category": "separated_bike_lane",
+      "boundary_distance_m": 10509.4
+    },
+    {
+      "id": "osm-node-837524481",
+      "name": "Caff\u00e9 Luc\u00e9",
+      "category": "food_social",
+      "coordinates": [
+        -110.9443796,
+        32.2834772
+      ],
+      "source_url": "https://www.openstreetmap.org/node/837524481",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        505237.4162398672,
+        3571859.063758439
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 39.2,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 5605.6
+    },
+    {
+      "id": "osm-node-8988644212",
+      "name": "Pima Community College",
+      "category": "campus",
+      "coordinates": [
+        -110.9897803,
+        32.1455415
+      ],
+      "source_url": "https://www.openstreetmap.org/node/8988644212",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        500963.77735320886,
+        3556568.101560984
+      ],
+      "ward": "1",
+      "region": "south",
+      "nearest_network_m": 162.8,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 6925.9
+    },
+    {
+      "id": "osm-node-9042090117",
+      "name": "Roadrunner Bicycles",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.8610768,
+        32.2220088
+      ],
+      "source_url": "https://www.openstreetmap.org/node/9042090117",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        513090.32751724153,
+        3565052.587113577
+      ],
+      "ward": "6",
+      "region": "east",
+      "nearest_network_m": 42.1,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 9741.3
+    },
+    {
+      "id": "osm-node-9065189817",
+      "name": "BICAS (Bicycle Inter-Community Art & Salvage)",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.9706941,
+        32.2463625
+      ],
+      "source_url": "https://www.openstreetmap.org/node/9065189817",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502760.67179364257,
+        3567744.025843989
+      ],
+      "ward": "3",
+      "region": "central",
+      "nearest_network_m": 32.3,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 10402.5
+    },
+    {
+      "id": "osm-node-9164088210",
+      "name": "Cicli Noe",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.968654,
+        32.2020965
+      ],
+      "source_url": "https://www.openstreetmap.org/node/9164088210",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        502954.2845482135,
+        3562837.3537325924
+      ],
+      "ward": null,
+      "region": "central",
+      "nearest_network_m": 18.0,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 11019.3
+    },
+    {
+      "id": "osm-node-9799703359",
+      "name": "Lee Lee Oriental Supermarket",
+      "category": "grocery",
+      "coordinates": [
+        -111.0099044,
+        32.324149
+      ],
+      "source_url": "https://www.openstreetmap.org/node/9799703359",
+      "point_method": "OSM mapped point; entrance unverified",
+      "metric": [
+        499067.78273928765,
+        3576366.1279323325
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 100.7,
+      "nearest_category": "ordinary_above_40",
+      "boundary_distance_m": 2658.6
+    },
+    {
+      "id": "osm-way-1009755452",
+      "name": "Old Nogales Park",
+      "category": "park",
+      "coordinates": [
+        -110.94586463474374,
+        32.06618005
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1009755452",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        505109.6986653622,
+        3547772.5723479
+      ],
+      "ward": null,
+      "region": "south",
+      "nearest_network_m": 26.0,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 5587.9
+    },
+    {
+      "id": "osm-way-1016731194",
+      "name": "Flowing Wells Library",
+      "category": "library",
+      "coordinates": [
+        -111.0024930517784,
+        32.287515400000004
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1016731194",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        499765.2557273449,
+        3572305.3329276675
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 45.1,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 6233.3
+    },
+    {
+      "id": "osm-way-1023136624",
+      "name": "Topgolf",
+      "category": "recreation",
+      "coordinates": [
+        -111.05304965620553,
+        32.328684800000005
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1023136624",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        495007.1339429075,
+        3576870.106120555
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 94.5,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 3623.7
+    },
+    {
+      "id": "osm-way-1026140045",
+      "name": "The Edge A Tucson Bar",
+      "category": "food_social",
+      "coordinates": [
+        -110.9957843096471,
+        32.2910241
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1026140045",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        500396.9316095249,
+        3572694.2687201565
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 20.3,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 5782.4
+    },
+    {
+      "id": "osm-way-1028485831",
+      "name": "Safeway",
+      "category": "grocery",
+      "coordinates": [
+        -110.97472381113592,
+        32.33588885
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1028485831",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502378.7265221942,
+        3577667.7072541867
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 98.4,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 964.7
+    },
+    {
+      "id": "osm-way-1052487703",
+      "name": "Bashas'",
+      "category": "grocery",
+      "coordinates": [
+        -111.01037088816955,
+        32.30694345
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1052487703",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        499023.6916141958,
+        3574458.931447607
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 149.9,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 4344.2
+    },
+    {
+      "id": "osm-way-1053155946",
+      "name": "Yup Yup Aquatics",
+      "category": "recreation",
+      "coordinates": [
+        -111.01170077334795,
+        32.33205155
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1053155946",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        498898.8009990417,
+        3577242.128509788
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 57.3,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 2089.6
+    },
+    {
+      "id": "osm-way-1057245423",
+      "name": "Carmelin Castro \u00cdtom Us\u00edm Children's Park",
+      "category": "park",
+      "coordinates": [
+        -110.97554783568152,
+        32.1887519
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1057245423",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502304.89356925647,
+        3561357.9911601325
+      ],
+      "ward": null,
+      "region": "south",
+      "nearest_network_m": 4.8,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 9666.0
+    },
+    {
+      "id": "osm-way-1057676415",
+      "name": "Tucson Indian Center",
+      "category": "community",
+      "coordinates": [
+        -110.97127521314343,
+        32.22419965
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1057676415",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502706.5867736982,
+        3565287.334820016
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 16.7,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 11385.1
+    },
+    {
+      "id": "osm-way-1057694519",
+      "name": "Campfire Cycling",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.97129625228212,
+        32.226540150000005
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1057694519",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502704.5350582473,
+        3565546.770314627
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 30.3,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 11325.7
+    },
+    {
+      "id": "osm-way-1061544625",
+      "name": "Sprouts Farmers Market",
+      "category": "grocery",
+      "coordinates": [
+        -111.04342182963674,
+        32.322270950000004
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1061544625",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        495912.98653312906,
+        3576158.734578596
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 81.1,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 4657.8
+    },
+    {
+      "id": "osm-way-1084323545",
+      "name": "Pima Community College Northwest",
+      "category": "campus",
+      "coordinates": [
+        -111.02752445728748,
+        32.343987600000006
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1084323545",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        497409.9210196124,
+        3578565.4930750495
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 8.4,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 1879.5
+    },
+    {
+      "id": "osm-way-1106214294",
+      "name": "Sprouts Farmers Market",
+      "category": "grocery",
+      "coordinates": [
+        -110.98853751948849,
+        32.16521865
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1106214294",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        501080.74657614046,
+        3558749.230541805
+      ],
+      "ward": "1",
+      "region": "south",
+      "nearest_network_m": 100.4,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 7460.8
+    },
+    {
+      "id": "osm-way-117767654",
+      "name": "Bravo Park",
+      "category": "park",
+      "coordinates": [
+        -110.95132069434524,
+        32.1695061
+      ],
+      "source_url": "https://www.openstreetmap.org/way/117767654",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        504589.5416282045,
+        3559225.4550975836
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 26.5,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 10962.4
+    },
+    {
+      "id": "osm-way-118506486",
+      "name": "390th Memorial Museum",
+      "category": "culture",
+      "coordinates": [
+        -110.86805160956959,
+        32.13976155
+      ],
+      "source_url": "https://www.openstreetmap.org/way/118506486",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        512444.2930415206,
+        3555935.000483191
+      ],
+      "ward": "5",
+      "region": "east",
+      "nearest_network_m": 191.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 15047.1
+    },
+    {
+      "id": "osm-way-118506489",
+      "name": "Pima Air & Space Museum",
+      "category": "culture",
+      "coordinates": [
+        -110.86712872868912,
+        32.1379065
+      ],
+      "source_url": "https://www.openstreetmap.org/way/118506489",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        512531.58535708085,
+        3555729.484441842
+      ],
+      "ward": "5",
+      "region": "east",
+      "nearest_network_m": 367.4,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 15029.8
+    },
+    {
+      "id": "osm-way-1195334228",
+      "name": "Richardson Park",
+      "category": "park",
+      "coordinates": [
+        -111.04056849234703,
+        32.33214615
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1195334228",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        496181.9670438004,
+        3577253.2775381757
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 49.0,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 3546.2
+    },
+    {
+      "id": "osm-way-1204758358",
+      "name": "Barrio Brewing Company",
+      "category": "food_social",
+      "coordinates": [
+        -110.93753975004174,
+        32.1205908
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1204758358",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        505891.9702030227,
+        3553804.108427594
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 26.2,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 8343.7
+    },
+    {
+      "id": "osm-way-1225326898",
+      "name": "Deer Park",
+      "category": "park",
+      "coordinates": [
+        -110.8868774837573,
+        32.138163899999995
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1225326898",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        510668.97546403983,
+        3555755.8889474897
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 17.6,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 13411.3
+    },
+    {
+      "id": "osm-way-1347359743",
+      "name": "Meander Bend Park",
+      "category": "park",
+      "coordinates": [
+        -111.01033302337498,
+        32.2582304
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1347359743",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        499026.7360711451,
+        3569059.2156402366
+      ],
+      "ward": "3",
+      "region": "west",
+      "nearest_network_m": 72.5,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 7255.4
+    },
+    {
+      "id": "osm-way-1455846779",
+      "name": "Tucson Military Vehicle Museum",
+      "category": "culture",
+      "coordinates": [
+        -110.86023073893386,
+        32.1379065
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1455846779",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        513182.16105884576,
+        3555730.307848834
+      ],
+      "ward": "5",
+      "region": "east",
+      "nearest_network_m": 210.6,
+      "nearest_category": "ordinary_above_40",
+      "boundary_distance_m": 15612.3
+    },
+    {
+      "id": "osm-way-154363725",
+      "name": "Tohono Chul",
+      "category": "park",
+      "coordinates": [
+        -110.98075112928662,
+        32.33984215
+      ],
+      "source_url": "https://www.openstreetmap.org/way/154363725",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        501811.420572678,
+        3578105.80628649
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 200.3,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 522.4
+    },
+    {
+      "id": "osm-way-1545309686",
+      "name": "Black Rock Coffee",
+      "category": "food_social",
+      "coordinates": [
+        -110.85606196715956,
+        32.25112985
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1545309686",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        513558.5353612484,
+        3568281.1828958155
+      ],
+      "ward": null,
+      "region": "east",
+      "nearest_network_m": 35.3,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 6496.9
+    },
+    {
+      "id": "osm-way-1550924368",
+      "name": "Celebrity Row",
+      "category": "culture",
+      "coordinates": [
+        -110.85166533296649,
+        32.17129065
+      ],
+      "source_url": "https://www.openstreetmap.org/way/1550924368",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        513984.8985704142,
+        3559431.8652414256
+      ],
+      "ward": "4",
+      "region": "east",
+      "nearest_network_m": 675.1,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 14042.5
+    },
+    {
+      "id": "osm-way-160220805",
+      "name": "James C Thomas Park",
+      "category": "park",
+      "coordinates": [
+        -110.9313696619985,
+        32.18608535
+      ],
+      "source_url": "https://www.openstreetmap.org/way/160220805",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        506469.37623534945,
+        3561064.217335204
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 57.0,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 13312.5
+    },
+    {
+      "id": "osm-way-164209600",
+      "name": "Feliz Paseos Park",
+      "category": "park",
+      "coordinates": [
+        -111.06048990100611,
+        32.2408595
+      ],
+      "source_url": "https://www.openstreetmap.org/way/164209600",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        494301.3917719489,
+        3567135.264396395
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 76.0,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 2784.8
+    },
+    {
+      "id": "osm-way-220420559",
+      "name": "Pima Community College",
+      "category": "campus",
+      "coordinates": [
+        -111.01603485730399,
+        32.2301165
+      ],
+      "source_url": "https://www.openstreetmap.org/way/220420559",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        498489.2169714822,
+        3565942.9475227916
+      ],
+      "ward": "1",
+      "region": "west",
+      "nearest_network_m": 276.9,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 7138.9
+    },
+    {
+      "id": "osm-way-221565619",
+      "name": "Paseo Del Rio Neighborhood Park",
+      "category": "park",
+      "coordinates": [
+        -110.99997825998686,
+        32.299337
+      ],
+      "source_url": "https://www.openstreetmap.org/way/221565619",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        500002.0467610694,
+        3573615.7261939743
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 33.8,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 4902.4
+    },
+    {
+      "id": "osm-way-221565625",
+      "name": "Albertsons",
+      "category": "grocery",
+      "coordinates": [
+        -110.99650213732616,
+        32.2989332
+      ],
+      "source_url": "https://www.openstreetmap.org/way/221565625",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        500329.31538939616,
+        3573570.9712634245
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 116.9,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 4911.6
+    },
+    {
+      "id": "osm-way-229488734",
+      "name": "Desert Aire Park",
+      "category": "park",
+      "coordinates": [
+        -110.8785373765491,
+        32.2123391
+      ],
+      "source_url": "https://www.openstreetmap.org/way/229488734",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        511446.2786222142,
+        3563978.7425924866
+      ],
+      "ward": "6",
+      "region": "east",
+      "nearest_network_m": 28.3,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 11243.4
+    },
+    {
+      "id": "osm-way-229520494",
+      "name": "Fry's Food and Drug",
+      "category": "grocery",
+      "coordinates": [
+        -110.95949135626648,
+        32.28056485
+      ],
+      "source_url": "https://www.openstreetmap.org/way/229520494",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503814.5608794472,
+        3571535.5997255323
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 101.6,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 6757.4
+    },
+    {
+      "id": "osm-way-229520891",
+      "name": "Trader Joe's",
+      "category": "grocery",
+      "coordinates": [
+        -110.94473654928942,
+        32.283513799999994
+      ],
+      "source_url": "https://www.openstreetmap.org/way/229520891",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        505203.8025207076,
+        3571863.1034036404
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 43.6,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 5621.7
+    },
+    {
+      "id": "osm-way-229558301",
+      "name": "Tohono Tadai Transit Center",
+      "category": "transit",
+      "coordinates": [
+        -110.96840345355771,
+        32.28874465
+      ],
+      "source_url": "https://www.openstreetmap.org/way/229558301",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502975.0719459137,
+        3572442.0277029877
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 38.5,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 6162.7
+    },
+    {
+      "id": "osm-way-229822328",
+      "name": "Eckstrom-Columbus Branch Library",
+      "category": "library",
+      "coordinates": [
+        -110.90031926266215,
+        32.206565850000004
+      ],
+      "source_url": "https://www.openstreetmap.org/way/229822328",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        509394.2104880223,
+        3563336.688166823
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 38.5,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 12397.5
+    },
+    {
+      "id": "osm-way-229823496",
+      "name": "Woods Branch Library",
+      "category": "library",
+      "coordinates": [
+        -110.96152532650353,
+        32.26982625
+      ],
+      "source_url": "https://www.openstreetmap.org/way/229823496",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503623.4556539379,
+        3570345.18450294
+      ],
+      "ward": "3",
+      "region": "central",
+      "nearest_network_m": 47.0,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 7784.4
+    },
+    {
+      "id": "osm-way-230173073",
+      "name": "Duffy Family & Community Center",
+      "category": "community",
+      "coordinates": [
+        -110.88294008937972,
+        32.22984255
+      ],
+      "source_url": "https://www.openstreetmap.org/way/230173073",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        511029.26617652166,
+        3565918.477184015
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 99.1,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 9623.2
+    },
+    {
+      "id": "osm-way-230812079",
+      "name": "The Drawing Studio",
+      "category": "culture",
+      "coordinates": [
+        -110.93508912439322,
+        32.2571456
+      ],
+      "source_url": "https://www.openstreetmap.org/way/230812079",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        506114.00637963705,
+        3568940.770438495
+      ],
+      "ward": "3",
+      "region": "central",
+      "nearest_network_m": 20.8,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 7780.5
+    },
+    {
+      "id": "osm-way-232271647",
+      "name": "Tucson Racquet and Fitness Club",
+      "category": "recreation",
+      "coordinates": [
+        -110.92849138964917,
+        32.28064585
+      ],
+      "source_url": "https://www.openstreetmap.org/way/232271647",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        506733.71658091486,
+        3571546.1023667795
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 110.9,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 5173.7
+    },
+    {
+      "id": "osm-way-235913812",
+      "name": "Palo Verde Park",
+      "category": "recreation",
+      "coordinates": [
+        -110.84693507149511,
+        32.2155292
+      ],
+      "source_url": "https://www.openstreetmap.org/way/235913812",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        514423.88562065613,
+        3564336.1568226675
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 69.5,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 10240.2
+    },
+    {
+      "id": "osm-way-236025787",
+      "name": "Sprouts Farmers Market",
+      "category": "grocery",
+      "coordinates": [
+        -110.95940759999999,
+        32.28528575
+      ],
+      "source_url": "https://www.openstreetmap.org/way/236025787",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503822.2499082672,
+        3572058.902329288
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 144.8,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 6381.0
+    },
+    {
+      "id": "osm-way-236730174",
+      "name": "Roy Laos Transit Center",
+      "category": "transit",
+      "coordinates": [
+        -110.97138664813244,
+        32.16258125
+      ],
+      "source_url": "https://www.openstreetmap.org/way/236730174",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502697.90411974274,
+        3558457.188134501
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 73.6,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 8941.2
+    },
+    {
+      "id": "osm-way-240895480",
+      "name": "Limberlost Family Park",
+      "category": "park",
+      "coordinates": [
+        -110.96652539619163,
+        32.283644100000004
+      ],
+      "source_url": "https://www.openstreetmap.org/way/240895480",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503152.08277730894,
+        3571876.6982217347
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 79.5,
+      "nearest_category": "ordinary_30_to_40",
+      "boundary_distance_m": 6721.4
+    },
+    {
+      "id": "osm-way-243738218",
+      "name": "Rillito Park and Racetrack",
+      "category": "park",
+      "coordinates": [
+        -110.95661507062934,
+        32.2905068
+      ],
+      "source_url": "https://www.openstreetmap.org/way/243738218",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        504084.96518781,
+        3572637.7456859844
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 121.6,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 5796.8
+    },
+    {
+      "id": "osm-way-253751144",
+      "name": "Kirk-Bear Canyon Public Library",
+      "category": "library",
+      "coordinates": [
+        -110.801393790726,
+        32.259319399999995
+      ],
+      "source_url": "https://www.openstreetmap.org/way/253751144",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        518706.44362376595,
+        3569197.1861906606
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 77.8,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 5810.7
+    },
+    {
+      "id": "osm-way-275617882",
+      "name": "Children's Memorial Park",
+      "category": "park",
+      "coordinates": [
+        -110.98543555633148,
+        32.2949014
+      ],
+      "source_url": "https://www.openstreetmap.org/way/275617882",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        501371.26817889797,
+        3573124.1434062496
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 19.4,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 5387.5
+    },
+    {
+      "id": "osm-way-308482225",
+      "name": "Sporting Chance Center",
+      "category": "recreation",
+      "coordinates": [
+        -111.012981673739,
+        32.30188255
+      ],
+      "source_url": "https://www.openstreetmap.org/way/308482225",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        498777.8461007423,
+        3573897.9686115375
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 44.8,
+      "nearest_category": "ordinary_30_to_40",
+      "boundary_distance_m": 4956.6
+    },
+    {
+      "id": "osm-way-310702007",
+      "name": "Riley's Irish Travern",
+      "category": "food_social",
+      "coordinates": [
+        -111.01073950429324,
+        32.3004101
+      ],
+      "source_url": "https://www.openstreetmap.org/way/310702007",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        498988.91779874486,
+        3573734.7275104984
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 64.2,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 5032.1
+    },
+    {
+      "id": "osm-way-311142171",
+      "name": "Whole Foods Market",
+      "category": "grocery",
+      "coordinates": [
+        -110.97837095018971,
+        32.336491949999996
+      ],
+      "source_url": "https://www.openstreetmap.org/way/311142171",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502035.4830120811,
+        3577734.4847506783
+      ],
+      "ward": null,
+      "region": "north",
+      "nearest_network_m": 72.5,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 900.7
+    },
+    {
+      "id": "osm-way-315823600",
+      "name": "ProBike",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.85295109996804,
+        32.2455956
+      ],
+      "source_url": "https://www.openstreetmap.org/way/315823600",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        513852.41019056085,
+        3567668.1251524463
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 42.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 7022.5
+    },
+    {
+      "id": "osm-way-316167654",
+      "name": "Murphy Wilmot Branch Library",
+      "category": "library",
+      "coordinates": [
+        -110.85719736610395,
+        32.227855500000004
+      ],
+      "source_url": "https://www.openstreetmap.org/way/316167654",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        513455.01423261967,
+        3565701.152811322
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 61.9,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 9029.1
+    },
+    {
+      "id": "osm-way-321507506",
+      "name": "USA Raceway",
+      "category": "recreation",
+      "coordinates": [
+        -110.89825990439658,
+        32.11176545
+      ],
+      "source_url": "https://www.openstreetmap.org/way/321507506",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        509598.22254219186,
+        3552828.689384398
+      ],
+      "ward": null,
+      "region": "south",
+      "nearest_network_m": 269.8,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 11168.1
+    },
+    {
+      "id": "osm-way-324900147",
+      "name": "Wildwood Park",
+      "category": "park",
+      "coordinates": [
+        -111.03277101020393,
+        32.31930145
+      ],
+      "source_url": "https://www.openstreetmap.org/way/324900147",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        496915.37805768754,
+        3575829.214777343
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 58.2,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 4386.4
+    },
+    {
+      "id": "osm-way-326532275",
+      "name": "Juhan Park",
+      "category": "park",
+      "coordinates": [
+        -111.00332821610789,
+        32.255216950000005
+      ],
+      "source_url": "https://www.openstreetmap.org/way/326532275",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        499686.5061107558,
+        3568725.141900078
+      ],
+      "ward": "3",
+      "region": "west",
+      "nearest_network_m": 86.1,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 7913.1
+    },
+    {
+      "id": "osm-way-329054438",
+      "name": "Pima Community College (Downtown Campus)",
+      "category": "campus",
+      "coordinates": [
+        -110.97456759953903,
+        32.23781765
+      ],
+      "source_url": "https://www.openstreetmap.org/way/329054438",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502396.00501985295,
+        3566796.7643922907
+      ],
+      "ward": "3",
+      "region": "central",
+      "nearest_network_m": 31.2,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 10818.1
+    },
+    {
+      "id": "osm-way-32942742",
+      "name": "Arizona State Museum South",
+      "category": "culture",
+      "coordinates": [
+        -110.9561031778583,
+        32.23121795
+      ],
+      "source_url": "https://www.openstreetmap.org/way/32942742",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        504135.8507371174,
+        3566065.7716328315
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 52.9,
+      "nearest_category": "bike_boulevard",
+      "boundary_distance_m": 11230.7
+    },
+    {
+      "id": "osm-way-32977373",
+      "name": "Ronstadt Transit Center",
+      "category": "transit",
+      "coordinates": [
+        -110.96820801407821,
+        32.22278465
+      ],
+      "source_url": "https://www.openstreetmap.org/way/32977373",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502995.63935546105,
+        3565130.5685791583
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 31.1,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 11703.0
+    },
+    {
+      "id": "osm-way-330930428",
+      "name": "Food City",
+      "category": "grocery",
+      "coordinates": [
+        -110.94183475171312,
+        32.16141465
+      ],
+      "source_url": "https://www.openstreetmap.org/way/330930428",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        505484.37219489453,
+        3558328.999243747
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 87.3,
+      "nearest_category": "bike_boulevard",
+      "boundary_distance_m": 11366.6
+    },
+    {
+      "id": "osm-way-330930429",
+      "name": "Fry's Food and Drug",
+      "category": "grocery",
+      "coordinates": [
+        -110.94198277567807,
+        32.1649374
+      ],
+      "source_url": "https://www.openstreetmap.org/way/330930429",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        505470.204604351,
+        3558719.4721253896
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 90.5,
+      "nearest_category": "bike_boulevard",
+      "boundary_distance_m": 11685.1
+    },
+    {
+      "id": "osm-way-330930452",
+      "name": "Sunny Daze Caf\u00e9",
+      "category": "food_social",
+      "coordinates": [
+        -110.94375334174157,
+        32.1619171
+      ],
+      "source_url": "https://www.openstreetmap.org/way/330930452",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        505303.4401702908,
+        3558384.597324912
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 34.2,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 11313.3
+    },
+    {
+      "id": "osm-way-331952431",
+      "name": "Northwest YMCA",
+      "category": "recreation",
+      "coordinates": [
+        -111.02342282134293,
+        32.346301600000004
+      ],
+      "source_url": "https://www.openstreetmap.org/way/331952431",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        497795.94517946395,
+        3578821.9047300555
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 81.2,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 1471.6
+    },
+    {
+      "id": "osm-way-34690693",
+      "name": "Armory Park Center",
+      "category": "community",
+      "coordinates": [
+        -110.9674193197857,
+        32.21918255
+      ],
+      "source_url": "https://www.openstreetmap.org/way/34690693",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503070.0761160893,
+        3564731.311254369
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 32.7,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 11876.5
+    },
+    {
+      "id": "osm-way-368887995",
+      "name": "Walmart Supercenter",
+      "category": "grocery",
+      "coordinates": [
+        -110.95334894372863,
+        32.18566885
+      ],
+      "source_url": "https://www.openstreetmap.org/way/368887995",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        504397.5390598903,
+        3561016.939827861
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 100.4,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 11374.0
+    },
+    {
+      "id": "osm-way-380184643",
+      "name": "Santa Rosa Library",
+      "category": "library",
+      "coordinates": [
+        -110.97438118152108,
+        32.20850045
+      ],
+      "source_url": "https://www.openstreetmap.org/way/380184643",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502414.34239058313,
+        3563547.0633464507
+      ],
+      "ward": "5",
+      "region": "central",
+      "nearest_network_m": 21.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 11028.8
+    },
+    {
+      "id": "osm-way-38083309",
+      "name": "Ice Rink",
+      "category": "recreation",
+      "coordinates": [
+        -110.83524840359179,
+        32.2328552
+      ],
+      "source_url": "https://www.openstreetmap.org/way/38083309",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        515522.22096114996,
+        3566258.3130303416
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 96.1,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 8221.6
+    },
+    {
+      "id": "osm-way-38607928",
+      "name": "Fry's Food and Drug",
+      "category": "grocery",
+      "coordinates": [
+        -110.79181562879705,
+        32.2078367
+      ],
+      "source_url": "https://www.openstreetmap.org/way/38607928",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        519619.6587813512,
+        3563492.19959051
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 60.9,
+      "nearest_category": "ordinary_30_to_40",
+      "boundary_distance_m": 8220.2
+    },
+    {
+      "id": "osm-way-387116137",
+      "name": "Pima County Rodeo Grounds",
+      "category": "recreation",
+      "coordinates": [
+        -110.96638913168526,
+        32.166285349999995
+      ],
+      "source_url": "https://www.openstreetmap.org/way/387116137",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503168.9832194236,
+        3558867.9065768807
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 167.7,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 9497.6
+    },
+    {
+      "id": "osm-way-387116138",
+      "name": "Rudy Garcia Park",
+      "category": "park",
+      "coordinates": [
+        -110.96549753848687,
+        32.1607432
+      ],
+      "source_url": "https://www.openstreetmap.org/way/387116138",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503253.24355348357,
+        3558253.611744741
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 149.6,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 9441.4
+    },
+    {
+      "id": "osm-way-39242192",
+      "name": "Galaxy Tucson",
+      "category": "culture",
+      "coordinates": [
+        -110.774174331878,
+        32.21985895
+      ],
+      "source_url": "https://www.openstreetmap.org/way/39242192",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        521279.40904436796,
+        3564828.181026978
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 99.2,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 6576.6
+    },
+    {
+      "id": "osm-way-401061317",
+      "name": "AHSC Library",
+      "category": "library",
+      "coordinates": [
+        -110.94671899178894,
+        32.240022100000004
+      ],
+      "source_url": "https://www.openstreetmap.org/way/401061317",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        505019.52171747666,
+        3567042.0816691774
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 54.2,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 9963.2
+    },
+    {
+      "id": "osm-way-402203894",
+      "name": "International Wildlife Museum",
+      "category": "culture",
+      "coordinates": [
+        -111.06708526740587,
+        32.2346637
+      ],
+      "source_url": "https://www.openstreetmap.org/way/402203894",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        493679.6290849751,
+        3566448.8497147965
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 115.5,
+      "nearest_category": "ordinary_30_to_40",
+      "boundary_distance_m": 2526.7
+    },
+    {
+      "id": "osm-way-427552435",
+      "name": "Grijalva Park",
+      "category": "park",
+      "coordinates": [
+        -111.00598434295722,
+        32.14711885
+      ],
+      "source_url": "https://www.openstreetmap.org/way/427552435",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        499435.65125143697,
+        3556742.912898273
+      ],
+      "ward": "1",
+      "region": "west",
+      "nearest_network_m": 22.6,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 5430.4
+    },
+    {
+      "id": "osm-way-435571786",
+      "name": "Pima Community College",
+      "category": "campus",
+      "coordinates": [
+        -110.89952045743428,
+        32.1988011
+      ],
+      "source_url": "https://www.openstreetmap.org/way/435571786",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        509470.2966939389,
+        3562476.0661466653
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 58.6,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 13236.8
+    },
+    {
+      "id": "osm-way-441860663",
+      "name": "Gadsden-Pacific Division Toy Train Operating Museum",
+      "category": "culture",
+      "coordinates": [
+        -111.01065620361807,
+        32.27971325
+      ],
+      "source_url": "https://www.openstreetmap.org/way/441860663",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        498996.53229153453,
+        3571440.5317744673
+      ],
+      "ward": "3",
+      "region": "west",
+      "nearest_network_m": 35.5,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 7230.6
+    },
+    {
+      "id": "osm-way-462246050",
+      "name": "Manuel Herrera Junior Park",
+      "category": "park",
+      "coordinates": [
+        -110.97230919217861,
+        32.14513025
+      ],
+      "source_url": "https://www.openstreetmap.org/way/462246050",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502611.4165443548,
+        3556522.8065778357
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 0.8,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 8379.4
+    },
+    {
+      "id": "osm-way-463356290",
+      "name": "Walmart Neighborhood Market",
+      "category": "grocery",
+      "coordinates": [
+        -110.93319955,
+        32.14749195
+      ],
+      "source_url": "https://www.openstreetmap.org/way/463356290",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        506299.53877975,
+        3556786.2075203634
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 80.7,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 10651.9
+    },
+    {
+      "id": "osm-way-477544805",
+      "name": "El Pueblo Senior Center",
+      "category": "community",
+      "coordinates": [
+        -110.96973346845199,
+        32.16160885
+      ],
+      "source_url": "https://www.openstreetmap.org/way/477544805",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502853.80992590287,
+        3558349.4447990432
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 172.4,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 9069.7
+    },
+    {
+      "id": "osm-way-477544810",
+      "name": "Frank De La Cruz-El Pueblo Library",
+      "category": "library",
+      "coordinates": [
+        -110.97020742230046,
+        32.16256655
+      ],
+      "source_url": "https://www.openstreetmap.org/way/477544810",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502809.0917664356,
+        3558455.5888756444
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 76.8,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 9049.1
+    },
+    {
+      "id": "osm-way-477544812",
+      "name": "El Pueblo Activity Center",
+      "category": "recreation",
+      "coordinates": [
+        -110.9694863666557,
+        32.160588000000004
+      ],
+      "source_url": "https://www.openstreetmap.org/way/477544812",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502877.141059134,
+        3558236.2949695997
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 118.3,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 9069.2
+    },
+    {
+      "id": "osm-way-479624392",
+      "name": "Golf Links/Park & Ride (inside)",
+      "category": "transit",
+      "coordinates": [
+        -110.83866129999998,
+        32.19157355
+      ],
+      "source_url": "https://www.openstreetmap.org/way/479624392",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        515207.5400713341,
+        3561681.9041472273
+      ],
+      "ward": "4",
+      "region": "east",
+      "nearest_network_m": 33.6,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 12622.0
+    },
+    {
+      "id": "osm-way-480233770",
+      "name": "Bashas'",
+      "category": "grocery",
+      "coordinates": [
+        -111.04423964515696,
+        32.358077449999996
+      ],
+      "source_url": "https://www.openstreetmap.org/way/480233770",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        495837.65030599263,
+        3580127.860621417
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 98.0,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 700.2
+    },
+    {
+      "id": "osm-way-487080188",
+      "name": "Midvale Fitness Park",
+      "category": "park",
+      "coordinates": [
+        -110.99964500180172,
+        32.13964
+      ],
+      "source_url": "https://www.openstreetmap.org/way/487080188",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        500033.4805581623,
+        3555913.9043981405
+      ],
+      "ward": "1",
+      "region": "south",
+      "nearest_network_m": 37.4,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 5964.7
+    },
+    {
+      "id": "osm-way-487080933",
+      "name": "Ebonee Marie Moody Park",
+      "category": "park",
+      "coordinates": [
+        -111.02769745888494,
+        32.1257416
+      ],
+      "source_url": "https://www.openstreetmap.org/way/487080933",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        497387.4035961072,
+        3554373.6750813928
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 34.5,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 3289.1
+    },
+    {
+      "id": "osm-way-504080859",
+      "name": "Nanini Library",
+      "category": "library",
+      "coordinates": [
+        -111.02818888922243,
+        32.33988075
+      ],
+      "source_url": "https://www.openstreetmap.org/way/504080859",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        497347.2774888164,
+        3578110.2713425895
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 153.2,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 2309.6
+    },
+    {
+      "id": "osm-way-507945459",
+      "name": "Century Theaters at Tucson Marketplace",
+      "category": "culture",
+      "coordinates": [
+        -110.95256116732757,
+        32.18380665
+      ],
+      "source_url": "https://www.openstreetmap.org/way/507945459",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        504471.8894584332,
+        3560810.555428889
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 63.0,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 11360.9
+    },
+    {
+      "id": "osm-way-520160430",
+      "name": "Walmart Neighborhood Market",
+      "category": "grocery",
+      "coordinates": [
+        -110.80779475174681,
+        32.21973935
+      ],
+      "source_url": "https://www.openstreetmap.org/way/520160430",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        518111.39635960496,
+        3564808.7618963267
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 83.4,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 9737.4
+    },
+    {
+      "id": "osm-way-529801073",
+      "name": "Stefan Gollob Park",
+      "category": "recreation",
+      "coordinates": [
+        -110.83094275082699,
+        32.2145303
+      ],
+      "source_url": "https://www.openstreetmap.org/way/529801073",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        515931.07830379426,
+        3564227.6907213475
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 99.2,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 10226.5
+    },
+    {
+      "id": "osm-way-563496432",
+      "name": "Albertsons",
+      "category": "grocery",
+      "coordinates": [
+        -111.00413775487785,
+        32.23875805
+      ],
+      "source_url": "https://www.openstreetmap.org/way/563496432",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        499610.18311243487,
+        3566900.7284096708
+      ],
+      "ward": "1",
+      "region": "west",
+      "nearest_network_m": 128.1,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 8043.9
+    },
+    {
+      "id": "osm-way-588863536",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -110.99020352656869,
+        32.16250775
+      ],
+      "source_url": "https://www.openstreetmap.org/way/588863536",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        500923.693489167,
+        3558448.724434026
+      ],
+      "ward": "1",
+      "region": "south",
+      "nearest_network_m": 78.6,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 7222.0
+    },
+    {
+      "id": "osm-way-590879272",
+      "name": "Fred Archer Community Center",
+      "category": "community",
+      "coordinates": [
+        -111.01043408466029,
+        32.20197365
+      ],
+      "source_url": "https://www.openstreetmap.org/way/590879272",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        499016.6115001616,
+        3562823.353360587
+      ],
+      "ward": "1",
+      "region": "west",
+      "nearest_network_m": 40.1,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 8133.3
+    },
+    {
+      "id": "osm-way-616841434",
+      "name": "Parque del Prisidio",
+      "category": "park",
+      "coordinates": [
+        -110.97840971207513,
+        31.99845155
+      ],
+      "source_url": "https://www.openstreetmap.org/way/616841434",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502039.3523785968,
+        3540264.2629100676
+      ],
+      "ward": null,
+      "region": "south",
+      "nearest_network_m": 46.9,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 697.3
+    },
+    {
+      "id": "osm-way-666784253",
+      "name": "Tucson Greyhound Bus Depot",
+      "category": "transit",
+      "coordinates": [
+        -110.95917074646682,
+        32.22031485
+      ],
+      "source_url": "https://www.openstreetmap.org/way/666784253",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503847.2911953386,
+        3564857.0880177747
+      ],
+      "ward": "5",
+      "region": "central",
+      "nearest_network_m": 25.9,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 12440.4
+    },
+    {
+      "id": "osm-way-692509563",
+      "name": "MIssion Public Library",
+      "category": "library",
+      "coordinates": [
+        -111.0043289041491,
+        32.17843105
+      ],
+      "source_url": "https://www.openstreetmap.org/way/692509563",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        499591.9056975471,
+        3560213.7158203037
+      ],
+      "ward": "1",
+      "region": "west",
+      "nearest_network_m": 52.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 6760.5
+    },
+    {
+      "id": "osm-way-711864540",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -110.96046890730364,
+        32.28683875
+      ],
+      "source_url": "https://www.openstreetmap.org/way/711864540",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503722.2519462579,
+        3572231.011146771
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 25.7,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 6337.9
+    },
+    {
+      "id": "osm-way-737852295",
+      "name": "Cinemark",
+      "category": "culture",
+      "coordinates": [
+        -110.8660376776179,
+        32.218534149999996
+      ],
+      "source_url": "https://www.openstreetmap.org/way/737852295",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        512623.3582621599,
+        3564666.840960556
+      ],
+      "ward": "6",
+      "region": "east",
+      "nearest_network_m": 128.5,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 10229.8
+    },
+    {
+      "id": "osm-way-738060932",
+      "name": "AMC Foothills 15",
+      "category": "culture",
+      "coordinates": [
+        -111.01548179515194,
+        32.34139935
+      ],
+      "source_url": "https://www.openstreetmap.org/way/738060932",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        498543.1061229552,
+        3578278.3619896015
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 92.3,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 1494.3
+    },
+    {
+      "id": "osm-way-788071432",
+      "name": "Broadway Bicycles",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.81582250325516,
+        32.21996485
+      ],
+      "source_url": "https://www.openstreetmap.org/way/788071432",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        517354.9016884949,
+        3564832.4330757232
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 43.9,
+      "nearest_category": "signed_bike_route",
+      "boundary_distance_m": 9684.1
+    },
+    {
+      "id": "osm-way-817343681",
+      "name": "Civano Community Building",
+      "category": "community",
+      "coordinates": [
+        -110.76875176002886,
+        32.155430949999996
+      ],
+      "source_url": "https://www.openstreetmap.org/way/817343681",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        521805.73006749165,
+        3557687.6728332
+      ],
+      "ward": "4",
+      "region": "east",
+      "nearest_network_m": 25.5,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 7264.3
+    },
+    {
+      "id": "osm-way-818867877",
+      "name": "Pima Community College East Campus",
+      "category": "campus",
+      "coordinates": [
+        -110.81760348344818,
+        32.1664464
+      ],
+      "source_url": "https://www.openstreetmap.org/way/818867877",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        517197.1425939533,
+        3558899.836192432
+      ],
+      "ward": "4",
+      "region": "east",
+      "nearest_network_m": 107.6,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 11016.1
+    },
+    {
+      "id": "osm-way-836190115",
+      "name": "Miller-Golf Links Library",
+      "category": "library",
+      "coordinates": [
+        -110.78624186521415,
+        32.19098965
+      ],
+      "source_url": "https://www.openstreetmap.org/way/836190115",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        520148.65354352095,
+        3561625.797583719
+      ],
+      "ward": "4",
+      "region": "east",
+      "nearest_network_m": 81.3,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 7682.1
+    },
+    {
+      "id": "osm-way-838356166",
+      "name": "Albertsons",
+      "category": "grocery",
+      "coordinates": [
+        -110.85579650593353,
+        32.2079345
+      ],
+      "source_url": "https://www.openstreetmap.org/way/838356166",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        513589.967849817,
+        3563493.157452283
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 57.9,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 11177.7
+    },
+    {
+      "id": "osm-way-838366640",
+      "name": "Copper Spoke Cycles",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.87194291969776,
+        32.22109965
+      ],
+      "source_url": "https://www.openstreetmap.org/way/838366640",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        512066.5641064523,
+        3564950.5391089944
+      ],
+      "ward": "6",
+      "region": "east",
+      "nearest_network_m": 44.8,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 10120.7
+    },
+    {
+      "id": "osm-way-845239711",
+      "name": "Street Scene Park",
+      "category": "park",
+      "coordinates": [
+        -110.95939416427996,
+        32.18894915
+      ],
+      "source_url": "https://www.openstreetmap.org/way/845239711",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        503827.5519803123,
+        3561380.3160045664
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 22.7,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 11013.3
+    },
+    {
+      "id": "osm-way-845867106",
+      "name": "Pressroom Fitness",
+      "category": "recreation",
+      "coordinates": [
+        -110.82468703530742,
+        32.207577400000005
+      ],
+      "source_url": "https://www.openstreetmap.org/way/845867106",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        516521.84228636924,
+        3563457.931350116
+      ],
+      "ward": "2",
+      "region": "east",
+      "nearest_network_m": 54.3,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 10996.2
+    },
+    {
+      "id": "osm-way-867837240",
+      "name": "Pima County Library",
+      "category": "library",
+      "coordinates": [
+        -110.8733397148662,
+        32.2752312
+      ],
+      "source_url": "https://www.openstreetmap.org/way/867837240",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        511927.8689817041,
+        3570950.698855208
+      ],
+      "ward": null,
+      "region": "east",
+      "nearest_network_m": 55.8,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 4643.1
+    },
+    {
+      "id": "osm-way-871070109",
+      "name": "Veterans Memorial Plaza",
+      "category": "park",
+      "coordinates": [
+        -110.93134174143111,
+        32.17854525
+      ],
+      "source_url": "https://www.openstreetmap.org/way/871070109",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        506472.54157550767,
+        3560228.431475674
+      ],
+      "ward": "5",
+      "region": "south",
+      "nearest_network_m": 32.9,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 13048.1
+    },
+    {
+      "id": "osm-way-871529635",
+      "name": "Nimbus Brewing Company",
+      "category": "food_social",
+      "coordinates": [
+        -110.91008520816015,
+        32.18471005
+      ],
+      "source_url": "https://www.openstreetmap.org/way/871529635",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        508475.8639338476,
+        3560913.249818051
+      ],
+      "ward": null,
+      "region": "south",
+      "nearest_network_m": 79.7,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 14945.0
+    },
+    {
+      "id": "osm-way-872062016",
+      "name": "Sky Island Bikes",
+      "category": "bicycle_shop",
+      "coordinates": [
+        -110.96877395218056,
+        32.1962835
+      ],
+      "source_url": "https://www.openstreetmap.org/way/872062016",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502943.1664701017,
+        3562193.002922454
+      ],
+      "ward": null,
+      "region": "central",
+      "nearest_network_m": 28.9,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 10648.1
+    },
+    {
+      "id": "osm-way-883950781",
+      "name": "Starbucks",
+      "category": "food_social",
+      "coordinates": [
+        -110.96861695378044,
+        32.17975885
+      ],
+      "source_url": "https://www.openstreetmap.org/way/883950781",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502958.49857905734,
+        3560361.319903352
+      ],
+      "ward": "1",
+      "region": "south",
+      "nearest_network_m": 30.7,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 9792.8
+    },
+    {
+      "id": "osm-way-884550532",
+      "name": "Fry's Food and Drug",
+      "category": "grocery",
+      "coordinates": [
+        -110.98275549282994,
+        32.1802591
+      ],
+      "source_url": "https://www.openstreetmap.org/way/884550532",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        501625.64111473074,
+        3560416.4691934986
+      ],
+      "ward": "1",
+      "region": "south",
+      "nearest_network_m": 78.9,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 8614.1
+    },
+    {
+      "id": "osm-way-892528634",
+      "name": "Southeast Houghton Area Recharge Project",
+      "category": "park",
+      "coordinates": [
+        -110.78223522714097,
+        32.146755999999996
+      ],
+      "source_url": "https://www.openstreetmap.org/way/892528634",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        520536.2383050717,
+        3556723.442580217
+      ],
+      "ward": "4",
+      "region": "east",
+      "nearest_network_m": 117.3,
+      "nearest_category": "shared_use_path",
+      "boundary_distance_m": 8833.1
+    },
+    {
+      "id": "osm-way-895999371",
+      "name": "Santa Rosa Neighborhood Center",
+      "category": "community",
+      "coordinates": [
+        -110.97516005809932,
+        32.208419899999996
+      ],
+      "source_url": "https://www.openstreetmap.org/way/895999371",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502340.9423648698,
+        3563538.1174646476
+      ],
+      "ward": "5",
+      "region": "central",
+      "nearest_network_m": 37.4,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 10967.0
+    },
+    {
+      "id": "osm-way-897721879",
+      "name": "Grand Canyon University",
+      "category": "campus",
+      "coordinates": [
+        -110.94331567349982,
+        32.2708729
+      ],
+      "source_url": "https://www.openstreetmap.org/way/897721879",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        505338.33752634254,
+        3570461.963092749
+      ],
+      "ward": "3",
+      "region": "central",
+      "nearest_network_m": 44.6,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 6751.0
+    },
+    {
+      "id": "osm-way-899344096",
+      "name": "San Pedro Chapel",
+      "category": "community",
+      "coordinates": [
+        -110.8809024,
+        32.260724800000006
+      ],
+      "source_url": "https://www.openstreetmap.org/way/899344096",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        511217.45881666656,
+        3569341.8885921715
+      ],
+      "ward": "2",
+      "region": "central",
+      "nearest_network_m": 53.2,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 6237.1
+    },
+    {
+      "id": "osm-way-959715984",
+      "name": "Pima Community College",
+      "category": "campus",
+      "coordinates": [
+        -110.88675015517313,
+        32.22303115
+      ],
+      "source_url": "https://www.openstreetmap.org/way/959715984",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        510671.081257691,
+        3565163.0724303573
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 41.1,
+      "nearest_category": "signed_bike_route",
+      "boundary_distance_m": 10437.1
+    },
+    {
+      "id": "osm-way-965789465",
+      "name": "Safeway",
+      "category": "grocery",
+      "coordinates": [
+        -111.02987398753038,
+        32.1351633
+      ],
+      "source_url": "https://www.openstreetmap.org/way/965789465",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        497182.38948688615,
+        3555418.0758741107
+      ],
+      "ward": null,
+      "region": "west",
+      "nearest_network_m": 96.3,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 3118.1
+    },
+    {
+      "id": "osm-way-965789670",
+      "name": "Safeway",
+      "category": "grocery",
+      "coordinates": [
+        -111.01274277516752,
+        32.252279099999996
+      ],
+      "source_url": "https://www.openstreetmap.org/way/965789670",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        498799.68407349166,
+        3568399.5566961025
+      ],
+      "ward": "3",
+      "region": "west",
+      "nearest_network_m": 92.4,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 7039.7
+    },
+    {
+      "id": "osm-way-975085138",
+      "name": "Frances McClelland Leadership Center",
+      "category": "community",
+      "coordinates": [
+        -110.9871883314856,
+        32.2276742
+      ],
+      "source_url": "https://www.openstreetmap.org/way/975085138",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        501207.13072838896,
+        3565672.186423332
+      ],
+      "ward": "1",
+      "region": "central",
+      "nearest_network_m": 101.1,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 9837.3
+    },
+    {
+      "id": "osm-way-984519529",
+      "name": "Laser Tag",
+      "category": "recreation",
+      "coordinates": [
+        -110.96837369891509,
+        32.2880639
+      ],
+      "source_url": "https://www.openstreetmap.org/way/984519529",
+      "point_method": "OSM feature representative point; entrance unverified",
+      "metric": [
+        502977.8958376518,
+        3572366.5690797786
+      ],
+      "ward": "3",
+      "region": "north",
+      "nearest_network_m": 31.8,
+      "nearest_category": "ordinary_unknown_speed",
+      "boundary_distance_m": 6238.0
+    },
+    {
+      "id": "reference-cafe-passe",
+      "name": "Caf\u00e9 Passe",
+      "coordinates": [
+        -110.9656672,
+        32.2266999
+      ],
+      "category": "food_social",
+      "source_url": "existing public endpoint pair in check_local_routes.py",
+      "point_method": "Existing public business test pin; entrance unverified",
+      "metric": [
+        503234.9120564131,
+        3565564.6336202114
+      ],
+      "ward": "6",
+      "region": "central",
+      "nearest_network_m": 7.1,
+      "nearest_category": "bike_lane",
+      "boundary_distance_m": 11841.2
+    },
+    {
+      "id": "reference-hop-shop",
+      "name": "Tucson Hop Shop",
+      "coordinates": [
+        -110.9135474,
+        32.2658946
+      ],
+      "category": "food_social",
+      "source_url": "existing public endpoint pair in check_local_routes.py",
+      "point_method": "Existing public business test pin; entrance unverified",
+      "metric": [
+        508142.2578160159,
+        3569912.0021128412
+      ],
+      "ward": null,
+      "region": "central",
+      "nearest_network_m": 51.9,
+      "nearest_category": "ordinary_below_30",
+      "boundary_distance_m": 6236.5
+    }
+  ],
+  "source": {
+    "attribution": "\u00a9 OpenStreetMap contributors, ODbL",
+    "source_url": "https://download.geofabrik.de/north-america/us/arizona.html",
+    "source_sha256": "9013d8143e03099c723f7c2023b9272f2a31ed68a9e4ac9d38ed6efa608f3a19",
+    "network_extract_sha256": "d4660ffd7b1d511123addce30b38d84f1f47d1deb502e85095c56a7ee44eb289",
+    "snapshot_timestamp": "2026-11-21 14:20:51-07",
+    "scope": "tucson_3mi"
+  },
+  "selection_notes": "Public named POIs; no home addresses. Selection predates route outcomes. POI points are not verified entrances. Challenge groups are test intent, not proof that a generated route exercises a particular facility.",
+  "coverage": {
+    "groups": {
+      "reference_review": 10,
+      "common_trips": 40,
+      "infrastructure_challenges": 25,
+      "sparse_infrastructure": 15,
+      "endpoint_edge_cases": 10
+    },
+    "splits": {
+      "development": 70,
+      "holdout": 30
+    },
+    "place_categories": {
+      "culture": 16,
+      "bicycle_shop": 13,
+      "grocery": 25,
+      "food_social": 25,
+      "transit": 6,
+      "recreation": 15,
+      "library": 14,
+      "park": 26,
+      "community": 11,
+      "campus": 9
+    },
+    "place_regions": {
+      "east": 33,
+      "north": 31,
+      "central": 33,
+      "south": 32,
+      "west": 31
+    },
+    "wards": {
+      "2": 16,
+      "outside_city_wards": 47,
+      "4": 8,
+      "3": 27,
+      "6": 20,
+      "5": 27,
+      "1": 15
+    }
+  }
+}

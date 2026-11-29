@@ -1,9 +1,122 @@
 # Tucson Bikes foundation plan
 
+November 29 basemap/performance fix deployed, Worker62f9fcc5-8f22-4256-8a37-5ff17841e299.
+OSM403 caused by restrictive same-origin referrer policy; changed to strict-origin-
+when-cross-origin and canonical tile.openstreetmap.org host. Live browser screenshot
+confirms real tiles restored (cache/tucson-bikes/beta-map-tiles-fixed.jpg). Keepwarm
+is now5min, not60sec. Root performance JSON records graph loading, route calculation,
+annotation, total, cache-hit and trusted container-readiness timings; these persist
+in route research and show in private dashboard trip expanders. No weights changed.
+Durable Object containers do not auto-roll image updates; exporter computes backend
+build hash and Worker uses a build-specific named singleton, so new code takes effect.
+Native verified cold HTTP51.45s: readiness7.122s, graph31.374s, calculation9.533s,
+annotation1.285s; repeat1.90s, identical routes. QA records removed. 137Python+
+17Worker+5event tests. New uncached routes can remain slower than2–5s target;
+most cold delay is Python graph construction. Owner login/GARealtime still pending.
+
+
+November 29 beta deployed: https://beta.thomaspconran.com/routes/; private
+/research/ and /api/research-summary protected by Cloudflare Access app beta.
+Worker4010974a-a707-44a8-ba39-6b86805e1ab0, account8d873f67f68bf917fd9b6cc0c50c0187.
+Secrets uploaded privately from gitignored .env; SESSION_SECRET and BACKEND_TOKEN
+saved there for repeatable deployment (never print/commit). Native test passed:
+password, public-data reads, 3 route options, usage/feedback research and FK links.
+QA records removed by exact synthetic browser IDs. Corrected HTTPS->private HTTP
+forwarding; 137 Python +14 auth +5 event tests pass. Native example first startup
+40.66s, subsequent1.90s and1.87s, identical routes/scores. Daily180day retention
+cron installed12:17UTC; first actual scheduled execution unverified. Owner must
+open /research/ and sign in as tom@thomaspconran.com; default Cloudflare IdP
+membership restriction may require adjustment/email OTP. Do not claim owner login
+verified. Hosted GA Realtime and real-phone checks still pending. No Git push.
+
+
+November 26 hosting preparation: Most active testers and browser-ID filtering,
+recent trip/feedback cards and mobile dashboard are implemented. Hosted code is
+prepared in deploy/cloudflare with a packaged GIS runtime in beta_server.py and
+export_beta_bundle.py. Tests: 135 Python, 10 auth; Worker-only dry-run passed.
+Full image build and Linux benchmarking blocked by missing Docker; Wrangler
+not authenticated. No deployment, paid upgrade, DNS changes or Access application
+created. User asks for cost estimates and guided Docker/Cloudflare setup ONE STEP
+AT A TIME next. See docs/BETA_COST_ESTIMATE.md and docs/BETA_DEPLOYMENT.md.
+Initial hosting embeds GIS snapshots in the image; daily/hourly refresh pipeline
+is not yet hosted. Dashboard remains local, Supabase research destination is beta.
+
+
+November 26 rider-reviewed matrix: 11 sheep on wheels uses shared-use/protected 1.00,
+enhanced 1.10, boulevard 1.25, painted/shoulder/frontage lane 1.35,
+signed route 1.50, ordinary below 30 mph 1.60, ordinary 30–40 mph 2.00,
+unknown speed 2.20, and last-resort ordinary roads above 40 mph or over
+five lanes 8.00. Existing additive speed, width and missing-data modifiers
+remain: painted lanes are 1.35 at ≤30 mph, 1.45 above 30/below 40,
+and 1.60 at ≥40 before other modifiers. Infrastructure-first ranking and
+crossing penalties are unchanged. This supersedes older base-weight tables.
+
+
 Updated November 22, 2026.
+
+November 24 routing refinement: prototype-7 produces up to three bounded corridor
+options, allowing shared core bikeways, with side-by-side score calculations.
+Overlap costs affect candidate discovery only; final ranking uses the unchanged
+infrastructure/stress objective. Treat/Grant's HAWK is matched to its actual
+signal-tagged cycleway, preserving the adjacent unmarked road's distinct control.
+
+November 24 completed-project updates: local precedence is approved completed
+updates → PAG → OSM. Private tables/importer, matched-road map geometry and router
+classification are implemented; source snapshots remain intact. See
+[project update workflow](docs/PROJECT_OVERRIDES.md). Dodge and 6th Avenue sheet
+rows are imported locally. Roundabout continuity follows connected bike corridors;
+Dodge/Grant control matching uses the existing agency signal record. Earlier
+statements about no project overrides are historical and superseded by this step.
+
+November 24 routing priority reset: infrastructure-first ordered objective
+(minimum main-route ordinary-road metres, then stress cost), protected → enhanced →
+painted/shoulder/boulevard → signed bike route. No ordinary shortcut promotion
+or one-mile/ten-minute detour cutoff. Sparse infrastructure uses ordinary gap
+connectors with experimental stress flags. Per-segment calculations are exposed
+for review. See [current router policy](docs/LOCAL_ROUTER.md). Earlier weighting
+checkpoints below are historical and superseded by prototype-6. Ordinary start/end
+access is separated from the main infrastructure-distance priority; distance, time
+and stress still include it. Internal ordinary gaps retain their penalty. Painted bike lanes now have speed
+bands ≤30 mph: 1.25, >30/<40: 1.35, ≥40: 1.50, before width modifiers.
+
+November 23 automatic-router checkpoint: [Local router](docs/LOCAL_ROUTER.md).
+The localhost routes page now calculates start/end routes without saved commute
+checkpoints. It uses PAG-first bicycle evidence, ordinary-street connectors,
+versioned experimental preference weights, bicycle directions, turn-state
+restrictions, controlled-crossing preference and the agreed detour limits.
+Riding time is distance at 9 mph; detailed crossing delays are deferred. The
+local graph is prepared with `prepare_routing_graph.py`, then served through
+POST `/api/plan-route`. No manual network overrides or production changes.
+
+Rider review: Grant/Campbell should not beat continuing on a usable quiet
+boulevard such as Treat for a small efficiency gain. Prototype-2 adds general
+speed/width penalties to unprotected painted lanes and signed routes, retaining
+the approved detour limits. Dedicated bicycle crossings across divided roads
+can share their PAG control across connected junction nodes; this does not
+change source records, invent connectivity, or model signal waiting times.
+Via-way turn restrictions now retain approach context through unambiguous short
+connector chains. A prohibited vehicle U-turn no longer closes the entire median
+connector to a different, legal straight-through bicycle movement. Unresolved
+chains remain conservative. Ordinary-signal matching also distinguishes full
+street-name matches from nearby side crossings and groups verified bikeway
+median links across a divided arterial.
 
 Latest resume notes: [Session handoff](docs/SESSION_HANDOFF.md). Prioritize
 infrastructure accuracy and usability before starting the production router.
+
+November 23 local network validation: see [Routing network](docs/ROUTING_NETWORK.md).
+`validate_routing_network.py` builds a private directed inspection graph, checks
+edge-level PAG-first evidence, access/direction, simple turn restrictions and
+crossing movements, and writes an atomic review bundle outside Git. Ordinary
+street thresholds, unresolved control matches and complex restrictions remain
+explicit review items. No manual overrides or production changes were added.
+
+ETA research: [Cycling speeds, crossing delays and Google methods](docs/ETA_RESEARCH.md).
+Keep the approved 9 mph baseline unchanged while separating physical travel
+time from stress/preference cost. Signals and push buttons retain equal
+controlled-crossing preference, but their measured waiting-time models can
+differ. Current per-site Tucson wait times remain unverified; no timing weights
+or Google-style learned ETA model have been implemented.
 
 ## Purpose and decisions
 
@@ -25,7 +138,8 @@ and SQL prefix `tucson_bikes`. Apply resource renames as individual learning ste
   connectivity around the extraction boundary. Existing agency-layer coverage
   remains unverified. Local OSM extraction and ingestion are implemented and
   verified: 750,055 nodes, 144,688 ways, and 1,154 restriction relations over a
-  551.3-square-mile study area. Routing graph construction remains future work.
+  551.3-square-mile study area. A private directed graph and experimental local
+  router are implemented; production hardening remains future work.
 - Calculate bicycle stress using our own versioned rules and matrix. Preserve
   PAG combined and left/right scores for comparison. Federal functional road
   classification describes road role and is distinct from a bicycle stress score.
@@ -47,10 +161,21 @@ and SQL prefix `tucson_bikes`. Apply resource renames as individual learning ste
 
 ### Approved V1 bicycle eligibility policy
 
+- November 23: no location-specific overrides. Shared `bicycle_evidence.py`
+  selects matched PAG facilities before OSM in local traces. Dismount remains
+  a candidate with separate OSM bicycle-infrastructure evidence; dismount alone
+  is insufficient. Original tags remain intact. Full routing is future work.
+
+- November 23 clarification: OSM is always secondary to verified PAG/local
+  agency designations for bicycle-facility identity and classification. Use OSM
+  for supplemental geometry, connectivity, and attributes; conflicting OSM tags
+  must not silently veto an established agency bicycle facility. An absent
+  agency match is unknown coverage, not an agency prohibition.
 - Evaluate candidates in this order: verified existing agency bicycle
   infrastructure, explicit OSM bicycle permission, then speed and lanes for
   ordinary streets. Evaluate crossings across all candidate routes. Ordinary
-  street speed/lane thresholds are not yet chosen; missing values are unknown.
+  street preferences are recorded in config/routing_policy.json; numerical
+  penalty weights remain to be calibrated. Missing values are unknown.
   Separate legal/access eligibility from our recommendation criteria. Neither
   infrastructure nor explicit permission alone establishes low stress.
 - Explicit OSM bicycle permission (such as bicycle=yes or designated) supports
@@ -90,6 +215,25 @@ and SQL prefix `tucson_bikes`. Apply resource renames as individual learning ste
   the segment. Rider observations remain distinct from agency source evidence.
 
 ### Generalizing route eligibility and preference
+
+- Approved route preferences: ordinary streets are eligible connectors.
+  Streets at 30–40 mph can appear in the default recommendation with a higher
+  penalty than slower ordinary streets; bicycle infrastructure is preferred.
+  Without bicycle infrastructure, speeds above 40 mph or more than five total
+  lanes require a prominent last-resort warning. Estimate riding time at 9 mph,
+  excluding crossing delays until modeled. Compare complete alternatives: an
+  infrastructure-heavy route loses preference when it adds more than 10 minutes
+  OR more than one mile against an acceptable more-direct alternative. This
+  does not suppress warnings or override access restrictions. Numerical
+  weights and the production ranking engine remain future implementation.
+
+- November 23: consolidate Bike Lane - Frontage Road into Bike Lane for map
+  filtering/colors, retaining the original source type in records/popups.
+  Keep the other PAG categories separate. Traffic Signal and Push Button
+  Crossings share the controlled_crossing cost class and identical model costs.
+  `routing_crossings.py` reads both imported layers into private trace metadata;
+  traffic signals are not added to map features. Movement matching and the
+  route-cost engine remain to be built; mere proximity cannot apply a benefit.
 
 - Build shared facility matching and eligibility decisions for the network;
   commute checkpoints are inspection examples, not map-wide routing rules.
@@ -246,8 +390,8 @@ emails, and free-text feedback out of Google Analytics.
 
 ## Product learning and discovery
 
-Gate beta with invited accounts and email sign-in. Store feedback before sending
-an email notification, with retry handling. Attach app version, relevant data
+Updated November25: beta use is anonymous, without accounts. Email/signup and
+notification work is deferred. Store structured feedback in the private database. Attach app version, relevant data
 version, and voluntarily supplied feature/location context.
 
 Use a validated product-event endpoint and one frontend tracking interface.
@@ -322,3 +466,150 @@ updates concise. End sessions with current branch, checkpoint, and next action.
 
 This milestone documents the foundation. Resource renames, provisioning, and
 application restructuring follow as individual learning steps.
+
+
+### 2026-11-24: public journey benchmark
+
+Built and ran the versioned 100-journey public-place benchmark (v2), with 70 development and 30 reserved holdout cases. No home origins. Local review: `/routes/benchmark/`; stored results load on the route map without recalculation. Development: 51 returned routes, including four repeated-coordinate review flags; 11 disconnected and eight endpoint-pin cases. No engine weights changed, deployment or Git activity. Read `docs/WORKING_CONTEXT.md` first in the next chat; workflow in `docs/JOURNEY_BENCHMARK.md`. Preserve v1 as a diagnostic destination-selection run.
+
+
+### November 24: investigated eight rider-reviewed journeys
+
+See `docs/REVIEWED_JOURNEYS.md` for before/after evidence and unresolved issues.
+Current focused run: `run-20261124T193834Z`, prototype-8, graph `graph-20261124T193825Z`.
+Three isolated endpoint snaps repaired with explicitly unverified nearby approaches;
+legal loop simplification and same-corridor candidate replacement implemented.
+Tom confirmed PAG's 4th Avenue shared-use crossing overrides conflicting OSM
+way access=no; the general matched-shared-use-crossing rule restores its four
+directed edges, retaining private/node/barrier restrictions. Seven of eight
+reviewed cases pass automated checks; 084 remains loop-flagged. Treat/3rd reverse,
+Museum crossing selection and major left-turn comfort remain unresolved.
+81 tests pass. Original human reviews and holdout reservation preserved. Local only.
+
+### November 24: routing alpha checkpoint (supersedes earlier prototype notes)
+
+Prototype-9 is frozen with graph `graph-20261124T200414Z` and evaluation
+`run-20261124T200439Z`. Development59/70 and holdout27/30 journeys returned routes;
+all254 options passed geometry, movement, loop and ledger validation. Fourteen
+endpoint selections were rejected. No scoring changes followed holdout inspection.
+86 tests pass. See `docs/ROUTING_ALPHA_READINESS.md` for results and limitations.
+PAG divided-signal matching and continuous-bike-feature source precedence now
+resolve false Park/Speedway/Grant penalties and the University–3rd movement ban.
+Both 4th Ave underpass footpaths use Tom's explicit rider evidence (not falsely
+attributed to PAG); the roadway bike lanes remain PAG5708. Rider evidence uses
+private status `verified_existing` and exact snapshot-pinned existing edges.
+Next is frontend simplification together, followed by beta infrastructure/rollout.
+This is readiness for supervised local alpha review, not external release.
+
+
+### November25: map-only frontend and structured feedback
+
+See `docs/FRONTEND_REVIEW.md`. The routes UI is simplified for mobile, with A/B
+map picks, three cards, hidden expandable cost breakdowns and a versioned
+methodology page for professional reviewers. Selected lines are translucent;
+verified route controls and named cautions are shown without changing costs.
+Schema25 adds private structured product feedback. Exact trip requests and all
+option calculations are included only on explicit opt-in. Random session IDs
+are not an anonymity guarantee. No email/account capture or public feedback reads.
+95 tests, local DB/HTTP checks, build and desktop/phone browser checks pass.
+All work remains local and uncommitted; next is Tom's frontend review, then beta
+hosting/operations. The street-search experiment was removed from the app.
+
+
+### November25 product measurement foundation
+Private local usage events are implemented in product_events with an allowlisted
+write endpoint. Page views, route requests/results, option selection, score views,
+layer changes and feedback interactions use a random tab-session ID. Usage events
+exclude exact coordinates, comments, emails and URL query strings. Private
+feedback continues to retain volunteered route evidence. Signup is now requested;
+confirm optional subscriptions versus sign-in and the separate email provider
+before implementation. External beta storage/hosting, email signup and retention
+policy remain pending; the temporary authenticated tunnel is a development preview.
+
+
+### November25 identity decision
+No email signup or required accounts. Recognize returning browsers with a random
+visitor UUID stored for up to90 days, separate from the tab-session UUID and
+submission UUID. No fingerprinting or cross-device identification. Feedback
+submissions remain separate private database rows, with idempotent retries.
+Visitor expiration is not database retention; define storage retention before
+external beta release. Existing feedback rows keep null visitor identities.
+
+
+### Product research measurement plan — November25
+Treat the beta as a research instrument. Link anonymous browser visitor → tab
+session → calculation request UUID → options shown → option/score interactions →
+feedback submission. Shared access password grants entry and does not identify a
+visitor. Returning browsers are not verified unique people; shared devices,
+storage clearing, private windows, domain changes and devices affect identity.
+
+Current implementation: private product_events and product_feedback with random
+visitor/session IDs, event/submission deduplication, app/environment versions,
+server timestamps, and route_request_id on new live-calculation events and in
+server-owned feedback snapshots. Track page views, map start/end selection (role
+only), swap/clear, route request/result/duration/option count, card or map option
+selection, score/mix expansion, layer use, route-panel drag/tap state, feedback
+open and saved receipt. Strict allowlists reject arbitrary coordinates/free text
+in usage properties. Existing historical/frozen requests need not have request IDs.
+
+Next research records (planned, not yet implemented): one calculation summary per
+request, with server search duration, input mode, outcome/error code, option
+summaries, distance/riding estimate, infrastructure mix, ordinary-road exposure,
+controlled/unverified crossings, endpoint snap distances, cost components,
+model/graph/source/code versions, and display-filter/search-limit flags. Store the
+candidate options presented, then the option selected; preserve model versions to
+compare feedback across releases. Keep a separate full route-evidence payload
+when allowed. Exact endpoints for all requests vs feedback-only is a pending user
+choice; do not silently broaden location retention.
+
+Feedback improvements to consider: affected option vs preferred alternative,
+issue category/impact, known-area vs ridden experience, road/intersection,
+expected behavior and optional comments; record triage status, resolution and
+resolved-in version so model changes can be evaluated. Existing questionnaire
+already has category/impact/familiarity/comments/expected behavior/selected option.
+
+Primary research measures: returning-browser cohorts; requests→successful results;
+requests with no usable result; repeated requests/endpoint changes after a result;
+recommended vs alternate choice; infrastructure/detour tradeoffs; feedback rate and
+issues by model/source version; computation latency distribution and failure rate.
+Map clicks or closing a page do not establish that a trip was ridden, completed,
+useful or safe. Gather explicit reviewer judgments/ridden feedback for those claims.
+Capture viewport bucket/input modality for mobile comparison if needed, without
+raw fingerprinting. No email/accounts/session replay/continuous GPS collection.
+
+Raw data retention, export/delete process, beta database/hosting and operational
+metrics remain release work. A90-day browser ID expiration does not purge stored
+research records. Temporary preview records are local environment, not production.
+
+
+### Approved exact-trip research storage — November25
+Tom approved recording exact endpoints for every submitted trip request, beyond
+feedback submissions. Implemented locally in private route_research_requests:
+request/browser/session IDs, exact endpoints, pending/success/error lifecycle,
+duration, complete returned options/geometry/calculations, model/policy snapshots
+and graph/input provenance. Retry deduplication preserves original results.
+The UI states that each requested trip is saved. This supersedes the earlier
+feedback-only endpoint-retention recommendation. Raw-data retention/deletion and
+hosted beta operations remain outstanding;90-day browser ID expiry does not delete
+research records. No signup/email collection is planned.
+
+
+### November26 retention and hosting preparation
+Approved: detailed research records, including exact trip locations, are retained
+for one calendar year, then replaced with identifier-free daily aggregates.
+Cutoff is Arizona midnight one calendar year before the maintenance date. The
+90-day browser-ID lifetime remains separate. Maintenance: retain_research.py is
+dry-run by default; --apply performs rollup plus deletion in one transaction,
+refuses nonlocal databases, and is not scheduled yet. Pending hosted beta needs
+the same daily job with an explicitly verified beta target. Aggregate dimensions
+exclude visitor/session/request IDs, coordinates, geometry and free text. Counts
+of distinct browsers and latency percentiles are per-day/per-group and cannot be
+summed/averaged to reconstruct global unique users or monthly percentiles.
+
+Hosting direction: Cloudflare Worker/static frontend + Containers Python router,
+R2 graph artifacts, separate tucson-bikes-beta Supabase project. Current local
+DB471MB, graph artifact140.1MiB, measured Mac graph-load peak1107.6MiB. Cloudflare
+standard-1 (4GiB,0.5vCPU) is a benchmark candidate, not an approved performance
+result or fixed monthly quote. config/beta_hosting_plan.json records the prepared
+configuration/cost rates; no paid service or beta project created. Production
+is unchanged. Actual Cloudflare deployment files/runtime still require work.

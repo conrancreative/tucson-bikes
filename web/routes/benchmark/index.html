@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><title>Tucson Bikes · Journey benchmark</title>
+  <style>
+    body{font:16px system-ui,sans-serif;color:#163040;margin:0;background:#f6f8fb}main{max-width:1150px;margin:auto;padding:24px}
+    h1{margin:0 0 12px}h2{font-size:1.15rem}a{color:#155ac6}button,select,input,textarea{font:inherit;padding:8px;border:1px solid #bac7d5;border-radius:6px;background:white;max-width:100%}
+    button{cursor:pointer}label{display:block;margin:12px 0 4px}textarea{width:95%;min-height:80px}.layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(320px,2fr);gap:24px}
+    section{background:white;border:1px solid #dce3eb;border-radius:10px;padding:18px;margin-top:16px}.muted{color:#526578;font-size:.9rem}.flag{color:#973e13}table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{padding:8px 4px;text-align:left;border-bottom:1px solid #dce3eb;vertical-align:top}
+    .scores th:not(:first-child),.scores td{text-align:right}.choices button{display:block;margin:8px 0;width:100%;text-align:left}.choices button[aria-pressed=true]{background:#e8efff;border-color:#235bc6}
+    .cases{max-height:65vh;overflow:auto}.cases button{display:block;text-align:left;width:100%;margin:5px 0}.cases small{display:block}.review{border-top:2px solid #dce3eb;margin-top:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+    @media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:12px}.cases{max-height:30vh}}
+  </style>
+</head>
+<body><main>
+  <a href="/routes/">Back to route planner</a><h1>Public-place journey benchmark</h1>
+  <p id="run">Loading the frozen local run…</p><p id="overview"></p>
+  <p class="muted">A calculated route is not proof of a good or safe ride. Review classification, crossings and access separately from the preference weights. Public destination pins are not verified entrances.</p>
+  <div class="layout"><section>
+    <h2>Journey review</h2>
+    <label for="filter">Show</label><select id="filter"><option value="flagged">Flagged for review</option><option value="all">All available journeys</option><option value="unreviewed">Not yet reviewed</option><option value="failures">No route or validation failure</option></select>
+    <label for="search">Find a place or issue</label><input id="search" type="search" placeholder="Library, park, crossing…">
+    <p id="count" class="muted"></p><div id="cases" class="cases"></div><button id="more" type="button">Show more journeys</button>
+  </section><section>
+    <h2 id="title">Select a journey</h2><p id="case-info" class="muted"></p><div id="flags" class="flag"></div>
+    <div id="choices" class="choices"></div><div id="scores"></div>
+    <p><a id="open-route" href="/routes/" target="_blank" rel="noopener">Inspect stored options on the map</a></p>
+    <details><summary>Street calculations and source pins</summary><pre id="calculations"></pre></details>
+    <form id="review" class="review">
+      <h2>Your review</h2><p class="muted">Saved locally against this frozen run. Give the road/crossing and what feels wrong.</p>
+      <label for="rating">Assessment</label><select id="rating"><option value="needs_investigation">Needs investigation</option><option value="good">Good route</option><option value="acceptable">Acceptable</option><option value="problematic">Problematic</option></select>
+      <label for="issue">Issue type</label><select id="issue"><option value="none">None / general review</option><option value="classification">Infrastructure classification</option><option value="crossing">Crossing control</option><option value="connectivity">Network connection</option><option value="direction_access">Direction / access</option><option value="endpoint">Destination / entrance pin</option><option value="weights">Preference weights</option><option value="alternatives">Alternative quality</option><option value="usability">Riding usability</option></select>
+      <label for="location">Road or crossing</label><input id="location" maxlength="200">
+      <label for="note">What should change, and why?</label><textarea id="note" maxlength="2000"></textarea>
+      <button type="submit">Save review</button><p id="review-status" role="status"></p>
+    </form>
+  </section></div>
+</main><script src="./benchmark.js"></script></body></html>

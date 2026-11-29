@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tucson Bikes · Research</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f9;color:#203b40;font:15px/1.45 system-ui,sans-serif}header{background:white;border-bottom:1px solid #d3e0e3;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}header strong{font-size:18px}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:26px;margin:0 0 8px}h2{font-size:18px}p{color:#58717a}button,select{font:inherit;min-height:40px;border:1px solid #aac1c7;border-radius:7px;background:white;padding:6px 10px;color:#145b68}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,section{background:white;border:1px solid #d5e2e5;border-radius:10px;padding:16px;margin:16px 0}.card{margin:0}.card strong{font-size:26px;display:block}.card span{font-size:12px;color:#58717a}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px;text-align:left;border-bottom:1px solid #e4ebed}th{font-size:12px;color:#56717a}#status{font-size:13px}.controls{display:flex;gap:8px;align-items:center}@media(max-width:650px){header{padding:12px;flex-wrap:wrap}main{padding:16px}.cards{grid-template-columns:repeat(2,1fr)}}
+.tester-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tester{border:1px solid #d5e2e5;border-radius:8px;padding:12px;min-width:0}.tester-title{display:flex;align-items:center;justify-content:space-between;gap:6px}.tester-title button:first-child{font-family:ui-monospace,monospace;overflow-wrap:anywhere}.tester dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.tester dl div{min-width:0}.tester dt{font-size:12px;color:#58717a}.tester dd{margin:0;font-weight:650}.tester small{display:block;font-size:12px;color:#58717a}.activity{border-top:1px solid #d5e2e5;padding:12px 0;overflow-wrap:anywhere}.activity summary{cursor:pointer;min-height:44px;line-height:1.5}.activity p{font-size:13px;margin:6px 0;white-space:pre-wrap}#visitor-filter{padding:12px 0;font-size:13px;overflow-wrap:anywhere}button{cursor:pointer}button:focus-visible,summary:focus-visible{outline:2px solid #145b68;outline-offset:3px}@media(max-width:650px){.tester-grid{grid-template-columns:1fr}header strong{font-size:16px}.controls{flex-wrap:wrap}.controls button,.controls select,.tester button{min-height:44px}section{padding:12px}.card strong{font-size:23px}h1{font-size:22px}main{padding:12px}.card{padding:12px}th,td{padding:7px}.cards{gap:8px}}
+</style></head><body><header><strong>🚲 Tucson Bikes · Research</strong><div class="controls"><label for="days">Period</label><select id="days"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select><button id="refresh">Refresh</button></div></header><main><h1>Product research overview</h1><p>Private research dashboard. Browser IDs help connect trips and feedback across visits; they do not identify verified people.</p><p id="status" role="status">Loading…</p><div id="cards" class="cards"></div><section><h2>Most active testers</h2><p>Ranked by trips requested, then feedback. Tap an ID to filter the overview.</p><div id="visitor-filter" hidden><span id="visitor-label"></span> <button id="clear-visitor">Show everyone</button></div><div id="testers" class="tester-grid"></div></section><section><h2>Recent trips</h2><div id="recent-trips"></div></section><section><h2>Recent feedback</h2><div id="recent-feedback"></div></section><section><h2>Planning stages</h2><p>Sessions reaching each stage in this period; these are independent counts, not proof of completed trips.</p><div id="funnel"></div></section><section><h2>Route planning</h2><div id="routes"></div></section><section><h2>Last explicit option choice per request</h2><p>Only explicit selections are counted.</p><div id="choices"></div></section><section><h2>Feedback themes and review status</h2><div id="feedback"></div></section><section><h2>Usage events</h2><div id="events"></div></section><section><h2>Routing model comparison</h2><div id="models"></div></section></main><script>
+const el=id=>document.getElementById(id);
+let visitor=null;
+const short=id=>id?id.slice(0,8)+'…':'Unknown browser';
+const date=value=>value?new Date(value).toLocaleString():'—';
+function paragraph(parent,text){const p=document.createElement('p');p.textContent=text;parent.append(p);}
+function activity(target,rows,kind){
+  const box=el(target);box.replaceChildren();
+  if(!rows.length){box.textContent='No activity in this period.';return;}
+  rows.forEach(row=>{
+    const card=document.createElement('details');card.className='activity';
+    const title=document.createElement('summary');
+    title.textContent=kind==='trip'?date(row.requested_at)+' · '+row.outcome+' · '+short(row.visitor_id):date(row.created_at)+' · '+row.issue_code.replaceAll('_',' ')+' · '+short(row.visitor_id);
+    card.append(title);
+    if(kind==='trip'){
+      paragraph(card,'Request: '+row.request_id);paragraph(card,'Model: '+row.model_version);
+      if(row.performance){const p=row.performance;paragraph(card,'Timing: startup/readiness '+((p.container_ready_ms||0)/1000).toFixed(2)+'s · graph load '+((p.graph_load_ms||0)/1000).toFixed(2)+'s · route calculation '+((p.route_calculation_ms||0)/1000).toFixed(2)+'s · '+(p.cache_hit?'cached result':'new calculation'));}
+      if(row.error_code)paragraph(card,'Issue: '+row.error_code);
+      (row.options||[]).forEach((r,i)=>paragraph(card,(i===0?'Suggested ride':'Alternative '+i)+': '+Number(r.miles||0).toFixed(1)+' miles · '+Math.round(r.riding_minutes||0)+' min · score '+Number(r.score||0).toFixed(2)+(r.via?' · '+r.via:'')));
+    }else{
+      paragraph(card,'Status: '+row.review_status+' · Impact: '+row.impact);
+      paragraph(card,'Comment: '+(row.message||'No comment'));
+      if(row.expected_outcome)paragraph(card,'Suggested change: '+row.expected_outcome);
+      if(row.route_request_id)paragraph(card,'Linked request: '+row.route_request_id);
+    }
+    box.append(card);
+  });
+}
+function testers(rows){
+ const box=el('testers');box.replaceChildren();
+ if(!rows.length){box.textContent='No browser activity yet.';return;}
+ rows.forEach(row=>{
+  const card=document.createElement('article');card.className='tester';
+  const title=document.createElement('div');title.className='tester-title';
+  const filter=document.createElement('button');filter.textContent=short(row.visitor_id);filter.title='Filter by '+row.visitor_id;
+  filter.setAttribute('aria-pressed',String(visitor===row.visitor_id));filter.onclick=()=>{visitor=row.visitor_id;load();};
+  const copy=document.createElement('button');copy.textContent='Copy ID';
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(row.visitor_id);copy.textContent='Copied';}catch{copy.textContent='Copy unavailable';}};
+  title.append(filter,copy);card.append(title);const stats=document.createElement('dl');
+  [['Trips',row.trips],['Feedback',row.submissions],['Active days',row.active_days],['Route selections',row.selections],['Score views',row.score_views]].forEach(([label,value])=>{
+    const group=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=label;dd.textContent=value;group.append(dt,dd);stats.append(group);
+  });
+  const last=document.createElement('small');last.textContent='Last active '+date(row.last_active);card.append(stats,last);box.append(card);
+ });
+}
+el('clear-visitor').onclick=()=>{visitor=null;load();};
+function table(target,rows,fields){const box=el(target);box.replaceChildren();if(!rows.length){box.textContent='No data in this period.';return;}const wrap=document.createElement('div');wrap.className='table-scroll';const t=document.createElement('table'),head=document.createElement('tr');fields.forEach(([key,label])=>{const th=document.createElement('th');th.textContent=label;head.append(th);});t.append(head);rows.forEach(row=>{const tr=document.createElement('tr');fields.forEach(([key])=>{const td=document.createElement('td');td.textContent=typeof row[key]==='number'&&!Number.isInteger(row[key])?row[key].toFixed(1):row[key]??'—';tr.append(td);});t.append(tr);});wrap.append(t);box.append(wrap);}
+async function load(){el('refresh').disabled=true;el('status').textContent='Loading…';try{const r=await fetch('/api/research-summary?days='+el('days').value+(visitor?'&visitor='+encodeURIComponent(visitor):''));if(!r.ok)throw Error('Research summary unavailable.');const x=await r.json();el('status').textContent=x.environment+' · '+x.note;testers(x.testers);activity('recent-trips',x.recent_trips,'trip');activity('recent-feedback',x.recent_feedback,'feedback');el('visitor-filter').hidden=!visitor;el('visitor-label').textContent=visitor?'Filtering browser '+visitor:'';el('cards').replaceChildren();[['Browsers',x.totals.browsers],['Sessions',x.totals.sessions],['Returning browsers',x.returning_browsers],['Route requests',x.routes.requests],['Feedback submissions',x.feedback.reduce((n,r)=>n+Number(r.submissions),0)],['Methodology views',x.totals.methodology_views],['Events received',x.totals.events],['Median calculation',x.routes.median_ms===null?'—':(x.routes.median_ms/1000).toFixed(2)+' s']].forEach(([label,value])=>{const card=document.createElement('div');card.className='card';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=value;b.textContent=label;card.append(a,b);el('cards').append(card);});table('funnel',x.funnel,[['stage','Stage'],['sessions','Sessions']]);table('routes',[x.routes],[['requests','Requests'],['successes','Success'],['failures','Failed'],['pending','Pending'],['p95_ms','P95 calculation ms']]);table('choices',x.choices.map(r=>({...r,label:r.option_index===0?'Suggested ride':'Alternative '+r.option_index})),[['label','Last selected'],['requests','Requests']]);table('feedback',x.feedback,[['category','Topic'],['issue_code','Issue'],['impact','Impact'],['review_status','Status'],['submissions','Submissions'],['browsers','Known browsers']]);table('events',x.events,[['event_name','Event'],['event_source','Source'],['events','Count']]);table('models',x.models,[['model_version','Model'],['requests','Requests'],['failures','Failures']]);}catch(e){el('status').textContent=e.message;}finally{el('refresh').disabled=false;}}
+el('refresh').onclick=load;el('days').onchange=load;load();
+</script></body></html>

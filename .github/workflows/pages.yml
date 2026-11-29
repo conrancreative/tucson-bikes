@@ -31,9 +31,14 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      # Keep the password-protected beta on Cloudflare, outside the public thefts site.
+      - run: |
+          mkdir -p build/pages
+          cp -R web/. build/pages/
+          rm -rf build/pages/routes
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: build/pages
       - id: deployment
         uses: actions/deploy-pages@v4

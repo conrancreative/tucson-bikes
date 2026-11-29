@@ -1,20 +1,105 @@
 """Serve the local site and bike-route GeoJSON from the local PostgreSQL copy."""
 
 import json
+import math
 import os
 import re
+import uuid
+import time
+import route_research
+import research_database
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,parse_qs
 
 import psycopg2
 from dotenv import load_dotenv
 
 from bikeway_inventory import inventory_data
+from import_osm_network import verify_local
+from local_router import RoutingService
+from prepare_routing_graph import database_fingerprint
+from bike_project_overrides import project_map_features,apply_map_overrides
+from journey_benchmark import read_summary,read_case,save_review
+from product_events import save_batch as save_product_event
+from product_feedback import EVIDENCE,start_evidence_cleanup,save as save_product_feedback
+from route_presentation import annotate,annotate_saved,methodology
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
+ROUTER = RoutingService()
+
+
+def _calculate_route_data(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Provide a start and destination.")
+    try:request_id=str(uuid.UUID(payload['request_id'])) if payload.get('request_id') is not None else str(uuid.uuid4())
+    except (ValueError,TypeError,AttributeError):raise ValueError('Invalid route request identifier.') from None
+    points = [payload.get("start"), payload.get("finish")]
+    for point in points:
+        if (not isinstance(point, list) or len(point) != 2 or
+                any(type(v) not in (int, float) or not math.isfinite(v) for v in point) or
+                not (-180 <= point[0] <= 180 and -90 <= point[1] <= 90)):
+            raise ValueError("Choose valid start and destination coordinates.")
+    projected = []
+    with psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=5) as connection:
+        connection.set_session(readonly=True)
+        with connection.cursor() as cursor:
+            verify_local(cursor)
+            fingerprint = database_fingerprint(cursor)
+            for point in points:
+                cursor.execute("""select st_covers(study_area,p),st_x(st_transform(p,32612)),st_y(st_transform(p,32612))
+                    from osm_network_snapshots cross join
+                    (select st_setsrid(st_point(%s,%s),4326) p) input
+                    where scope_key='tucson_3mi'""", point)
+                row = cursor.fetchone()
+                if not row or not row[0]:
+                    raise ValueError("Choose both points within Tucson and the three-mile routing buffer.")
+                projected.append({"metric": [row[1],row[2]]})
+    result=ROUTER.plan(*projected, fingerprint=fingerprint)
+    result["request_id"]=request_id
+    annotate(result,ROUTER.router)
+    result['methodology_url']='/routes/methodology/'
+    result['feedback_token']=EVIDENCE.remember(points[0],points[1],result,ROUTER.version)
+    return result
+
+
+def research_connection():
+    return research_database.connect()
+
+def plan_route_data(payload,calculate=None):
+    request=route_research.identify(payload)
+    payload={**payload,'request_id':request['request_id']}
+    graph=(ROOT/'config/routing_model.json')
+    model=json.loads(graph.read_text());policy=json.loads((ROOT/'config/routing_policy.json').read_text())
+    from local_router import CACHE
+    graph_version=(CACHE/'latest').read_text().strip() if (CACHE/'latest').exists() else None
+    connection=research_connection()
+    try:
+        with connection:existing=route_research.begin(connection,request,model,policy,graph_version,environment=research_database.environment())
+    finally:connection.close()
+    if existing is not None:
+        if existing.get('error'):raise ValueError(existing['error'])
+        recorded_graph=existing.pop('_research_graph_version',None)
+        existing['feedback_token']=EVIDENCE.remember(request['start'],request['finish'],existing,recorded_graph)
+        return existing
+    started=time.monotonic()
+    try:
+        result=(calculate or _calculate_route_data)(payload)
+    except (ValueError,psycopg2.Error,KeyError,OSError) as error:
+        public=str(error) if isinstance(error,ValueError) else 'Local routing data is unavailable.'
+        failed={'request_id':request['request_id'],'routes':[],'error':public,'model_version':model['version']}
+        connection=research_connection()
+        try:
+            with connection:route_research.finish(connection,request['request_id'],failed,(time.monotonic()-started)*1000,graph_version,'route_unavailable' if isinstance(error,ValueError) else 'service_unavailable')
+        finally:connection.close()
+        raise
+    connection=research_connection()
+    try:
+        with connection:route_research.finish(connection,request['request_id'],result,(time.monotonic()-started)*1000,graph_version)
+    finally:connection.close()
+    return result
 
 
 def station_name(name, address):
@@ -157,6 +242,12 @@ def bike_route_data():
                 )
 
             inventory = inventory_data(cursor)
+            projects=project_map_features(cursor)
+            if inventory:
+                inventory=apply_map_overrides(inventory,projects,cursor)
+            else:
+                effective=apply_map_overrides({'routes':{'type':'FeatureCollection','features':routes}},projects,cursor)
+                routes=effective['routes']['features']
 
     result = {
         "routes": {"type": "FeatureCollection", "features": routes},
@@ -171,6 +262,57 @@ def bike_route_data():
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):
+    calculate_route=staticmethod(plan_route_data)
+    route_map_data=staticmethod(bike_route_data)
+    allowed_origins=("http://localhost:8000","http://127.0.0.1:8000")
+    def log_message(self,format,*args):
+        # No IP addresses, user agents, query strings or request bodies in access logs.
+        pass
+
+    def do_POST(self):
+        endpoint=urlsplit(self.path).path
+        if endpoint not in ("/api/plan-route","/api/routing-benchmark/review","/api/product-feedback","/api/product-events"):
+            self.send_error(404)
+            return
+        payload=None
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= (24576 if endpoint in ('/api/routing-benchmark/review','/api/product-feedback','/api/product-events') else 4096):
+                raise ValueError("Invalid route request size.")
+            payload = json.loads(self.rfile.read(size))
+            if not isinstance(payload,dict):raise ValueError("Provide a JSON object.")
+            origin=self.headers.get('Origin')
+            if origin and origin not in self.allowed_origins:
+                raise ValueError('Use this application to submit requests.')
+            if endpoint in ('/api/product-feedback','/api/product-events'):
+                connection=research_connection()
+                try:
+                    with connection:
+                        data=(save_product_event if endpoint=='/api/product-events' else save_product_feedback)(connection,payload,environment=research_database.environment())
+                finally:connection.close()
+            elif endpoint=='/api/routing-benchmark/review':
+                origin=self.headers.get('Origin')
+                if origin and origin not in self.allowed_origins:
+                    raise ValueError('Reviews must originate from the local benchmark page')
+                data=save_review(payload)
+            else:data = self.calculate_route(payload)
+            status = 200
+        except (ValueError, json.JSONDecodeError) as error:
+            data, status = {"error": str(error)}, 400
+            if endpoint=='/api/plan-route' and isinstance(payload,dict):
+                points=[payload.get('start'),payload.get('finish')]
+                if all(isinstance(p,list) and len(p)==2 and all(type(v) in (int,float) and math.isfinite(v) for v in p) for p in points):
+                    failed={'request_id':str(uuid.UUID(payload['request_id'])) if isinstance(payload.get('request_id'),str) and re.fullmatch(r'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',payload['request_id']) else str(uuid.uuid4()),'routes':[],'error':str(error),'model_version':json.loads((ROOT/'config/routing_model.json').read_text())['version']}
+                    data['feedback_token']=EVIDENCE.remember(*points,failed,ROUTER.version)
+        except (psycopg2.Error, KeyError, OSError):
+            data, status = {"error": "Local routing data is unavailable. Check the database and prepared graph."}, 503
+        body = json.dumps(data, allow_nan=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def end_headers(self):
         # Development assets must reflect edits immediately, including when a
         # browser holds an older stylesheet with a newer cached timestamp.
@@ -178,6 +320,34 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
+        endpoint=urlsplit(self.path).path
+        if endpoint in ('/research/','/api/research-summary'):
+            try:
+                if endpoint=='/research/':body=(ROOT/'research_dashboard/index.html').read_bytes();content='text/html; charset=utf-8'
+                else:
+                    from research_dashboard import summary
+                    query=parse_qs(urlsplit(self.path).query);days=int(query.get('days',['7'])[0]);visitor=query.get('visitor',[''])[0] or None;body=json.dumps(summary(days,visitor)).encode();content='application/json'
+                status=200
+            except (ValueError,psycopg2.Error,OSError):body=b'{"error":"Research summary unavailable."}';content='application/json';status=400
+            self.send_response(status);self.send_header('Content-Type',content);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body);return
+
+        if endpoint=='/api/route-methodology':
+            try:data,status=methodology(parse_qs(urlsplit(self.path).query).get('run',[None])[0]),200
+            except (ValueError,OSError):data,status={'error':'Methodology unavailable for this evaluation.'},404
+            body=json.dumps(data).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body);return
+        if endpoint=='/api/routing-benchmark' or endpoint.startswith('/api/routing-benchmark/case/'):
+            try:
+                data=read_summary() if endpoint=='/api/routing-benchmark' else read_case(endpoint.rsplit('/',1)[-1])
+                if endpoint!='/api/routing-benchmark' and data.get('result',{}).get('routes'):
+                    annotate_saved(data,ROUTER.router)
+                    data['feedback_token']=EVIDENCE.remember(data['start_place']['coordinates'],data['finish_place']['coordinates'],data['result'],data['run_id'])
+                status=200
+            except (ValueError,OSError,json.JSONDecodeError) as error:
+                data,status={'error':str(error)},404
+            body=json.dumps(data,allow_nan=False).encode()
+            self.send_response(status);self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+            return
         if urlsplit(self.path).path == "/api/local-route-traces":
             path = Path.home() / ".cache/tucson-bikes/commute-traces.geojson"
             if not path.exists():
@@ -196,7 +366,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
                     del self.headers[header]
             return super().do_GET()
         try:
-            data = bike_route_data()
+            data = self.route_map_data()
             status = 200
         except (psycopg2.Error, KeyError, ValueError):
             data = {
@@ -212,6 +382,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    start_evidence_cleanup()
     handler = partial(PreviewHandler, directory=str(ROOT / "web"))
     print("Local preview at http://localhost:8000", flush=True)
     with ThreadingHTTPServer(("127.0.0.1", 8000), handler) as server:

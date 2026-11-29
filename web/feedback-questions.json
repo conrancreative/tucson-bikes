@@ -1,0 +1,88 @@
+{
+  "version": "feedback-v2",
+  "topics": {
+    "route": {
+      "label": "A proposed route",
+      "issues": {
+        "detour": "Unnecessary detour",
+        "missed_infrastructure": "Missed a bike lane, boulevard or path",
+        "busy_road": "Used an uncomfortable or busy road",
+        "wrong_direction": "Wrong direction or restricted access",
+        "missing_connection": "Missed a usable connection",
+        "alternatives": "The alternatives were not useful",
+        "worked_well": "The route worked well",
+        "other": "Another route issue",
+        "cost_model": "The cost formula or weights need work"
+      }
+    },
+    "crossing": {
+      "label": "A crossing or turn",
+      "issues": {
+        "missing_signal": "Missed a signal or push-button crossing",
+        "awkward_turn": "An awkward or difficult turn",
+        "uncontrolled_crossing": "An uncomfortable uncontrolled crossing",
+        "incorrect_control": "Incorrect crossing information",
+        "worked_well": "The crossing choice worked well",
+        "other": "Another crossing issue"
+      }
+    },
+    "search": {
+      "label": "Finding a place",
+      "issues": {
+        "missing_place": "Could not find a place or address",
+        "wrong_place": "Results showed the wrong place",
+        "wrong_entrance": "The pin or entrance was wrong",
+        "map_selection": "Choosing a map point was unclear",
+        "worked_well": "Finding a place worked well",
+        "other": "Another search issue"
+      }
+    },
+    "map": {
+      "label": "The map",
+      "issues": {
+        "hard_to_follow": "The route was hard to follow",
+        "clutter": "Too much information on the map",
+        "slow": "The map was slow or did not load",
+        "wrong_marker": "A marker was wrong or missing",
+        "worked_well": "The map worked well",
+        "other": "Another map issue"
+      }
+    },
+    "design": {
+      "label": "Using the tool",
+      "issues": {
+        "next_step": "I did not know what to do next",
+        "small_controls": "Buttons or text were too small",
+        "mobile_layout": "The layout did not work on my phone",
+        "too_much_information": "Too much information",
+        "worked_well": "The tool was easy to use",
+        "other": "Another usability issue"
+      }
+    },
+    "idea": {
+      "label": "An idea",
+      "issues": {
+        "feature_request": "A feature or improvement I would like",
+        "routing_criterion": "Suggest a new routing criterion"
+      }
+    },
+    "other": {
+      "label": "Something else",
+      "issues": {
+        "other": "Something not covered above"
+      }
+    }
+  },
+  "impacts": {
+    "blocked": "I could not finish",
+    "workaround": "I needed a workaround",
+    "minor": "A small inconvenience",
+    "no_problem": "No problem / positive feedback"
+  },
+  "experience": {
+    "map_review": "Only reviewing the map",
+    "know_area": "I know these roads",
+    "ridden_part": "I rode part of this route",
+    "ridden_all": "I rode the whole route"
+  }
+}

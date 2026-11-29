@@ -1,145 +1,79 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <!-- Google Tag Manager -->
-  <script>(function (w, d, s, l, i) {
-      w[l] = w[l] || []; w[l].push({
-        'gtm.start':
-          new Date().getTime(), event: 'gtm.js'
-      }); var f = d.getElementsByTagName(s)[0],
-        j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
-          'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
-    })(window, document, 'script', 'dataLayer', 'GTM-WWPK4XFK');</script>
-  <!-- End Google Tag Manager -->
-
-  <title>Tucson Bike Routes: Explore Tucson Bicycle Infrastructure</title>
-
-  <!-- favicon: 🚲 emoji as an inline SVG (no image asset needed) -->
-  <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%F0%9F%9A%B2</text></svg>">
-
-  <!-- If you're inspecting this site, welcome! I hope you find it useful :) -->
-
-  <!-- SEO -->
-  <meta name="description"
-    content="Explore Tucson bikeways, ward boundaries, signal crossings, and TuGo stations.">
-  <link rel="canonical" href="https://bikes.thomaspconran.com/routes/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Plan a bike ride · Tucson Bikes</title>
+  <meta name="description" content="Find bicycle-focused routes around Tucson. Choose your start and destination, compare rides, and help improve the map.">
   <meta name="robots" content="noindex, follow">
-  <meta name="theme-color" content="#e8833a">
-
-  <!-- Open Graph (Facebook, iMessage, Slack, LinkedIn) -->
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Tucson Bike Routes">
-  <meta property="og:description"
-    content="Explore Tucson bikeways, ward boundaries, signal crossings, and TuGo stations.">
-  <meta property="og:url" content="https://bikes.thomaspconran.com/routes/">
-  <meta property="og:image" content="https://bikes.thomaspconran.com/og-image.png">
-  <meta property="og:site_name" content="Tucson Bike Routes">
-
-  <!-- Twitter/X FUCK ELON MUSK-->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Tucson Bike Routes">
-  <meta name="twitter:description"
-    content="Explore Tucson bikeways, ward boundaries, signal crossings, and TuGo stations.">
-  <meta name="twitter:image" content="https://bikes.thomaspconran.com/og-image.png">
-
-
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-
-  <link rel="stylesheet" href="../styles.css?v=bikeway-inventory-1">
+  <meta name="theme-color" content="#145b68">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%F0%9F%9A%B2</text></svg>">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link rel="stylesheet" href="../styles.css?v=routes-alpha-2">
 </head>
-
-<body>
-  <header
-    class="flex flex-wrap items-center gap-5 border-b border-line px-5 py-3 max-[640px]:gap-2.5 max-[640px]:px-3.5 max-[640px]:py-2.5 max-[450px]:flex-col max-[450px]:gap-2">
-    <div class="flex items-center gap-2.5 max-[640px]:gap-1">
-      <span class="leading-none text-[28px] max-[640px]:text-[22px]" aria-hidden="true">🚲</span>
-      <h1 class="m-0 text-[16px] font-bold tracking-[-0.01em] max-[640px]:text-[15px]">Tucson Bike Routes</h1>
-    </div>
+<body class="routes-app">
+  <header class="ride-header">
+    <a class="ride-brand" href="./" aria-label="Tucson Bikes route planner"><span aria-hidden="true">🚲</span><strong>Tucson Bikes</strong><span class="alpha-label">Beta</span></a>
+    <button type="button" class="feedback-button" id="open-feedback">Give feedback</button>
   </header>
-
-  <section id="view-routes" class="view active" aria-label="Bike routes playground" data-endpoint="/api/bike-routes">
-    <aside class="route-panel">
-      <section id="bikeway-inventory" hidden aria-label="Documented bikeway inventory">
-        <h2>Bikeway inventory</h2>
-        <p>Tucson city boundary + 3 miles. Inspect named routes across changing street names.</p>
-        <label class="trace-label" for="bikeway-search">Find a named bikeway</label>
-        <input id="bikeway-search" type="search" placeholder="Name or street, e.g. Treat">
-        <label class="trace-label" for="bikeway-select">Bikeway</label>
-        <select id="bikeway-select"><option value="">All facilities</option></select>
-        <div class="inventory-source-controls">
-          <label><input id="inventory-source-pag" type="checkbox" checked> Agency · solid</label>
-          <label><input id="inventory-source-osm" type="checkbox" checked> OSM · dashed</label>
-        </div>
-        <div id="bikeway-detail" aria-live="polite"></div>
-        <div class="route-actions">
-          <button id="bikeway-fit" type="button">Fit selection</button>
-          <button id="inventory-fit-area" type="button">Study area</button>
-        </div>
-        <p id="inventory-freshness"></p>
-        <details id="inventory-audit">
-          <summary>Coverage and review</summary>
-          <p id="inventory-coverage"></p>
-          <label class="trace-label" for="inventory-issue-type">Review type</label>
-          <select id="inventory-issue-type"><option value="reported_source_update">Reported updates</option></select>
-          <label class="route-filter"><input id="inventory-issues-on" type="checkbox"> Show review markers</label>
-          <p id="inventory-issue-count" role="status"></p>
-          <ol id="inventory-issue-list"></ol>
-          <button id="inventory-issue-more" type="button" hidden>Show more review items</button>
-          <button id="inventory-download" type="button">Download audit JSON</button>
-        </details>
-      </section>
-      <details id="local-traces" hidden>
-        <summary>Route examples · draft</summary>
-        <label class="trace-label" for="local-trace-select">Journey</label>
-        <select id="local-trace-select" disabled>
-          <option value="">No draft overlay</option>
-        </select>
-        <p id="local-trace-status" role="status">Loading examples…</p>
-        <button id="local-trace-fit" type="button" disabled>Fit journey</button>
-        <div id="local-trace-notes"></div>
-        <p class="trace-notice">Draft for checking your ride, not directions. Orange dashed lines need corridor review. Footways remain unverified for riding.</p>
-      </details>
-      <details open>
-        <summary>Facility types</summary>
-        <div class="route-actions">
-          <button id="routes-all" type="button">Show all</button>
-          <button id="routes-none" type="button">Hide all</button>
-        </div>
-        <div id="route-filters"></div>
-        <label class="route-crossing-toggle">
-          <input id="route-crossings" type="checkbox" checked>
-          <span class="crossing-key" aria-hidden="true">🚦</span>
-          Push-button crossings
-        </label>
-        <label class="route-station-toggle">
-          <input id="route-stations" type="checkbox" checked>
-          <span class="station-key" aria-hidden="true">🚲</span>
-          TuGo bike stations
-        </label>
-        <label class="route-filter">
-          <input id="route-wards" type="checkbox">
-          Ward boundaries
-        </label>
-      </details>
-      <p id="route-summary" role="status">Loading local bike data…</p>
-      <p id="route-snapshot"></p>
-      <button id="routes-fit" type="button">Fit network</button>
-      <button id="routes-reload" type="button">Reload local data</button>
+  <main id="view-routes" class="ride-workspace" data-endpoint="/api/bike-routes">
+    <div id="routes-map" aria-label="Bike route map. Use the map selection buttons to choose trip points."></div>
+    <div class="map-pick-notice" id="map-pick-notice" hidden role="status"><span id="map-pick-text"></span><button type="button" id="cancel-map-pick">Cancel</button></div>
+    <details class="map-layers" id="map-layers">
+      <summary><svg class="layers-icon" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 2 8 4-8 4-8-4 8-4Zm-8 8 8 4 8-4M2 14l8 4 8-4"/></svg><span class="layers-label-closed">Map layers</span><span class="layers-label-open">Hide layers</span><svg class="layers-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+      <div class="map-layer-content">
+        <div class="network-layer-row"><label><input id="route-network" type="checkbox" checked> Bike routes</label><button id="route-types-toggle" class="quiet-button" type="button" aria-label="Bike route types" aria-expanded="false" aria-controls="route-filters"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div id="route-filters" hidden></div>
+        <label><input id="route-crossings" type="checkbox"> Push-button crossings</label>
+        <label><input id="route-stations" type="checkbox"> TuGo stations</label>
+        <label><input id="route-wards" type="checkbox"> Ward boundaries</label>
+        <p class="subtle" id="route-data-status" role="status"></p>
+      </div>
+    </details>
+    <aside class="ride-panel" id="ride-panel" aria-label="Plan your ride">
+      <button id="planner-handle" class="sheet-handle" type="button" aria-label="Collapse route panel" aria-expanded="true" aria-controls="planner-body"><span aria-hidden="true"></span></button>
+      <div class="ride-panel-top"><h1 id="planner-title">Plan your ride</h1><button type="button" id="planner-toggle" class="quiet-button" aria-expanded="true" aria-controls="planner-body">Show map</button></div>
+      <div id="planner-body">
+        <div id="trip-summary" hidden><div><div class="trip-summary-row"><span class="summary-pin summary-pin-a" aria-hidden="true">A</span><span id="trip-summary-start" aria-label="Start"></span></div><div class="trip-summary-row"><span class="summary-pin summary-pin-b" aria-hidden="true">B</span><span id="trip-summary-finish" aria-label="Destination"></span></div></div><button type="button" id="plan-edit" class="quiet-button">Edit trip</button></div>
+        <p class="ride-intro">A little more bike route. A little less traffic.</p>
+        <form id="route-plan-form" autocomplete="off">
+          <div class="map-point-row"><span class="point-letter">A</span><div><span class="point-caption">Start</span><strong id="plan-start-label">Not selected</strong></div><button type="button" id="plan-pick-start" class="pick-button">Choose on map</button></div>
+          <div class="swap-row"><button type="button" id="plan-swap" class="quiet-button" aria-label="Swap start and destination">Swap</button></div>
+          <div class="map-point-row"><span class="point-letter destination-letter">B</span><div><span class="point-caption">Destination</span><strong id="plan-finish-label">Not selected</strong></div><button type="button" id="plan-pick-finish" class="pick-button">Choose on map</button></div>
+          <div class="map-picker-tools"><button id="plan-copy-coordinates" type="button" class="quiet-button copy-trip-button" disabled><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy trip coordinates</span></button><button id="plan-clear" type="button" class="quiet-button"><span aria-hidden="true">×</span> Clear</button></div>
+          <button type="submit" id="plan-submit" class="ride-primary">Find bike routes</button>
+        </form>
+        <div class="ride-guide-row"><button id="plan-example" type="button" class="text-button">Try Hop Shop to Café Passe</button></div>
+        <p id="plan-status" class="app-notice" data-tone="info" role="status" aria-live="polite"><span class="app-notice-icon" aria-hidden="true">i</span><span>Choose your start and destination on the map.</span></p>
+        <div id="plan-options" aria-label="Route options"></div>
+        <div id="plan-detail"></div>
+        <p class="ride-footnote"><a href="methodology/" target="_blank" rel="noopener">How routes are scored</a><span class="ride-disclaimer">An early version, shaped by Tucson riders. Check crossings and conditions before riding. Times exclude stops.</span></p>
+      </div>
     </aside>
-    <div id="routes-map" aria-label="Tucson bicycle routes map"></div>
-  </section>
-
+  </main>
+  <dialog id="feedback-dialog" aria-labelledby="feedback-title">
+    <form id="feedback-form">
+      <div class="feedback-heading"><div><p class="eyebrow">Help shape Tucson Bikes</p><h2 id="feedback-title">How did it go?</h2></div><button type="button" id="close-feedback" class="quiet-button" aria-label="Close feedback">Close</button></div>
+      <p class="subtle">Tell us what worked, what got in the way, or what you’d change. No account needed.</p>
+      <div class="feedback-grid"><div><label for="feedback-category">What are you giving feedback on?</label><select id="feedback-category" required></select></div><div><label for="feedback-issue">What best describes it?</label><select id="feedback-issue" required></select></div></div>
+      <label for="feedback-impact">How did this affect you?</label><select id="feedback-impact" required></select>
+      <div id="feedback-experience-field"><label for="feedback-experience">How familiar are you with this ride?</label><select id="feedback-experience"></select></div>
+      <div id="feedback-option-field" hidden><label for="feedback-option">Which route option?</label><select id="feedback-option"></select></div>
+      <label for="feedback-message">Anything else we should know? <span class="subtle">Optional</span></label><textarea id="feedback-message" maxlength="4000" rows="3" placeholder="Be as specific as you can. Please leave out names and contact details."></textarea>
+      <label for="feedback-expected"><span id="feedback-expected-label">What would you change or do instead?</span> <span class="subtle">Optional</span></label><textarea id="feedback-expected" maxlength="2000" rows="2" placeholder="For example, a route you’d take instead or a clearer button."></textarea>
+      <label for="feedback-road">Road or crossing <span class="subtle">Optional</span></label><input id="feedback-road" maxlength="160" placeholder="An intersection or road name">
+      <p id="feedback-trip-note">When a trip is available, submitting feedback includes its exact start/end points, route options and calculations so we can test and improve routing.</p>
+      <p class="feedback-privacy">Feedback uses random browser and session IDs, with no email or account attached. Email addresses and phone-number patterns in text are removed. Please don’t include other identifying details.</p>
+      <div class="honey-field" aria-hidden="true"><label>Website<input id="feedback-website" tabindex="-1" autocomplete="off"></label></div>
+      <div id="feedback-preview" hidden><h3>Review your feedback</h3><dl id="feedback-preview-text"></dl><p id="feedback-preview-trip"></p></div>
+      <p id="feedback-status" role="status" aria-live="polite"></p>
+      <div class="feedback-actions"><button type="button" id="feedback-edit" class="quiet-button" hidden>Edit</button><button type="submit" id="feedback-submit" class="ride-primary">Review feedback</button></div>
+    </form>
+  </dialog>
   <script src="../shared/common.js"></script>
-  <script src="../bikeway-catalog.js"></script>
-  <script src="../local-route-traces.js"></script>
+  <script src="../analytics-config.js"></script><script src="../product-usage.js"></script>
+  <script src="../product-feedback.js"></script>
+  <script src="../route-planner.js"></script>
   <script src="../bike-routes.js"></script>
 </body>
 </html>

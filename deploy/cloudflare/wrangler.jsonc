@@ -1,0 +1,77 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tucson-bikes-beta",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "beta.thomaspconran.com",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "../../build/beta/web",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "containers": [
+    {
+      "class_name": "BikeBackend",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "../../build/beta/Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BACKEND",
+        "class_name": "BikeBackend"
+      }
+    ]
+  },
+  "exports": {
+    "BikeBackend": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
+  },
+  "ratelimits": [
+    {
+      "name": "LOGIN_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    },
+    {
+      "name": "ROUTE_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "17 12 * * *"
+    ]
+  },
+  "vars": {
+    "ADMIN_EMAIL": "tom@thomaspconran.com",
+    "ACCESS_TEAM_DOMAIN": "billowing-snow-d603.cloudflareaccess.com",
+    "ACCESS_AUD": "e499a65107cb96391be204c047c5b2fe39c17b96281721fcd4f088ce2326587b",
+    "BACKEND_BUILD": "6123e7f6ec6412187ea145aff05643b41e0d1e4e067987592a0ad550517324ec"
+  },
+  "account_id": "8d873f67f68bf917fd9b6cc0c50c0187"
+}

@@ -157,6 +157,69 @@ pins and approximate street-access points are recorded separately.
 
 ## Verification and SQL inspection
 
+### November 23 evidence rules and grouping proposal
+
+Subsequent decision: retain PAG's existing categories, consolidating only
+Bike Lane - Frontage Road into Bike Lane for map filtering/colors. The five-group
+proposal below is historical and was not adopted. Raw source types remain in
+popups. See [Routing network validation](ROUTING_NETWORK.md) for the current
+connectivity, direction, crossing and access inspection work.
+
+No manual overrides were added. `bicycle_evidence.py` selects matched agency
+facilities first, then OSM. Dismount on separately tagged bicycle infrastructure
+remains a candidate; dismount alone does not establish a bike facility.
+Sidewalks still require shared-use evidence. Direction checks remain separate.
+Generated trace edges now record evidence source and reason alongside raw tags.
+The inventory still displays both sources for inspection; it is not a router.
+
+All imported Display/BIKERTE_DS combinations were reviewed and checked against
+the live PAG FeatureServer/4 distinct values on 2026-11-23. Proposed display
+groups, pending approval:
+
+| Group | PAG Display values |
+| --- | --- |
+| Shared-use path | Shared-Use Path |
+| Separated bike lane | Separated Bike Lane |
+| Bike lane / shoulder | Bike Lane; Bike Lane - Frontage Road |
+| Bike boulevard | Bike Boulevard |
+| Shared-road bike route | Bike Route; Enhanced Bike Route |
+
+Retain raw Display and BIKERTE_DS, frontage-road/enhanced subtypes, bus/bike
+lanes, striped shoulders, and shared-lane descriptions. These fields sometimes
+disagree; the group does not establish physical protection or low stress.
+Descriptions also contain Planned Shared-use Path and Bike lane under
+construction despite ordinary Display values. Track status separately before
+production graph eligibility; do not treat every displayed facility as existing.
+
+Next: approve grouping, implement normalized group/subtype/status, validate
+edge-level agency matches and crossings, then build graph eligibility and a
+versioned stress matrix. No classification consolidation is applied yet.
+
+### Agency precedence and the Old Main coverage gap
+
+Apply verified PAG/local agency bicycle-facility designations before OSM
+bicycle tags throughout the study area. A spatially matched shared-use path
+provides shared-use evidence even where OSM says `bicycle=dismount` or `no`.
+Keep those original tags visible for auditing. Separate access closures,
+direction restrictions, and crossing conditions still need evaluation.
+An agency designation applies to its supported geometry, not every street or
+sidewalk nearby, and partial matches must not authorize an entire OSM way.
+
+On 2026-11-23 the live PAG bikeway layer (FeatureServer/4) was queried around
+OSM way 32967558, the straight East University connection toward Old Main.
+PAG features 6962, 6963, 6967, and 6976 are designated Shared-Use Path, but
+their returned geometry covers adjoining paths and the Old Main curve, rather
+than the bulk of this straight connection. The local comparison found only
+about 3.9% buffered coverage by feature 6976. The user's observation that PAG
+shows shared-use paths therefore supports the surrounding network, but the
+exact connection remains a source-geometry gap. Do not expand the matching
+tolerance or classify the entire campus as shared-use to resolve it.
+
+A reviewed connection override must retain its exact extent, evidence, and
+review status separately from original PAG and OSM records. The current local
+route traces and inventory are inspection tools; this policy does not imply a
+complete production routing eligibility engine has been implemented.
+
 ```bash
 .venv/bin/python -m unittest discover -s tests -p 'test_bikeway_inventory.py' -v
 ```

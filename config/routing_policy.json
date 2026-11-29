@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "status": "approved_preferences_prototype_weights_uncalibrated",
+  "average_cycling_speed_mph": 9,
+  "estimated_time_includes_signal_delay": false,
+  "prefer_bicycle_infrastructure": true,
+  "prefer_quiet_boulevards_over_unprotected_busy_arterial_lanes": true,
+  "ordinary_streets": {
+    "eligible_subject_to_access_and_direction": true,
+    "below_30_mph": "gap_connector_only",
+    "30_through_40_mph": "gap_connector_only_with_higher_stress",
+    "above_40_mph_without_bicycle_infrastructure": "gap_connector_with_high_stress_warning",
+    "more_than_5_total_lanes_without_bicycle_infrastructure": "gap_connector_with_high_stress_warning",
+    "missing_speed_or_lanes": "unknown_not_assumed_low_stress",
+    "penalty_weights": null
+  },
+  "crossings": {
+    "prefer_controlled_major_road_crossings": true,
+    "traffic_signal_and_push_button_equal_cost": true,
+    "requires_matched_crossing_movement": true,
+    "unknown_control": "score_as_unprotected_without_asserting_signal_absent",
+    "penalty_weights": null
+  },
+  "infrastructure_route_detour": {
+    "enabled": false,
+    "reason": "Infrastructure-first priority supersedes the former one-mile/ten-minute promotion rule"
+  },
+  "ranking": [
+    "minimize_main_route_non_bicycle_infrastructure_distance_excluding_endpoint_access",
+    "minimize_stress_weighted_riding_time_and_crossing_penalties"
+  ],
+  "infrastructure_priority": [
+    "protected_or_shared_use_path",
+    "enhanced_bike_route",
+    "painted_lane_or_striped_shoulder_or_boulevard",
+    "signed_bike_route"
+  ],
+  "endpoint_access": {
+    "exclude_from_main_infrastructure_distance_priority": true,
+    "method": "nearest_directed_ordinary_only_approach_to_bikeway_fixed_before_main_search",
+    "include_in_distance_time_and_stress": true,
+    "do_not_exempt_internal_gaps": true
+  }
+}

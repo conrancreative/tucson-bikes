@@ -1,0 +1,286 @@
+# Tucson Bikes: compact working context
+
+November29 owner confirms dashboard email one-time PIN login works as
+tom@thomaspconran.com. Rotated ONLY BETA_PASSWORD from private .env, verified
+live login303. SESSION_SECRET unchanged; existing tester sessions remain valid.
+
+November 29 basemap/performance fix deployed, Worker62f9fcc5-8f22-4256-8a37-5ff17841e299.
+OSM403 caused by restrictive same-origin referrer policy; changed to strict-origin-
+when-cross-origin and canonical tile.openstreetmap.org host. Live browser screenshot
+confirms real tiles restored (cache/tucson-bikes/beta-map-tiles-fixed.jpg). Keepwarm
+is now5min, not60sec. Root performance JSON records graph loading, route calculation,
+annotation, total, cache-hit and trusted container-readiness timings; these persist
+in route research and show in private dashboard trip expanders. No weights changed.
+Durable Object containers do not auto-roll image updates; exporter computes backend
+build hash and Worker uses a build-specific named singleton, so new code takes effect.
+Native verified cold HTTP51.45s: readiness7.122s, graph31.374s, calculation9.533s,
+annotation1.285s; repeat1.90s, identical routes. QA records removed. 137Python+
+17Worker+5event tests. New uncached routes can remain slower than2–5s target;
+most cold delay is Python graph construction. Owner login/GARealtime still pending.
+
+
+November 29 beta deployed: https://beta.thomaspconran.com/routes/; private
+/research/ and /api/research-summary protected by Cloudflare Access app beta.
+Worker4010974a-a707-44a8-ba39-6b86805e1ab0, account8d873f67f68bf917fd9b6cc0c50c0187.
+Secrets uploaded privately from gitignored .env; SESSION_SECRET and BACKEND_TOKEN
+saved there for repeatable deployment (never print/commit). Native test passed:
+password, public-data reads, 3 route options, usage/feedback research and FK links.
+QA records removed by exact synthetic browser IDs. Corrected HTTPS->private HTTP
+forwarding; 137 Python +14 auth +5 event tests pass. Native example first startup
+40.66s, subsequent1.90s and1.87s, identical routes/scores. Daily180day retention
+cron installed12:17UTC; first actual scheduled execution unverified. Owner must
+open /research/ and sign in as tom@thomaspconran.com; default Cloudflare IdP
+membership restriction may require adjustment/email OTP. Do not claim owner login
+verified. Hosted GA Realtime and real-phone checks still pending. No Git push.
+
+
+November 29 Access app created by Tom, name beta. Owner policy email is
+tom@thomaspconran.com (supersedes earlier Gmail dashboard policy). Team domain
+billowing-snow-d603.cloudflareaccess.com; AUD
+e499a65107cb96391be204c047c5b2fe39c17b96281721fcd4f088ce2326587b.
+Saved as non-secret Worker vars; public signing-key endpoint verified.
+Shared tester password and Worker secrets remain to be configured, no deployment.
+Cloudflare IdP default restricts account membership: verify the tom@ identity
+can authenticate; do not assume same membership as tconran88@gmail.com.
+
+November 26 cost review: user says Workers Paid upgraded. Implemented authenticated
+edge map/methodology assets, 60s idle timeout, 1s event batching, route burst limit
+10/min/IP, exact-point result cache (16 entries, 5min; per-request IDs/tokens fresh).
+137 Python + 12 auth + 5 event tests pass; full Wrangler dry-run passes. Docker
+example cold calculation 14.97s, cached repeat .013s, peak1205MiB; not CF-native.
+User asks whether browser/alternative hosting is cheaper. No architecture switch
+authorized; explain options and recommend validate current small beta before a
+compact graph/browser rewrite. Owner Access and secrets still needed; no deployment.
+
+Cloudflare device login verified November 26: tconran88@gmail.com; account
+8d873f67f68bf917fd9b6cc0c50c0187. Deployment config now pins this account.
+Workers Paid plan has not been verified/enabled; no deployment yet.
+
+November 26 Docker verification: Docker Desktop 29.9.3 is running. CLI is at
+~/.docker/bin/docker (prepend that folder to PATH). Linux/amd64 image built;
+added libexpat1 required by osmium. At 4 GiB / 0.5 CPU, local emulation test:
+HTTP readiness 1.71 seconds, Hop Shop -> Cafe Passe three options in 15.28 seconds,
+peak RSS 1205.2 MiB. Backend access checks and Supabase rollback-only writes passed;
+local test container removed. This is not a Cloudflare-native benchmark.
+Full Wrangler Container dry-run passes. Next learning step: Cloudflare Wrangler
+login, then account/Workers Paid review, owner Access setup and secrets before
+any deployment. No cloud resources or charges created.
+
+
+November 26 hosting preparation: Most active testers and browser-ID filtering,
+recent trip/feedback cards and mobile dashboard are implemented. Hosted code is
+prepared in deploy/cloudflare with a packaged GIS runtime in beta_server.py and
+export_beta_bundle.py. Tests: 135 Python, 10 auth; Worker-only dry-run passed.
+Full image build and Linux benchmarking blocked by missing Docker; Wrangler
+not authenticated. No deployment, paid upgrade, DNS changes or Access application
+created. User asks for cost estimates and guided Docker/Cloudflare setup ONE STEP
+AT A TIME next. See docs/BETA_COST_ESTIMATE.md and docs/BETA_DEPLOYMENT.md.
+Initial hosting embeds GIS snapshots in the image; daily/hourly refresh pipeline
+is not yet hosted. Dashboard remains local, Supabase research destination is beta.
+
+
+Current model name: `11 sheep on wheels` (model 11). This replaces the former
+`prototype` identifier for this iteration; weights and routing rules are unchanged.
+Earlier model snapshots keep their original version names.
+
+November 26 beta research connection verified: local preview now writes research to
+Supabase tucson-bikes-beta (vgnopbfogtuwtkgwsqxu) via private RESEARCH_DATABASE_URL
+and RESEARCH_ENVIRONMENT=beta in gitignored .env. GIS DATABASE_URL remains local.
+Rollback-only checks passed for route evidence, events, feedback and duplicate retries.
+Preview restarted on localhost:8000; /api/research-summary reports beta.
+180-day retention dry-run passed with no expired rows; automatic scheduling remains
+pending hosted deployment. See docs/SUPABASE_BETA_SETUP.md. No public deployment
+or Git push performed.
+
+
+November 26 rider-reviewed matrix: 11 sheep on wheels uses shared-use/protected 1.00,
+enhanced 1.10, boulevard 1.25, painted/shoulder/frontage lane 1.35,
+signed route 1.50, ordinary below 30 mph 1.60, ordinary 30–40 mph 2.00,
+unknown speed 2.20, and last-resort ordinary roads above 40 mph or over
+five lanes 8.00. Existing additive speed, width and missing-data modifiers
+remain: painted lanes are 1.35 at ≤30 mph, 1.45 above 30/below 40,
+and 1.60 at ≥40 before other modifiers. Infrastructure-first ranking and
+crossing penalties are unchanged. This supersedes older base-weight tables.
+
+
+**Frontend resumed and completed November 25.** Read `docs/FRONTEND_REVIEW.md`
+for the latest UI and private feedback data. Map-only selection supersedes the
+paused street-search draft. Email/signup remains deferred. Engine/model unchanged.
+
+Read this first in a new chat; use focused file reads. Product direction and
+approved environment boundaries: `PROJECT_PLAN.md`. Historical details only when
+needed: `docs/SESSION_HANDOFF.md`. Current engine checkpoint:
+`docs/ROUTING_ALPHA_READINESS.md`.
+
+## Workspace and scope
+
+- Repo `/Users/tom/tucson-crime-pipeline`, branch `bicycle-access-rules`.
+- Work is local and uncommitted. No push, merge, production migration or deployment
+  was authorized by this routing task. Git activity uses Tom's configured identity.
+- Product Tucson Bikes; beta `beta.thomaspconran.com`; local DB `tucson_bikes_local`.
+  Database credentials are in gitignored `.env`; verify DB before SQL/ingestion.
+- PATH `$HOME/.local/share/dev-tools/bin`; Python `.venv/bin/python`.
+- `npm run preview` serves thefts `/`, routes `/routes/`, benchmark `/routes/benchmark/`
+  on localhost:8000. Check port before starting; restart after Python edits.
+- Tom now authorizes larger implementation work; one-step lessons only when asked.
+- Next: review the simplified routes frontend together before external tester rollout.
+  Preserve current scoring/source rules during presentation changes.
+
+## Current routing rules
+
+- Reviewed infrastructure updates (completed projects or rider-confirmed existing
+  facilities) → PAG → OSM. Raw sources remain intact; OSM fills missing data.
+- First minimize main-route ordinary-road metres, then actual stress cost.
+  Fixed nearest endpoint access is separate but counted in riding time/stress.
+- 9 mph riding estimate, excluding signal waits. Protected/shared-use 1.00;
+  enhanced 1.10; lane/shoulder/boulevard 1.25; signed route 1.40.
+  Unprotected >30/<40 adds .10, ≥40 adds .25, 5+ lanes adds .15.
+- Verified crossing controls add 0; unverified major crossing/turn adds four
+  preference minutes. Signals and push buttons have the same preference cost.
+- Same-named, connected divided junctions can share their PAG traffic signal.
+  No proximity-only signal credit. Specific bicycle/conditional restrictions remain.
+- PAG continuity on the same feature supersedes generic OSM no-straight-on rules;
+  resolutions retain relation IDs in the graph audit (including 16674863).
+- Roundabouts inherit confirmed opposite bike arms while preserving direction.
+- Bounded searches produce up to three shared-core alternatives. Candidate-discovery
+  surcharges do not enter final scores. Cycles are repriced and alternative searches
+  retry cycle-closing movements. No named-route overrides or weight changes were
+  used to force Hop Shop results.
+- Main code `local_router.py`, `validate_routing_network.py`, `prepare_routing_graph.py`;
+  model/policy `config/routing_model.json`, `config/routing_policy.json`.
+
+## Source updates
+
+- Sheet-based Dodge/6th project updates: `docs/PROJECT_OVERRIDES.md`.
+- Tom confirmed both underpass footpaths on 4th Ave; exact 28 source edges pinned
+  in `config/4th_avenue_verified_facility.json`, imported with
+  `import_verified_facility.py` into the existing private override surface.
+- Status `verified_existing` is distinct from completed construction; schema24
+  follows schema23. PAG 5708 already supplies the underpass roadway bike lanes.
+- Correction: crossing 1248912533/PAG5948 is an Aviation Bikeway connection, not
+  the whole underpass. Actual footpath ways 665450371/665450372 now traverse both
+  directions and passed four targeted checks. Rider evidence is not labelled PAG.
+
+## Frozen evaluation and remaining work
+
+- Model `prototype-9-verified-signals-and-corridor-search`;
+  graph `graph-20261124T200414Z`; run `run-20261124T200439Z`.
+- Definition `config/benchmarks/tucson_public_100_v2.json`: 100 public-place trips,
+  70 development / 30 held out, reverse families stay together, no home origins.
+- Final results: development59/70, holdout27/30 returned routes. All254 returned
+  options passed geometry/turn/via/loop/ledger checks; zero validation failures.
+- Fourteen rejected: nine pins beyond150m; five isolated endpoint components with
+  nearest main geometry163–213m away. Do not claim citywide disconnection from this.
+- Median calculation1.00s, p95 8.47s; batch183s on this Mac. 95 tests now pass (including feedback/presentation/local HTTP/database checks).
+- Holdout was inspected after freezing; it is no longer unseen. Do not tune to it
+  and call the same set an independent validation. Use a new set for future tuning.
+- Reverse Hop Shop now includes Treat/3rd and quieter Park/Glenn-area choices.
+  Museum itinerary still detours under current point selection and strict policy;
+  its optimality/entrance must remain under review. Signal existence alone is not
+  proof of comfortable bicycle left turns. Stress is uncalibrated, not measured safety.
+- Runs/artifacts `~/.local/share/tucson-bikes/benchmarks/`; original human reviews
+  remain with original runs and were not copied as approvals of changed routes.
+- Frontend pass should expose reachable entrances, riding-time vs score, infrastructure
+  coverage, crossings/turn warnings and detours without the current inspection clutter.
+- External beta still needs hosting, refresh jobs, feedback capture and usage events.
+  Current service remains localhost only. No external rollout was performed.
+- Efficiency: reuse frozen outputs; Python computes journeys without per-route AI
+  calls. Keep one chat per milestone, reading this context instead of all history.
+
+## November25 frontend checkpoint
+
+- Map-only A/B pins; no search or coordinates, inventory, coverage, OSM controls
+  or draft examples. Keep the one Hop Shop guide. Mobile planner and route cards.
+- Per-option cost details start closed. `/routes/methodology/` explains actual
+  versioned weights/formula; frozen cards link their evaluation-specific matrix.
+- Selected route is translucent; verified crossing signals are drawn only for
+  traversed matched movements. Cautions name actual streets/intersections.
+- Presentation annotations in `route_presentation.py` read the existing router;
+  archived JSON/calculations are not overwritten. No graph rebuild was required.
+- Private `product_feedback` (schema25) stores structured topic/issue/impact/ride
+  experience and optional comments. Exact requested points/all route calculations
+  persist only with explicit opt-in. Tokens refer to server-owned temporary evidence.
+- `web/feedback-questions.json` is shared by browser/server; restart preview after
+  editing questions. Query examples: `sql/feedback_queries.sql`.
+- No accounts, emails/signup, fingerprint, IP logging or trip analytics. Random
+  session IDs are pseudonymous; exact trips may identify home/work even with UUIDs.
+- Street-search code/endpoint/schema26 bootstrap removed per Tom; dormant private
+  search index data left untouched. No user search logs were collected.
+- 95 tests pass including rollback-only PostgreSQL/HTTP tests. Build/browser QA
+  desktop+phone passed. No synthetic UI submissions added to research data.
+- User also asked how agents help development: explain bounded independent QA,
+  data audits and feedback triage, with coordination and extra-token tradeoffs.
+  Do not spawn subagents unless explicitly requested or required by instructions.
+- No commit/push/deployment. Preview remains running onlocalhost:8000.
+
+
+### November 25: further early-access refinements in progress
+- Added completed-point check marks and infrastructure percentage recap; retained detailed score audit.
+- Removed optional trip-data checkbox. Available evidence automatically accompanies feedback; exact-location disclosure remains explicit. Backend attaches supplied evidence regardless of legacy share_trip=false. No schema migration applied.
+- Feedback extension proposal and three synthetic examples: config/feedback_submission_proposal.json.
+- Treat audit: graph has 414 PAG boulevard edges, 146 ordinary-below-30, 46 ordinary-unknown, 82 OSM shared-use, 8 OSM signed-route edges with Treat in the street name. Name alone is insufficient to reclassify segments.
+- Pending: capture user's current unsaved start/end points before restarting preview; latest product_feedback query had no submissions. Async question asked for intersections or feedback submission. Do not refresh user tab/restart before capture. No crossing weights changed yet; need exact trip to compare current alternatives and Speedway vs Treat/Elm/Dodge. Current unknown crossing is 240 seconds per movement; two = eight preference minutes.
+- Checks: CSS build and JS syntax pass; 95 unittest cases OK with 3 local DB integrations skipped. Browser verification and local DB integration remain pending.
+
+- Added Copy trip coordinates button: enabled after both selections, copies labeled latitude/longitude to clipboard without displaying coordinate values. User will refresh and repick to provide the exact trip. No server restart needed.
+
+- Tom deferred trip-specific weight tuning in favor of real tester feedback. Keep current routing weights.
+- Added compact scoped app-notice framework (info/success/warning/error) with shared setAppNotice helper, color tokens, icons, 13px copy and live-region messages. Wired planner and feedback notices; compact caution and location-data disclosure. Copy coordinates is 12px with copy SVG, right-aligned immediately below map selectors. CSS/JS checks pass; desktop browser preview verified. Screenshot: ~/.cache/tucson-bikes/compact-route-notices.jpg. No push/deployment.
+
+- Route navigation persistence: sessionStorage caches selected points, exact returned options, selected alternative and feedback token per tab for 30 minutes. Clear removes cached state; storage quota fallback retains points only. Methodology remains standalone/new-tab with explicit link label. Browser verified Alternative 1 remains selected after reload and same-tab methodology/back. No analytics added; standalone URL supports future page-view tracking.
+
+- Prototype 10 distinguishes exact agency-signal junction turns from missing control: 60s experimental preference penalty when both road names are confirmed at the matched node; unchanged 240s otherwise. Dedicated pushbuttons do not establish roadway-turn control. Frozen prototype-9 runs keep historical scores; recalculate via Edit trip / Find bike routes for new engine. Both diagnosed turns verified 240→60 seconds; former Alternative 2 crossing total 8→2 minutes for the same geometry. New graph graph-20261125T194158Z; preview restarted.
+- Summary has colored A/B icons; Route Score chevron is inside each card with smaller copy. Off-network cautions only above 100m at either endpoint, including restored snapshots. 99 tests OK (3 DB tests skipped); desktop UI verified.
+
+- UI polish: external-tab SVG icons replace visible explanatory text (accessible labels retained); infrastructure mix shares common palette with map, neutral gray for ordinary roads; Bike routes row has inline chevron button controlling type breakdown; removed All from push-button label; supporting copy line-height tightened to 1.25–1.35. CSS build, JS syntax and diff checks passed; browser verified type disclosure and mix. Screenshot ~/.cache/tucson-bikes/route-detail-polish.jpg.
+
+- Beta header replaces Early access; Give feedback is compact bordered button. Select chevrons inset 12px with reserved text padding. Infrastructure mix bottom spacing reduced; scoring link separated from disclaimer by 10px. Selecting A now always advances directly to B, including existing trips. Browser verified two consecutive map taps complete A/B and feedback dropdown spacing. Build/syntax/diff checks passed.
+
+- Methodology standalone now uses shared Tucson Bikes/Beta header and page stylesheet without feedback button. Added presentation-only short-trip filter: preferred raw riding time <10min, retain alternatives <=preferred+5min. Uses calculation riding_seconds, not preference scores or rounded ETA; original recommendation and scores unchanged. Applied before server-owned feedback evidence capture for displayed routes; frozen benchmark files unchanged. 101 tests pass (3 DB tests skipped), build/diff pass, branded page browser-verified. Preview restarted. Existing session snapshots require recalculate for new alternative filtering.
+
+- Feedback review uses semantic question/answer pairs with small bold question labels, including conditional familiarity, selected option and optional comments. User requested removing home/workplace sentence; removed from active feedback notices and methodology, retaining explicit exact-trip data disclosure. Build/JS/diff pass; browser verified preview without submitting test feedback.
+
+- Mobile audit completed, no fixes applied: legend clips at390px due legacy2-column filters; feedback uses Option2 for Alternative1; small tap areas. Tested portrait390/320 and landscape844; A/B, live routing, selected alternative restore, score, layers, feedback review pass. Six feedback DB/HTTP tests pass with rollback. Current preview loopback-only cannot be visited from phone. Full audit appended docs/FRONTEND_REVIEW.md. Screenshot mobile-qa-legend-clipping.jpg.
+
+- Mobile compact pass: <=760px forces single stacked legend column, feedback single column, smaller route/card/support labels and spacing, retains16px editable controls. Increased Swap/score/picker/chevron tap areas to44px despite smaller visual copy. Legend labels verified within panel at390 and320, no horizontal overflow. CSS build/diff checks pass. Screenshot ~/.cache/tucson-bikes/mobile-stacked-layers.jpg. Naming mismatch from audit remains separate.
+
+- Tom requested pause/save on November25. Latest authoritative handoff appended to docs/SESSION_HANDOFF.md. All work local/uncommitted; no publishing authorized. Resume on return, beginning with feedback evidence verification and beta readiness.
+
+- Resumed Nov25. Verified one real feedback row with complete endpoint/3-option geometry/calculation/version evidence. Fixed route naming with shared routeOptionLabel(). All101 tests PASS including DB/HTTP integrations; build/syntax pass. Inspected deployment gap: static Pages cannot host Python router, current preview intentionally local-only. Pending async choice: same-private-Wi-Fi phone test vs hosted beta. No network exposure or deployment performed.
+
+- Authorized private Wi-Fi preview started Nov25: .venv/bin/python preview_phone.py --host 192.168.16.143, port8001. Binds exact private IP, strict Host/Origin, asset/API allowlist excludes benchmark/traces; localhost8000 unchanged. Phone URL http://192.168.16.143:8001/routes/. Process session62264. Feedback randomSessionId fallback supports private HTTP (crypto.randomUUID requires secure context); clipboard copy may be unavailable on HTTP. Browser loaded planner/feedback with no errors. Network requests check denied admin paths/foreign hosts/origins and live planning. Stop by Ctrl+C in running preview or identify exact process; do not kill localhost.
+
+- Internet preview authorized and started Nov25 after private Wi-Fi failed. Official Cloudflare client installed under ~/.cache/tucson-bikes/tools. preview_external.py binds127.0.0.1:8002; all routes/assets/APIs require Basic auth, no raw/benchmark endpoints; exact external origin check; expires four hours after creation. Tunnel https://calculated-insurance-catherine-western.trycloudflare.com serves origin with overridden Host127.0.0.1:8002. Credentials/settings only in chmod600 ~/.cache/tucson-bikes/external-preview.json; do not copy password to repo. Server session64147/tunnel58642; Mac must stay awake. Remote HTTPS401 unauth/200 auth; admin404; live route returns3;101tests pass. No beta domain deployment or production change. Stop these two exact processes to revoke preview.
+
+- Real iPhone report: app cropped with blank lower viewport; methodology could not scroll. Routes now overrides shared --app-height with dedicated visualViewport-driven height, reacts to visual viewport resize/scroll/pageshow/orientation; skips pinch-zoom scale. Methodology html/body scroll lock explicitly removed via methodology-root. CSS build and JS syntax pass; browser app fills600px viewport bottom600, methodology gesture scrolling visually verified. Static changes available through existing tunnel; needs real-phone refresh confirmation. Next-preview password preference kept only in private external-preview settings, not repo.
+
+- Mobile controls updated: Map layers has layers icon, chevron and Hide layers open label. Network parent toggles all child types; child selection synchronizes parent/mixed state. Automatic context-network hide on routing now also clears child checkboxes, with prior selection restored on leaving route focus. Mobile route sheet has prominent More map / Show route details toggle plus clickable/draggable handle; pointer drag direction opens/closes. Browser verified master6→0 types and individual re-enable; details collapse/reopen retains route. Screenshot mobile-map-details-toggle.jpg. JS/build/diff checks pass. Static changes served through same temporary tunnel.
+
+- PAG live map audit Nov25: website JS loads Hosted/TucsonMetroBikeMapVecLive/VectorTileServer. Style uses Bikeways _symbol1 for Bike Boulevard. Existing pipeline FeatureServer/4 provides GeoJSON with outSR4326. Live Treat query (STREET or NAME_BKWY contains Treat) has25 PAGfeatures all Display=Bike Boulevard, NAME_BKWY=Treat Avenue Bikeway; local importedNov16 same25 and no compared attribute differences. BIKERTE_DS can say Bike Route while Display says Bike Boulevard: use Display classification. Map API includes25PAG boulevard +20OSM shared-lane +25OSM bicycle-route +13OSM cycleway +1OSM bicycle-street in Treat-linked inventory; frontend groups alphabetically and fallback sources can overdraw PAG as Bike Route. Need enforce override>PAG>OSM in display geometry/stacking without classifying whole named-road by proximity. Graph mostlyPAG414directedTreat boulevard edges, four distinct physical signed fallback segments: one26.9m at[-110.9314752,32.2687767] has79%within12m (<80%edge threshold), others SouthTreat beyondPAGcorridor47–715m away. Do not bulk inherit all namedTreat streets. No ingester refresh/classification mutation performed in audit.
+
+- PAG display fix: source-separated Leaflet panes enforce OSM410 < PAG420 < reviewed430, below planned470. PAG/reviewed lines opaque5px over OSM3px fallback; classifications use existing PAG Display-derived facility_type, popup identifies source. No source records, matching or routing weights changed; this is visual precedence, not deduplicating/clipping overlapping source geometries.
+- Mobile sheet continuously follows handle pointer movement via clamped height, snaps open/closed at midpoint, supports cancel restoration and keyboard/tap handle. Explicit More map button hidden mobile. Browser actual drag down collapsed82px and up expanded373.5px at390×700; pane order verified. JS/CSS/diff pass. Same tunnel serves updates after refresh.
+
+- Feedback/usage pipeline implementation Nov25: private sql/26_product_events.sql applied ONLY tucson_bikes_local; bootstrap updated. Strict allowlisted product_events.py rejects extra/coordinate/free-text properties, uses UUID idempotency, server environment/app_version, admin-only/RLS table. Browser product-usage.js shares random tab-session ID with feedback; page views, route request/results/duration/option counts, selected option, score opens, layers, feedback opens/success; no coordinates/comments/URLs. Retry uses same event ID. Observer failures do not block app. APP_VERSION routes-beta-1. Usage notice in footer. Owner SQL reporting appended sql/feedback_queries.sql.
+- 104 tests pass including local DB/HTTP integrations and new usage validation/dedup/private-grants tests. Browser page_view and feedback_opened persisted; no browser errors. Temporary external HTTPS usage script200, unauth401, malformed authorized event400. All previews restarted to load endpoint; evidence tokens reset so recalculate before route feedback. Current sessions: local89637, WiFi89221, external40540; tunnel58642 unchanged. No hosted beta/production changes/commit/push.
+- Pending asynchronous questions before signup: anonymous use + optional email updates vs mandatory sign-in; existing email provider. Prior preference email data separate from feedback/usage. Do not create signup table in routing DB or silently select provider/send emails. Signup implementation, hosted beta DB/API and retention choice remain outstanding. Current analytics are LOCAL environment including QA; do not call random sessions unique users or mix local metrics into future beta reporting.
+
+- User decided NO emails, signup service or accounts. Planner anonymous; feedback remains one row per distinct submission. Implemented random persistent anonymous_visitor_id in browser localStorage (fixed90-day expiry) alongside tab-session UUID and per-feedback submission UUID. Same-origin return visits link without PII/fingerprinting; clearing storage/private browsing/other browser/device/domain changes identity. Nullable visitor UUID added via private local sql/27_anonymous_visitors.sql to product_events/product_feedback; existing rows not backfilled. Server validates UUID, usage dedup checks visitor too; feedback UUID participates in canonical submission hash. Reporting query for returning browsers added. UI discloses browser/session measurement and up-to90days. Database retention is separate and remains undecided; do not equate90daybrowser expiration with deletion of records.
+- 106 tests PASS including rollback integration verifies two sessions with same visitor and two independent feedback rows. Build/syntax/diff checks pass. Local20714/WiFi57340/external14986 restarted, tunnel unchanged. No cloud migration, signup/email collection or Git publish. Recalculate old routes before sending feedback after restart.
+
+- User explicitly wants product research, rich usage data and feedback linked to users. Expanded local event taxonomy (sql28) includes point roles, swap/clear, mix/layers openings, sheet state+gesture; exact coords excluded from usage. Added new-live route request UUID linking route_requested/results, downstream interactions and feedback snapshot.result.request_id (sql29 event index). Both card/map selection tracked; request IDs validated. Planned server calculation-summary/options records not implemented pending location decision. Async question outstanding: save exact endpoints every request or only with feedback? Current coordinates only persist on feedback. Product research plan appended PROJECT_PLAN.md; precise SQL feedback/event join added.108 tests pass. All previews restarted(local39397/WiFi1847/external33613), tunnel same. Shared-password gate unchanged, no production deployment. Recalculate after restarts. Remaining: enrich research request/option records and metrics per user decision, retention and hosted beta.
+
+- User explicitly approved saving exact start/end for EVERY route request. Implemented sql/30_route_research_requests.sql ONLY local; private/RLS/no public grants. route_research.py validates coords and UUIDs, records pending attempt BEFORE calculation, outcome/duration/failure afterward; keeps browser/session IDs, full result/geometry/options/calculations without transient token, model/policy snapshots and provenance. Request UUID retries return original result with fresh feedback token and preserve graph/provenance; conflicting UUID payload or pending duplicate rejected. Existing data not backfilled. Client supplies browser/session/request UUID with request; exact collection notice before submit and in methodology. Owner research/option SQL queries added. Current environment LOCAL; no hosted beta database yet. Retention policy undecided; no deletion schedule installed.
+- 111 tests pass incl rollback exact coords/options/private grants/error/dedup; live HopShop→Passe request saved3options, correct endpoints/browser/model, repeated request kept one row. One public-landmark QA request intentionally retained local. App/CSS build/JS/diff pass. Previews restarted local49028 and external46561; WiFi oldIP start failed because Mac network changed from192.168.16.143 to192.168.0.123. Public tunnel DNS failed during check; current external reachability unverified after network change. Loopback servers healthy. Do not claim hosted preview verified on new network.
+
+- User deferred external preview and requested feedback/database work. Stopped tunnel retry (provider429; no active fresh tunnel); do not continue external work unless requested. Main local preview restarted session22881; external loopback origin still old module but no working tunnel, WiFi oldIP not running.
+- Durable feedback implemented: sql31 adds private route_request_id FK and triage fields review_status/resolution_notes/resolved_in_version/reviewed_at. New client sends request ID with feedback (persisted/restored including failed requests). product_feedback loads canonical DB evidence by request+matching browser ID; no cache token required for recorded requests, survives restart/30min expiry. Foreign browser/request mismatches rejected. Legacy benchmark-only snapshots still require in-memory evidence. Exact option bounds validated; client-supplied snapshot ignored.
+- Feedback success event now written server-side in same DB transaction as feedback; deterministic event UUID prevents retry duplicates. Removed client feedback_submitted event to avoid double counting. New submissions remain separate rows. Atomic rollback tested when event write fails.
+- sql32 creates owner-only/security_invoker research_route_options, research_feedback_queue, research_usage_daily, research_route_daily views; anon/authenticated/public grants revoked. sql/research_queries.sql gives owner SQL examples, triage and stale-pending diagnosis. Views read verified against real local data. All116 tests pass incl local DB/HTTP; browser JS checks/build/diff pass.
+- Test hygiene: old HTTP validation test began persisting synthetic0,0 failed research requests after sql30 integration; fixed by suppressing research writes only around that test's real study-area validation. Existing local QA rows left intact (not deleted); all data environment local and must not be used as external beta cohort. No synthetic feedback rows retained.
+- Remaining beta work: hosted durable backend/database, retention/deletion decision, research summary/dashboard UI if desired, operational pipeline health/scheduled refresh, real tester rollout. No signup/email/accounts; shared-password access and random browser IDs. No commit/push/production deployment.
+
+- Usage delivery/GA/dashboard implemented Nov25. sql33 event metadata+dedup hashes/indexes applied LOCAL. Browser queues persist bounded24h/per-session200events,20batch/20KB; ack/retry/backoff/online/reload support; bad event isolation; legacy single-event API supported. Browser occurrence sequence viewport/input categories stored; trusted server feedback source cannot be forged by browser. config/product_event_catalog.json documents current version1 contract. Local /research/ owner aggregate dashboard + /api/research-summary, outside web template and denied by Phone/external allowlists. GA routes configuration uses existing published G-QJLQHLH1LT (theft GTM-WWPK4XFK unchanged), direct gtag only on approved beta/bikes hostnames. No identities/coords/comments/streets/query/hash sent in explicit GA parameters; local/IP/tunnels excluded; actual GA Realtime verification pending beta deployment.122 Python incl DB/HTTP +5 Node tests pass. Browser dashboard/period checked and event metadata verified in database. Local preview restarted after final server-fact guard; external remains deferred. Screenshot research-dashboard.jpg. See latest FRONTEND_REVIEW details. No push/deploy.
+
+- November26 user approved ONE YEAR detailed data then anonymous aggregates. Implemented sql34 research_retention_daily (private/RLS) and retain_research.py. Dry-run default, --apply transactionally locks research tables, aggregates old server-date days, deletes expired events/feedback/requests, strips expired trip evidence from recent linked feedback and unlinks surviving event references. Uses calendar-year Arizona-midnight cutoff; no identifiers/coordinates/free text retained in aggregates. Archive conflicts fail/rollback for reconciliation, never silently overwrite totals. Daily distinct counts/percentiles are nonadditive. No scheduled job or real cleanup run. Dryrun cutoff2025-11-26 counts0.124 tests pass incl rollback lifecycle/privacy/idempotency/permissions.
+- Resumed hosting assessment: connected Supabase account contains production tucson-crime-pipeline and unrelated event horizon, no beta project; neither changed. Local DB471MB; graph140.1MiB; measured Mac router-load peak1107.6MiB/2.93s. User uses Cloudflare DNS and asked hosting viability. Confirmed official current Containers standard-1=4GiB/0.5CPU, Workers128MB insufficient. Prepared config/beta_hosting_plan.json (Worker/static frontend/password gate, Container benchmark candidate, R2, separate Supabasebeta). No paid resources enabled. Cloudflare deployment/runtime files NOT yet implemented. Need actual Linux memory/search latency/cold-start benchmark and reviewed cost before purchase/deploy.

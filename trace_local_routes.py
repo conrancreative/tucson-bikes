@@ -20,6 +20,9 @@ from shapely.geometry import LineString, Point, shape
 from shapely.ops import nearest_points, unary_union
 from shapely.strtree import STRtree
 
+from bicycle_evidence import bicycle_evidence
+from routing_crossings import load_crossing_controls
+
 
 def normalized_street(value):
     abbreviations = {
@@ -42,10 +45,11 @@ def bicycle_direction(tags):
 
 def can_trace(edge, start, finish, constraints):
     tags = edge["tags"]
+    evidence = bicycle_evidence(tags, edge["agency_matches"])
     if constraints.get("exclude_unverified_footways") and tags.get("highway") == "footway":
         if not any(match["facility_type"] == "Shared-Use Path" for match in edge["agency_matches"]):
             return False
-    if constraints.get("respect_bicycle_conflicts") and tags.get("bicycle") in ("no", "dismount") and not edge["agency_matches"]:
+    if constraints.get("respect_bicycle_conflicts") and tags.get("bicycle") in ("no", "dismount") and not evidence["bicycle_candidate"]:
         return False
     if constraints.get("respect_oneway"):
         direction = bicycle_direction(tags)
@@ -123,6 +127,7 @@ def trace(connection, config):
         cursor.execute("select source_timestamp from osm_network_snapshots where scope_key = %s",
                        (config["scope_key"],))
         source_timestamp = cursor.fetchone()[0].isoformat()
+        crossing_controls = load_crossing_controls(cursor)
 
     graph = defaultdict(list)
     agency_tree = STRtree([record["geometry"] for record in agency])
@@ -230,15 +235,17 @@ def trace(connection, config):
             for a, b, edge in path:
                 departure = not on_corridor(edge, preferred, bikeways) and edge["way_id"] not in connector_ids
                 tags = edge["tags"]
+                evidence = bicycle_evidence(tags, edge["agency_matches"])
                 flags = []
                 if departure:
                     departures += edge["meters"]
                     flags.append("Leaves requested corridor: inspect connection")
                 if tags.get("bicycle") in ("no", "dismount"):
-                    flags.append(f"OSM bicycle={tags['bicycle']}: unresolved")
-                if tags["highway"] == "footway":
+                    resolution = evidence["reason"] if evidence["bicycle_candidate"] else "unresolved"
+                    flags.append(f"OSM bicycle={tags['bicycle']}: {resolution}")
+                if tags["highway"] == "footway" and not evidence["bicycle_candidate"]:
                     flags.append("Footway: shared-use-path status not verified; not riding-eligible")
-                elif tags["highway"] in ("pedestrian", "path") and tags.get("bicycle") not in ("yes", "designated"):
+                elif tags["highway"] in ("pedestrian", "path") and not evidence["bicycle_candidate"]:
                     flags.append("Path bicycle permission not verified")
                 direction = bicycle_direction(tags)
                 forward = (a, b) == edge["forward"]
@@ -258,6 +265,7 @@ def trace(connection, config):
                         "from_osm_node": a,
                         "to_osm_node": b,
                         "agency_matches": edge["agency_matches"],
+                        "bicycle_evidence": evidence,
                         "observation": leg.get("observation"),
                     },
                 })
@@ -289,6 +297,9 @@ def trace(connection, config):
     return {
         "type": "FeatureCollection", "features": features, "routes": summaries,
         "source_timestamp": source_timestamp,
+        # Kept outside features: not rendered by the map. Movement matching and
+        # route-cost ranking are future work, not inferred from nearby points.
+        "crossing_controls": {"type": "FeatureCollection", "features": crossing_controls},
         "notice": "Draft physical traces for review. Validation limits and endpoint access are documented per example. Dashed orange segments leave the requested street or named agency bikeway corridor.",
     }
 

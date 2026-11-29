@@ -1,0 +1,92 @@
+{
+  "status": "deployed_verified_pending_owner_login",
+  "domain": "beta.thomaspconran.com",
+  "frontend": "Cloudflare Worker with static assets and shared-password gate",
+  "routing": {
+    "service": "Cloudflare Containers",
+    "benchmark_candidate": "standard-1",
+    "provisioned_memory_gib": 4,
+    "vcpus": 0.5,
+    "note": "Benchmark Linux routing latency and cold starts before committing to instance size; Mac measurements are not deployment guarantees.",
+    "idle_timeout_seconds": 300,
+    "backend_identity": "one named instance per immutable backend build; prior build idles out"
+  },
+  "database": {
+    "provider": "Supabase",
+    "beta_project_name": "tucson-bikes-beta",
+    "created": true,
+    "existing_production_unchanged": true,
+    "project_ref": "vgnopbfogtuwtkgwsqxu"
+  },
+  "graph_artifacts": {
+    "provider": "Container image (initial beta); R2 remains a future option",
+    "versioned": true,
+    "current_graph": "graph-20261126T192903Z",
+    "artifact_mib": 140.1
+  },
+  "observed_local": {
+    "graph_load_peak_rss_mib": 1107.6,
+    "graph_load_seconds": 2.93,
+    "database_size": "471 MB",
+    "platform": "Mac arm64 Python3.12"
+  },
+  "research_retention": {
+    "detailed_records": "180 days, Arizona midnight cutoff",
+    "expired_records": "identifier-free daily aggregates",
+    "local_command": ".venv/bin/python retain_research.py",
+    "destructive_apply_requires_flag": "--apply",
+    "scheduled": true,
+    "schedule_utc": "17 12 * * *",
+    "first_scheduled_run_verified": false
+  },
+  "costs": {
+    "workers_paid_base_usd_month": 5,
+    "container_memory_usd_gib_second": 2.5e-06,
+    "container_cpu_usd_vcpu_second": 2e-05,
+    "container_disk_usd_gb_second": 7e-08,
+    "note": "Workers Paid enabled by Tom. Single named container, 300s inactivity timeout, edge map/methodology, bounded result cache and route burst limit. Monitor actual charges; no total billing cap configured."
+  },
+  "references": [
+    "https://developers.cloudflare.com/containers/platform/limits/",
+    "https://developers.cloudflare.com/containers/platform/pricing/"
+  ],
+  "implementation": "deploy/cloudflare/wrangler.jsonc",
+  "setup_guide": "docs/BETA_DEPLOYMENT.md",
+  "cost_estimate": "docs/BETA_COST_ESTIMATE.md",
+  "observed_local_linux_emulation": {
+    "platform": "Linux amd64 via Docker Desktop on Mac arm64",
+    "cpu_limit": 0.5,
+    "memory_limit_gib": 4,
+    "http_readiness_seconds": 1.71,
+    "hop_shop_options": 3,
+    "hop_shop_seconds": 15.28,
+    "peak_rss_mib": 1205.2
+  },
+  "deployment": {
+    "verified_on": "2026-11-29",
+    "worker_version_id": "62f9fcc5-8f22-4256-8a37-5ff17841e299",
+    "planner_url": "https://beta.thomaspconran.com/routes/",
+    "dashboard_url": "https://beta.thomaspconran.com/research/",
+    "owner_email": "tom@thomaspconran.com",
+    "access_app_name": "beta",
+    "cloudflare_account_id": "8d873f67f68bf917fd9b6cc0c50c0187",
+    "native_checks": "Password, protected endpoints, 3 route options, event and feedback writes/linkage passed; synthetic records removed.",
+    "observed_requests_seconds": [
+      40.66,
+      1.9,
+      1.87
+    ],
+    "owner_sign_in_verified": true,
+    "observed_cold_request": {
+      "http_seconds": 51.45,
+      "container_ready_ms": 7122.0,
+      "graph_load_ms": 31373.56,
+      "route_calculation_ms": 9532.73,
+      "annotation_ms": 1285.27,
+      "engine_total_ms": 42210.84,
+      "repeated_http_seconds": 1.9
+    },
+    "owner_login_method": "email one-time PIN",
+    "tester_password_updated_on": "2026-11-29"
+  }
+}

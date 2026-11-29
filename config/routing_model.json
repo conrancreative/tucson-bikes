@@ -1,0 +1,50 @@
+{
+  "version": "11 sheep on wheels",
+  "status": "experimental_uncalibrated",
+  "multipliers": {
+    "shared_use_path": 1.0,
+    "separated_bike_lane": 1.0,
+    "enhanced_bike_route": 1.1,
+    "bike_boulevard": 1.25,
+    "bike_lane": 1.35,
+    "signed_bike_route": 1.5,
+    "ordinary_below_30": 1.6,
+    "ordinary_30_to_40": 2.0,
+    "ordinary_unknown_speed": 2.2,
+    "last_resort": 8.0
+  },
+  "unverified_major_crossing_penalty_seconds": 240,
+  "unprotected_lane_speed_penalties": {
+    "above_30_below_40_mph": 0.1,
+    "40_or_more_mph": 0.25,
+    "five_or_more_lanes": 0.15
+  },
+  "signed_route_speed_penalties": {
+    "above_30_below_40_mph": 0.1,
+    "40_or_more_mph": 0.25,
+    "five_or_more_lanes": 0.15
+  },
+  "unknown_lane_penalty_multiplier": 0.1,
+  "endpoint_max_snap_meters": 150,
+  "max_search_states": 1500000,
+  "max_search_seconds": 20,
+  "ranking": [
+    "main_route_ordinary_distance_meters",
+    "stress_preference_seconds"
+  ],
+  "unknown_speed_penalty_multiplier": 0.1,
+  "alternatives": {
+    "count": 3,
+    "minimum_distinct_meters": 300,
+    "overlap_generation_factors": [
+      0.15,
+      0.35,
+      0.7,
+      1.2,
+      2.0
+    ],
+    "total_search_seconds": 25,
+    "per_search_seconds": 6
+  },
+  "signalized_turn_unknown_protection_penalty_seconds": 60
+}

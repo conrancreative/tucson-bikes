@@ -25,4 +25,16 @@ cd "$(dirname "$0")"
   sql/19_pag_bikemap_and_tugo.sql \
   sql/20_roadway_context.sql \
   sql/21_osm_network.sql \
-  sql/22_bikeway_catalog.sql
+  sql/22_bikeway_catalog.sql \
+  sql/23_bike_project_overrides.sql \
+  sql/24_verified_existing_facilities.sql \
+  sql/25_product_feedback.sql \
+  sql/26_product_events.sql \
+  sql/27_anonymous_visitors.sql \
+  sql/28_product_event_interactions.sql \
+  sql/29_route_research_links.sql \
+  sql/30_route_research_requests.sql \
+  sql/31_feedback_research_workflow.sql \
+  sql/32_research_reporting.sql \
+  sql/33_event_delivery_metadata.sql \
+  sql/34_research_retention.sql

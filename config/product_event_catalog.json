@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "metadata": [
+    "event_id",
+    "anonymous_visitor_id",
+    "anonymous_session_id",
+    "route_request_id",
+    "occurred_at",
+    "session_sequence",
+    "viewport_class",
+    "input_type"
+  ],
+  "events": {
+    "page_view": {
+      "properties": {
+        "page": {
+          "type": "enum",
+          "values": [
+            "routes",
+            "methodology"
+          ]
+        }
+      },
+      "source": "browser"
+    },
+    "route_requested": {
+      "properties": {},
+      "source": "browser"
+    },
+    "map_point_selected": {
+      "properties": {
+        "point": {
+          "type": "enum",
+          "values": [
+            "start",
+            "destination"
+          ]
+        }
+      },
+      "source": "browser"
+    },
+    "trip_swapped": {
+      "properties": {},
+      "source": "browser"
+    },
+    "trip_cleared": {
+      "properties": {},
+      "source": "browser"
+    },
+    "infrastructure_mix_opened": {
+      "properties": {},
+      "source": "browser"
+    },
+    "map_layers_opened": {
+      "properties": {},
+      "source": "browser"
+    },
+    "route_panel_changed": {
+      "properties": {
+        "state": {
+          "type": "enum",
+          "values": [
+            "expanded",
+            "collapsed"
+          ]
+        },
+        "method": {
+          "type": "enum",
+          "values": [
+            "button",
+            "handle",
+            "drag"
+          ]
+        }
+      },
+      "source": "browser"
+    },
+    "route_result": {
+      "properties": {
+        "outcome": {
+          "type": "enum",
+          "values": [
+            "success",
+            "error"
+          ]
+        },
+        "option_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300000
+        }
+      },
+      "source": "browser"
+    },
+    "route_option_selected": {
+      "properties": {
+        "option_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "source": "browser"
+    },
+    "score_opened": {
+      "properties": {
+        "option_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "source": "browser"
+    },
+    "feedback_opened": {
+      "properties": {},
+      "source": "browser"
+    },
+    "feedback_submitted": {
+      "properties": {},
+      "source": "server"
+    },
+    "layer_changed": {
+      "properties": {
+        "layer": {
+          "type": "enum",
+          "values": [
+            "network",
+            "crossings",
+            "stations",
+            "wards",
+            "facility_type"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "source": "browser"
+    }
+  }
+}

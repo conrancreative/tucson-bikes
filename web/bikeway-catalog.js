@@ -10,7 +10,7 @@ function initBikewayCatalog(map, onFilterChange) {
   const issueList = document.getElementById("inventory-issue-list");
   const issueCount = document.getElementById("inventory-issue-count");
   const more = document.getElementById("inventory-issue-more");
-  const sources = { pag: document.getElementById("inventory-source-pag"), osm: document.getElementById("inventory-source-osm") };
+  const sources = { pag: document.getElementById("inventory-source-pag"), osm: document.getElementById("inventory-source-osm"), project_override: document.getElementById("inventory-source-project") };
   const issueLabels = {
     reported_source_update: "Reported updates",
     bicycle_tag_conflict: "Conflicting bicycle tags",
@@ -55,7 +55,7 @@ function initBikewayCatalog(map, onFilterChange) {
     detail.append(heading);
     for (const [source, info] of Object.entries(route.details.sources)) {
       const p = document.createElement("p");
-      p.textContent = `${source === "pag" ? "Agency" : "OSM"}: ${info.sections} sections · ${info.source_miles} source miles · ${info.geometry_groups} geometry groups`;
+      p.textContent = `${source === "project_override" ? "Reviewed facility update" : source === "pag" ? "Agency" : "OSM"}: ${info.sections} sections · ${info.source_miles} source miles · ${info.geometry_groups} geometry groups`;
       detail.append(p);
     }
     const evidence = document.createElement("p");
@@ -84,7 +84,7 @@ function initBikewayCatalog(map, onFilterChange) {
     const query = search.value.trim().toLocaleLowerCase();
     select.replaceChildren(new Option("All facilities", ""));
     for (const route of data.catalog) {
-      if (!["named_bikeway", "area_network"].includes(route.kind)) continue;
+      if (!["named_bikeway", "area_network", "project_override"].includes(route.kind)) continue;
       if (!Object.keys(route.details.sources).length) continue;
       if (query && ![route.name, ...route.source_names, ...route.details.streets].some(name => name.toLocaleLowerCase().includes(query))) continue;
       select.append(new Option(route.name, route.id));
@@ -175,6 +175,10 @@ function initBikewayCatalog(map, onFilterChange) {
         : `Inventory built: ${built}`;
       document.getElementById("inventory-freshness").classList.toggle("inventory-stale", data.audit.stale);
       coverage.textContent = `${summary.agency_sections_in_scope.toLocaleString()}/${summary.agency_sections_in_scope.toLocaleString()} agency sections represented within Tucson + 3 miles. ${summary.osm_bicycle_sections.toLocaleString()} OSM bicycle-evidence sections. ${summary.osm_bicycle_route_relations} OSM route relations. ${summary.agency_sections_without_osm_candidates.toLocaleString()} agency sections need matching review. This accounts for imported sources, not every real-world facility.`;
+      if (data.project_updates) {
+        coverage.textContent += ` ${data.project_updates.active} reviewed facility updates take precedence over source classifications.`;
+        if (data.project_updates.stale_roads.length) coverage.textContent += ` Rematch outdated project geometry: ${data.project_updates.stale_roads.join(", ")}.`;
+      }
       const previousIssue = auditSelect.value;
       auditSelect.replaceChildren(new Option("All review types", ""));
       for (const [key, count] of Object.entries(summary.issues)) {
@@ -191,6 +195,11 @@ function initBikewayCatalog(map, onFilterChange) {
 function bikewaySectionPopup(p) {
   if (!p.source) return `<strong>${esc(p.street || "Unnamed bikeway")}</strong><div>${esc(p.facility_type)}</div>`;
   const facts = p.facts || {};
+  if (p.source === "project_override") return `<strong>${esc(p.street)}</strong><div>${esc(p.facility_type)}</div>
+    <p>${facts.status === "verified_existing" ? "Rider-confirmed existing facility" : "Completed project update"} · takes precedence over PAG and OSM</p>
+    <p>${esc(facts.start_cross_street)} to ${esc(facts.end_cross_street)} · both directions</p>
+    <p>Speed: ${esc(facts.speed_limit_mph ?? "upstream value")} mph · Vehicle lanes: ${esc(facts.vehicle_lane_count ?? "upstream value")}</p>
+    <p>Observed: ${esc(p.source_date)} · ${esc(facts.evidence || "Firsthand rider report")}</p>`;
   const tags = facts.osm_tags || facts.agency_properties || {};
   const when = p.source_date ? new Date(p.source_date).toLocaleDateString("en-US", { timeZone: "America/Phoenix" }) : "Unknown";
   const matched = facts.agency_matches || [];

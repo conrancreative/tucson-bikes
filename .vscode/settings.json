@@ -51,6 +51,22 @@
       "name": "tucson_bikes_local",
       "database": "tucson_bikes_local",
       "username": "tom"
+    },
+    {
+      "pgOptions": {
+        "ssl": {
+          "rejectUnauthorized": false
+        }
+      },
+      "ssh": "Disabled",
+      "previewLimit": 50,
+      "server": "aws-1-us-west-1.pooler.supabase.com",
+      "port": 5432,
+      "driver": "PostgreSQL",
+      "name": "tucson_bikes_beta",
+      "database": "postgres",
+      "username": "postgres.vgnopbfogtuwtkgwsqxu",
+      "password": "iQGpZKXfxVnPYLGI"
     }
   ]
 }

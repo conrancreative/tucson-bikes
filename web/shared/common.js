@@ -7,6 +7,7 @@ const esc = s => (s == null ? "" : String(s)).replace(/[&<>"]/g,
 // correctly (unlike 100vh/100dvh at load), so drive layout from it and keep
 // it in sync on rotate/resize; snap scroll to top in case anything nudged it.
 const setAppHeight = () => {
+  if(document.documentElement.classList.contains("methodology-root"))return;
   document.documentElement.style.setProperty("--app-height", window.innerHeight + "px");
   window.scrollTo(0, 0);
 };
@@ -16,7 +17,7 @@ setAppHeight();
 // Keep both maps on the same basemap and starting extent.
 function createTucsonMap(container, { preferCanvas = false, attribution = "" } = {}) {
   const map = L.map(container, { preferCanvas }).setView([32.221, -110.955], 12);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' + attribution
   }).addTo(map);
@@ -95,4 +96,44 @@ function drawWards(map, wards, onWardClick, visible = true) {
   });
   if (visible) wardLayer.addTo(map);
   return wardLayer;
+}
+
+// Compact application notices. Icons supplement the message and never replace it.
+function setAppNotice(element, message, tone = 'info') {
+  const icons = {info:'i', success:'✓', warning:'!', error:'!'};
+  element.classList.add('app-notice');
+  element.dataset.tone = Object.hasOwn(icons, tone) ? tone : 'info';
+  element.replaceChildren();
+  if (!message) { element.hidden = true; return; }
+  element.hidden = false;
+  const icon = document.createElement('span');
+  icon.className = 'app-notice-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = icons[element.dataset.tone];
+  const text = document.createElement('span');
+  text.textContent = message;
+  element.append(icon, text);
+}
+
+// One palette for the context map, layer legend and route composition.
+const BIKE_INFRA_COLORS = {'Shared-Use Path':'#7e22ce','Separated Bike Lane':'#2563eb','Enhanced Bike Route':'#16a34a','Bike Boulevard':'#65a30d','Bike Lane':'#3b82f6','Bike Route':'#ca8a04'};
+const ROUTE_INFRA_LABELS = {shared_use_path:'Shared-Use Path',separated_bike_lane:'Separated Bike Lane',enhanced_bike_route:'Enhanced Bike Route',bike_boulevard:'Bike Boulevard',bike_lane:'Bike Lane',signed_bike_route:'Bike Route'};
+function markExternalTabLink(link) {
+  link.classList.add('new-tab-link');
+  link.setAttribute('aria-label',link.textContent.trim()+' (opens in new tab)');
+  link.title='Opens in new tab';
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 16 16');icon.setAttribute('width','12');icon.setAttribute('height','12');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.4');icon.setAttribute('aria-hidden','true');
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M6 3H3v10h10v-3M9 2h5v5M14 2 7 9');icon.append(path);link.append(icon);
+}
+
+function routeOptionLabel(index) { return index===0?'Suggested ride':`Alternative ${index}`; }
+
+// randomUUID needs HTTPS; getRandomValues also works on a private HTTP preview.
+function randomSessionId() {
+  if (typeof crypto.randomUUID==='function') return crypto.randomUUID();
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const hex=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }

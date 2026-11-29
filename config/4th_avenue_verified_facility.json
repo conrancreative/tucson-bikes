@@ -1,0 +1,156 @@
+{
+  "id": "4th-avenue-underpass-both-sides",
+  "scope_key": "tucson_3mi",
+  "network_extract_sha256": "d4660ffd7b1d511123addce30b38d84f1f47d1deb502e85095c56a7ee44eb289",
+  "road_name": "North 4th Avenue underpass shared-use paths",
+  "facility_type": "Shared-Use Path",
+  "direction": "both directions",
+  "start_cross_street": "East Congress Street",
+  "end_cross_street": "East Toole Avenue",
+  "observed_on": "2026-11-24",
+  "source_url": "rider-confirmation://tom-conran/2026-11-24/4th-avenue",
+  "status": "verified_existing",
+  "evidence": "Tom Conran confirmed both sides of the 4th Avenue underpass are shared-use paths on 2026-11-24. Existing OSM footway topology and short connected approaches only; not attributed to PAG.",
+  "edges": [
+    {
+      "way_id": 665446508,
+      "node_a": 6228373587,
+      "node_b": 6228373588
+    },
+    {
+      "way_id": 665446509,
+      "node_a": 6228373587,
+      "node_b": 6228373595
+    },
+    {
+      "way_id": 665446509,
+      "node_a": 6228373595,
+      "node_b": 6228373596
+    },
+    {
+      "way_id": 665446509,
+      "node_a": 6228373596,
+      "node_b": 6228373597
+    },
+    {
+      "way_id": 665446509,
+      "node_a": 6228373597,
+      "node_b": 6228373598
+    },
+    {
+      "way_id": 665446509,
+      "node_a": 6228373598,
+      "node_b": 6228373599
+    },
+    {
+      "way_id": 665446509,
+      "node_a": 6228373599,
+      "node_b": 6228373600
+    },
+    {
+      "way_id": 665446510,
+      "node_a": 6228373601,
+      "node_b": 6228373602
+    },
+    {
+      "way_id": 665446510,
+      "node_a": 6228373602,
+      "node_b": 6228373603
+    },
+    {
+      "way_id": 665446510,
+      "node_a": 6228373603,
+      "node_b": 6228373604
+    },
+    {
+      "way_id": 665446510,
+      "node_a": 6228373604,
+      "node_b": 6228373605
+    },
+    {
+      "way_id": 665446510,
+      "node_a": 6228373605,
+      "node_b": 6228373607
+    },
+    {
+      "way_id": 665450369,
+      "node_a": 6228404609,
+      "node_b": 6228404610
+    },
+    {
+      "way_id": 665450369,
+      "node_a": 6228404610,
+      "node_b": 6228404611
+    },
+    {
+      "way_id": 665450369,
+      "node_a": 6228404611,
+      "node_b": 6228404612
+    },
+    {
+      "way_id": 665450369,
+      "node_a": 6228404612,
+      "node_b": 6228404613
+    },
+    {
+      "way_id": 665450370,
+      "node_a": 6228404615,
+      "node_b": 6228404616
+    },
+    {
+      "way_id": 665450370,
+      "node_a": 6228404616,
+      "node_b": 6228404617
+    },
+    {
+      "way_id": 665450370,
+      "node_a": 6228404617,
+      "node_b": 11104049557
+    },
+    {
+      "way_id": 665450370,
+      "node_a": 6228404618,
+      "node_b": 11104049557
+    },
+    {
+      "way_id": 665450371,
+      "node_a": 6228373601,
+      "node_b": 6228404615
+    },
+    {
+      "way_id": 665450372,
+      "node_a": 6228373600,
+      "node_b": 9595983880
+    },
+    {
+      "way_id": 665450372,
+      "node_a": 6228404609,
+      "node_b": 9595983882
+    },
+    {
+      "way_id": 665450372,
+      "node_a": 9595983880,
+      "node_b": 9595983882
+    },
+    {
+      "way_id": 668787805,
+      "node_a": 6262883006,
+      "node_b": 6262903657
+    },
+    {
+      "way_id": 668787808,
+      "node_a": 6262903656,
+      "node_b": 8501577113
+    },
+    {
+      "way_id": 1473995245,
+      "node_a": 6228404613,
+      "node_b": 6262903657
+    },
+    {
+      "way_id": 1473995248,
+      "node_a": 6228404618,
+      "node_b": 6262903656
+    }
+  ]
+}

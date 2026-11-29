@@ -1,0 +1,86 @@
+{
+  "status": "proposal only; synthetic examples are not inserted into the database",
+  "existing_table": "product_feedback (private, RLS enabled)",
+  "proposed_extensions": {
+    "data_notice_version": "version of the exact-location disclosure shown before submission",
+    "route_data_attached": "boolean; replaces ambiguous trip_sharing_consent terminology in a future migration",
+    "preferred_option": "nullable zero-based option index; distinct from the option displayed",
+    "affected_options": "array of zero-based option indexes; validated against server-owned snapshot",
+    "request_id": "UUID identifying a route calculation, separate from submission retry UUID",
+    "snapshot_schema_version": "versioned evidence format"
+  },
+  "retain_existing_fields": [
+    "feedback_id",
+    "submission_id",
+    "anonymous_session_id",
+    "created_at",
+    "category",
+    "issue_code",
+    "impact",
+    "ride_experience",
+    "message",
+    "expected_outcome",
+    "road_context",
+    "selected_option",
+    "app_version",
+    "questionnaire_version",
+    "route_snapshot",
+    "payload_sha256"
+  ],
+  "route_snapshot_contract": {
+    "requested_start": "exact [longitude,latitude]",
+    "requested_end": "exact [longitude,latitude]",
+    "graph_version": "immutable graph identifier",
+    "provenance": "engine/model hashes and source fingerprint",
+    "result": "all returned options, geometries, selected source classifications, per-segment calculations, crossing costs, endpoint access and total scores"
+  },
+  "privacy": "No account, name, email or IP fields. Random session IDs are pseudonymous; precise locations and free text can still identify people. Restrict owner access. Establish retention before external beta.",
+  "examples": [
+    {
+      "synthetic": true,
+      "category": "route",
+      "issue_code": "cost_model",
+      "impact": "workaround",
+      "ride_experience": "know_area",
+      "selected_option": 0,
+      "preferred_option": 1,
+      "affected_options": [
+        0,
+        1
+      ],
+      "road_context": "Example boulevard / arterial intersection",
+      "expected_outcome": "Prefer option 2; the unknown crossing penalty outweighs the continuous boulevard.",
+      "route_data_attached": true,
+      "snapshot_reference": "server-owned calculation snapshot, not client-supplied scores"
+    },
+    {
+      "synthetic": true,
+      "category": "crossing",
+      "issue_code": "other",
+      "impact": "minor",
+      "ride_experience": "ridden_all",
+      "selected_option": 1,
+      "preferred_option": null,
+      "affected_options": [
+        1
+      ],
+      "road_context": "Example signal crossing",
+      "message": "A signal exists here but the route warns that the crossing is unverified.",
+      "route_data_attached": true,
+      "snapshot_reference": "server-owned calculation snapshot"
+    },
+    {
+      "synthetic": true,
+      "category": "design",
+      "issue_code": "other",
+      "impact": "minor",
+      "ride_experience": "not_applicable",
+      "selected_option": null,
+      "preferred_option": null,
+      "affected_options": [],
+      "message": "The map-selection instructions disappear too quickly on my phone.",
+      "route_data_attached": false,
+      "route_snapshot": null
+    }
+  ]
+}
