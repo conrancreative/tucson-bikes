@@ -206,4 +206,10 @@ do $$ declare r text; begin
   if exists(select 1 from pg_roles where rolname=r) then execute format('revoke all on research_retention_daily from %I',r); end if;
  end loop;
 end $$;
+
+-- Source: sql/35_route_preferences.sql
+-- Explicit stated preferences use existing private event storage and retention.
+
+alter table product_events drop constraint if exists product_events_event_name_check;
+alter table product_events add constraint product_events_event_name_check check(event_name in ('page_view','route_requested','map_point_selected','trip_swapped','trip_cleared','infrastructure_mix_opened','map_layers_opened','route_panel_changed','route_result','route_option_selected','route_preference_submitted','score_opened','feedback_opened','feedback_submitted','layer_changed'));
 commit;

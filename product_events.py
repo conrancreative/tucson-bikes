@@ -4,6 +4,7 @@ from datetime import datetime,timezone
 from psycopg2.extras import Json
 from product_feedback import APP_VERSION
 FIELDS={
+ 'route_preference_submitted':{'option_index':(int,-1,2),'reason':('unspecified','bike_infrastructure','easier_crossings','shorter_faster','familiar_route','other')},
  'page_view':{'page':('routes','methodology')},
  'route_requested':{},'map_point_selected':{'point':('start','destination')},
  'trip_swapped':{},'trip_cleared':{},'infrastructure_mix_opened':{},'map_layers_opened':{},
@@ -63,6 +64,11 @@ def save(connection,payload,environment='local',source='browser'):
  if name=='feedback_submitted' and source!='server':raise ValueError('This event is recorded by the server only.')
  digest=hashlib.sha256(json.dumps([identifier,session,name,properties,visitor,request,details,environment,source],sort_keys=True).encode()).hexdigest()
  with connection.cursor() as c:
+  if name=='route_preference_submitted':
+   if not request or not visitor:raise ValueError('A saved trip and browser ID are required.')
+   c.execute("select jsonb_array_length(result_snapshot->'routes') from route_research_requests where request_id=%s and anonymous_visitor_id=%s and anonymous_session_id=%s and environment=%s and outcome='success'",(request,visitor,session,environment))
+   trip=c.fetchone()
+   if not trip or not trip[0] or properties['option_index']>=trip[0]:raise ValueError('This choice does not match a saved trip for this browser.')
   c.execute('''insert into product_events(event_id,anonymous_session_id,event_name,environment,app_version,properties,anonymous_visitor_id,route_request_id,event_version,occurred_at,session_sequence,viewport_class,input_type,event_source,payload_sha256)
    values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) on conflict(event_id) do nothing returning event_id''',
    (identifier,session,name,environment,APP_VERSION,Json(properties),visitor,request,*details,source,digest))

@@ -37,4 +37,5 @@ cd "$(dirname "$0")"
   sql/31_feedback_research_workflow.sql \
   sql/32_research_reporting.sql \
   sql/33_event_delivery_metadata.sql \
-  sql/34_research_retention.sql
+  sql/34_research_retention.sql \
+  sql/35_route_preferences.sql

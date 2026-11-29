@@ -1,15 +1,15 @@
-// Trip state stays in this tab’s session storage; feedback is the only database write.
+// Trip state stays in session storage; research requests, usage and feedback are recorded separately.
 function initRoutePlanner(map,onFocus) {
   const el=id=>document.getElementById(id), labels=[el('plan-start-label'),el('plan-finish-label')];
   const panel=el('ride-panel');
   document.querySelectorAll('.ride-footnote a[target="_blank"]').forEach(markExternalTabLink);
   let points=[null,null],result=null,active=0,busy=false,target=null,routeLayer,selectedGeometry;
-  let feedbackToken=null,feedbackRequestId=null;
+  let feedbackToken=null,feedbackRequestId=null,preference=null,preferenceBusy=false;
   const tripStorageKey='tucson-bikes-active-trip-v1';
   function rememberTrip(){
     try{
       if(!points.some(Boolean)){sessionStorage.removeItem(tripStorageKey);return;}
-      const state={version:1,page:location.pathname+location.search,savedAt:Date.now(),points,result,active,feedbackToken,feedbackRequestId};
+      const state={version:1,page:location.pathname+location.search,savedAt:Date.now(),points,result,active,feedbackToken,feedbackRequestId,preference};
       try{sessionStorage.setItem(tripStorageKey,JSON.stringify(state));}
       catch{sessionStorage.setItem(tripStorageKey,JSON.stringify({...state,result:null,feedbackToken:null}));}
     }catch{/* The planner still works when browser storage is unavailable. */}
@@ -21,7 +21,7 @@ function initRoutePlanner(map,onFocus) {
       if(state.version!==1||Date.now()-state.savedAt>30*60*1000){sessionStorage.removeItem(tripStorageKey);return false;}
       if(location.search&&state.page!==location.pathname+location.search)return false;
       if(!Array.isArray(state.points)||state.points.length!==2||state.points.some(p=>p&&(!Array.isArray(p.coordinates)||p.coordinates.length!==2||!p.coordinates.every(Number.isFinite))))return false;
-      points=state.points;pointLabels();drawPins();feedbackToken=state.feedbackToken||null;feedbackRequestId=state.feedbackRequestId||state.result?.request_id||null;
+      preference=state.preference||null;points=state.points;pointLabels();drawPins();feedbackToken=state.feedbackToken||null;feedbackRequestId=state.feedbackRequestId||state.result?.request_id||null;
       if(state.result?.routes?.length&&points.every(Boolean)){
         result=state.result;active=Number.isInteger(state.active)&&state.active>=0&&state.active<result.routes.length?state.active:0;feedbackToken=state.feedbackToken||null;feedbackRequestId=state.feedbackRequestId||state.result?.request_id||null;render();
         status('Your previous trip and selected route have been restored.','success');
@@ -65,7 +65,7 @@ function initRoutePlanner(map,onFocus) {
   sheet();
   function status(text,tone='info'){setAppNotice(el('plan-status'),text,tone);}
   function drawPins(){markers.clearLayers();points.forEach((p,i)=>{if(p)L.marker([p.coordinates[1],p.coordinates[0]],{title:i?'Destination':'Start',icon:L.divIcon({className:'trip-pin '+(i?'trip-pin-b':'trip-pin-a'),html:i?'B':'A',iconSize:[30,30],iconAnchor:[15,30]})}).addTo(markers);});}
-  function discard(){setProductRouteRequest(null);panel.classList.remove('has-results');el('trip-summary').hidden=true;el('planner-title').textContent='Plan your ride';result=null;feedbackToken=null;feedbackRequestId=null;el('plan-options').replaceChildren();el('plan-detail').replaceChildren();if(routeLayer)map.removeLayer(routeLayer);routeLayer=null;onFocus(false);rememberTrip();}
+  function discard(){preference=null;setProductRouteRequest(null);panel.classList.remove('has-results');el('trip-summary').hidden=true;el('planner-title').textContent='Plan your ride';result=null;feedbackToken=null;feedbackRequestId=null;el('plan-options').replaceChildren();el('plan-detail').replaceChildren();if(routeLayer)map.removeLayer(routeLayer);routeLayer=null;onFocus(false);rememberTrip();}
   function pointLabels(){el('plan-copy-coordinates').disabled=points.some(p=>!p);labels.forEach((label,n)=>{label.textContent=points[n]?'✓ '+points[n].label:'Not selected';});}
   function setPoint(index,place){points[index]=place;pointLabels();discard();drawPins();}
   function fitRoute(layer){map.invalidateSize({pan:false});if(!layer.getBounds().isValid())return;const mobile=matchMedia('(max-width: 760px)').matches;map.fitBounds(layer.getBounds(),{paddingTopLeft:[22,mobile?85:40],paddingBottomRight:[22,mobile?Math.min(panel.getBoundingClientRect().height+15,map.getSize().y*.68):25],maxZoom:16});}
@@ -87,6 +87,31 @@ function initRoutePlanner(map,onFocus) {
       const list=document.createElement('ol');r.calculations.forEach(c=>{const li=document.createElement('li');li.textContent=`${c.street} (${c.category.replaceAll('_',' ')}, ${c.route_role.replaceAll('_',' ')}; ${c.speed_mph??'unknown'} mph; ${c.lanes??'unknown'} lanes): ${(c.riding_seconds/60).toFixed(3)} riding min × ${c.factor.toFixed(2)} + ${(c.crossing_penalty_seconds/60).toFixed(2)} crossing = ${((c.segment_preference_seconds+c.crossing_penalty_seconds)/60).toFixed(3)}.`;list.append(li);});streets.append(list);score.append(streets);
       const link=document.createElement('a');link.href=result.methodology_url||'/routes/methodology/';link.target='_blank';link.rel='noopener';link.textContent='Full methodology and weight matrix';markExternalTabLink(link);score.append(link);card.append(score);el('plan-options').append(card);
     });
+    const preferenceBox=document.createElement('section');preferenceBox.className='route-preference';
+    const question=document.createElement('h2');question.textContent='Which route would you choose?';
+    const guidance=document.createElement('p');guidance.textContent='Viewing a route does not submit a choice. You can change your answer.';
+    const reasonLabel=document.createElement('label');reasonLabel.textContent='Why? (optional)';reasonLabel.htmlFor='route-preference-reason';
+    const reason=document.createElement('select');reason.id='route-preference-reason';
+    [['unspecified','Choose a reason'],['bike_infrastructure','Better bike infrastructure'],['easier_crossings','Easier crossings'],['shorter_faster','Shorter or faster'],['familiar_route','A route I know'],['other','Other']].forEach(([value,label])=>reason.add(new Option(label,value)));
+    reason.value=preference?.reason||'unspecified';
+    const actions=document.createElement('div');actions.className='route-preference-actions';
+    const choose=document.createElement('button');choose.type='button';choose.className='text-button';choose.textContent='I’d choose this route';
+    const none=document.createElement('button');none.type='button';none.className='quiet-button';none.textContent='None of these';
+    const confirmation=document.createElement('p');confirmation.className='subtle';confirmation.setAttribute('role','status');
+    if(preference?.requestId===result.request_id)confirmation.textContent=preference.option===-1?'Choice saved ✓ None of these':'Choice saved ✓ '+routeOptionLabel(preference.option);
+    async function confirmPreference(option){
+      if(preferenceBusy)return;
+      preferenceBusy=true;choose.disabled=none.disabled=reason.disabled=true;confirmation.textContent='Saving your choice…';
+      const requestId=result.request_id,why=reason.value;
+      try{
+        await submitRoutePreference(option,why);
+        if(result?.request_id===requestId){preference={requestId,option,reason:why};rememberTrip();confirmation.textContent=option===-1?'Choice saved ✓ None of these':'Choice saved ✓ '+routeOptionLabel(option);}
+      }catch(error){confirmation.textContent=error.message;}
+      finally{preferenceBusy=false;choose.disabled=none.disabled=reason.disabled=false;if(!preferenceBox.isConnected&&result?.request_id===requestId)render();}
+    }
+    choose.onclick=()=>confirmPreference(active);none.onclick=()=>confirmPreference(-1);
+    choose.disabled=none.disabled=reason.disabled=preferenceBusy;
+    actions.append(choose,none);preferenceBox.append(question,guidance,reasonLabel,reason,actions,confirmation);el('plan-options').append(preferenceBox);
     routeLayer=L.layerGroup().addTo(map);let chosen;
     result.routes.forEach((r,i)=>{
       const selected=i===active, layer=L.geoJSON(r.geojson,{pane:'planned-route',style:f=>({color:selected?(f.properties.last_resort?'#b54728':'#145b68'):'#7f9da8',weight:7,opacity:selected ? 0.68 : 0.48,dashArray:selected&&f.properties.category.startsWith('ordinary_')?'9 5':null}),onEachFeature:(f,l)=>{

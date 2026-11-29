@@ -1138,3 +1138,11 @@ html.methodology-root body.methodology-page { height:auto; min-height:100dvh; ov
 
 .map-picker-tools { display:flex; justify-content:flex-end; align-items:center; gap:12px; }
 @media (max-width:640px) { .map-picker-tools { flex-direction:row; align-items:center; gap:8px; } }
+
+.route-preference { margin:12px 0; padding:12px; border:1px solid #d5e1e4; border-radius:10px; }
+.route-preference h2 { font-size:14px; font-weight:650; margin:0 0 4px; }
+.route-preference p,.route-preference label { font-size:12px; line-height:1.35; margin:4px 0 8px; }
+.route-preference label { display:block; }
+.route-preference select { width:100%; font-size:13px; min-height:40px; padding:6px 28px 6px 8px; }
+.route-preference-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.route-preference-actions button { min-height:44px; font-size:12px; }

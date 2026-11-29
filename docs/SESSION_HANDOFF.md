@@ -824,3 +824,11 @@ Event contract config/product_event_catalog.json; tests122 Python+5 Node passed.
 No Git publication or hosted beta deployment. External preview remains deferred.
 Next: review research dashboard, decide research-record retention, prepare hosted
 beta DB/runtime/refresh jobs, and verify GA Realtime on actual beta hostname.
+
+## Explicit route preference — November 29
+
+- Route results now offer “I’d choose this route”, “None of these”, and an optional structured reason. Selection/inspection clicks remain separate.
+- `route_preference_submitted` events are linked to an owned saved request, browser/session and its model/options. Server acknowledgment is required before “Choice saved”. Retry queue and event IDs prevent duplicate delivery counts.
+- Dashboard counts the latest answer per request; session sequence protects against late delivery. Recommendation acceptance includes none-acceptable answers in the denominator and reports unanswered successful requests separately.
+- Detailed rows use the existing 180-day research retention. No new public grants or personal identifiers.
+- Schema extension: `sql/35_route_preferences.sql`, applied to local and beta research DB. Query examples in `sql/research_queries.sql`.

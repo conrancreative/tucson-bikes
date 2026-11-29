@@ -91,10 +91,20 @@ function trackProductEvent(event_name,properties={}){
   const event={event_id:randomSessionId(),event_version:1,occurred_at:new Date().toISOString(),session_sequence:nextUsageSequence(),viewport_class:innerWidth<=760?'small':innerWidth<=1100?'medium':'large',input_type:usageInputType,route_request_id:activeProductRequestId,anonymous_visitor_id:productVisitorId(),anonymous_session_id:productSessionId(),event_name,properties};
   const queue=readUsageQueue(usageQueueKey);queue.push(event);
   if(!writeUsageQueue(usageQueueKey,queue.slice(-usageMaxQueue))){usageMemoryQueue.push(event);usageMemoryQueue=usageMemoryQueue.slice(-usageMaxQueue);}
-  mirrorProductAnalytics(event_name,properties);scheduleUsage();
+  mirrorProductAnalytics(event_name,properties);scheduleUsage();return event;
 }
 window.addEventListener('online',()=>flushProductEvents());
 window.addEventListener('pagehide',()=>flushProductEvents());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushProductEvents();});
 setupProductAnalytics();
 trackProductEvent('page_view',{page:location.pathname.includes('/methodology')?'methodology':'routes'});
+
+// Confirm database receipt before presenting a route preference as saved.
+async function submitRoutePreference(option_index,reason='unspecified'){
+  const event=trackProductEvent('route_preference_submitted',{option_index,reason});
+  const response=await fetch('/api/product-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[event]}),credentials:'same-origin'});
+  if(!response.ok)throw Error('Could not confirm your choice. Please try again.');
+  const result=await response.json();
+  if(!result.accepted_event_ids?.includes(event.event_id))throw Error('Could not confirm your choice. Please try again.');
+  acknowledgeUsage([event.event_id]);
+}

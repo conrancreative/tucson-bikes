@@ -31,3 +31,23 @@ order by requested_at;
 -- update product_feedback set review_status='reviewing',reviewed_at=now()
 -- where feedback_id='<feedback uuid>'::uuid;
 -- On resolution, record resolution_notes and resolved_in_version as well.
+
+-- Explicit intended route preference; inspection clicks are a different event.
+-- Latest sequence wins so an offline retry cannot replace a newer answer.
+with latest as (
+  select distinct on (route_request_id, anonymous_visitor_id)
+    route_request_id, anonymous_visitor_id
+    , (properties->>'option_index')::integer as preferred_option
+    , properties->>'reason' as reason
+    , received_at
+  from product_events
+  where event_name = 'route_preference_submitted'
+  order by route_request_id, anonymous_visitor_id
+    , session_sequence desc nulls last, received_at desc, event_id desc
+)
+select l.*, r.model_snapshot->>'version' as model_version
+  , r.result_snapshot->'routes' as route_options
+from latest l
+join route_research_requests r on r.request_id = l.route_request_id
+order by l.received_at desc;
+-- preferred_option: 0 = suggested, 1/2 = alternatives, -1 = none acceptable.

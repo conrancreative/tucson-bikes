@@ -142,6 +142,28 @@
         }
       },
       "source": "browser"
+    },
+    "route_preference_submitted": {
+      "source": "browser",
+      "properties": {
+        "option_index": {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "reason": {
+          "type": "enum",
+          "values": [
+            "unspecified",
+            "bike_infrastructure",
+            "easier_crossings",
+            "shorter_faster",
+            "familiar_route",
+            "other"
+          ]
+        }
+      },
+      "description": "Explicit stated preference, -1 means none acceptable. Latest answer per request wins; inspection clicks remain separate."
     }
   }
 }
