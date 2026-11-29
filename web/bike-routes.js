@@ -62,7 +62,7 @@
       Object.entries(sourcePanes).forEach(([source,pane])=>{
         const records=features.filter(f=>(f.properties.source||'pag')===source);
         if(!records.length)return;
-        L.geoJSON(records,{pane,renderer:L.canvas({pane,padding:.5}),style:{color:colors[type],weight:source==='osm'?3:5,opacity:.5},onEachFeature:(f,l)=>l.bindPopup(`<strong>${esc(f.properties.street||type)}</strong><p>${esc(type)}</p><small>${source==='project_override'?'Reviewed infrastructure update':source==='pag'?'PAG classification':'OSM fallback'}</small>`)}).addTo(layer);
+        L.geoJSON(records,{pane,renderer:L.canvas({pane,padding:.5}),style:{color:colors[type],weight:source==='osm'?3:5,opacity:.5},onEachFeature:(f,l)=>l.bindPopup(bikewayPopup(f.properties.street||type,type,source==='project_override'?'Reviewed infrastructure update':source==='pag'?'PAG classification':'OSM fallback'),{className:'bikeway-popup-shell',maxWidth:240})}).addTo(layer);
       });
       const label=document.createElement('label'),checkbox=document.createElement('input'),swatch=document.createElement('span');checkbox.type='checkbox';checkbox.checked=el('route-network').checked;swatch.className='layer-swatch';swatch.style.background=colors[type];label.append(checkbox,swatch,document.createTextNode(type));el('route-filters').append(label);groups.set(type,{layer,checkbox});checkbox.onchange=()=>{syncNetwork();trackProductEvent('layer_changed',{layer:'facility_type',enabled:checkbox.checked});};
     });
