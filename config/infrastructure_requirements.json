@@ -1,0 +1,18 @@
+{
+  "scope": "tucson_city",
+  "buffer_miles": 0,
+  "boundary": "union_of_ref_wards",
+  "required_pag_accounting": "every_nonzero_length_section_inside_city",
+  "target_tagged_length_fraction": 1.0,
+  "bike_boulevards": "every_PAG_boulevard_section_and_named_corridor_must_be_accounted_for",
+  "unmatched_sections": "report_and_resolve_never_silently_drop",
+  "required_projects": [
+    {
+      "project_id": "210f10ba-470d-5d9c-b2d1-a5399029842b",
+      "road_name": "6th Avenue",
+      "from": "Speedway Boulevard",
+      "to": "7th Street",
+      "facility_type": "Separated Bike Lane"
+    }
+  ]
+}

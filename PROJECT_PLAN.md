@@ -1,3 +1,7 @@
+## Approved city-only infrastructure gate — November 30, 2026
+
+Tucson city only; remove the three-mile buffer from future builds. Before OSRM, account for every PAG bikeway section inside the city, every bike boulevard corridor, and Tom’s reviewed 6th Avenue protected lane coordinates (Speedway to 7th Street). No unmatched records may be silently dropped or declared complete. `config/infrastructure_requirements.json` records this acceptance target. `audit_bike_infrastructure.py` audits city-only source/tag coverage against the existing graph without modifying it. Existing buffer-scoped graph artifacts are legacy inputs, not the new approved geography.
+
 ## TuGo hourly pipeline — November 29, 2026
 
 Hourly GBFS history now has its own GitHub workflow. The beta reads hourly station GeoJSON from Cloudflare KV without waking the router; see `docs/TUGO_PIPELINE.md`. GIS snapshots and research retention remain separate.
