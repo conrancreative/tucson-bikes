@@ -3,7 +3,7 @@
 Source inventory completeness is separate from tagging and routable connectivity.
 This never fills gaps, changes access, or edits the active routing graph.
 """
-import argparse,json,os,pickle
+import argparse,csv,json,os,pickle
 from collections import defaultdict
 from datetime import datetime,timezone
 from pathlib import Path
@@ -124,6 +124,10 @@ def write_report(report,geojson,destination):
     for r in report['boulevards']:lines.append(f"- {r['name']}: {r['sections']} sections, {r['uncovered_meters']} meters uncovered.")
     lines+=['','Source miles may overlap; these are not unique physical network miles. The graph remains unchanged.','OSRM readiness: '+str(report['ready_for_osrm'])]
     (destination/'report.md').write_text('\n'.join(lines)+'\n')
+    flagged=sorted([r for r in report['sections'] if r['facility_type']=='Bike Boulevard' and r['status']=='needs_review'],key=lambda r:-r['uncovered_meters'])
+    with (destination/'boulevard_review.csv').open('w',newline='') as stream:
+        writer=csv.writer(stream);writer.writerow(['review_number','pag_id','street','bikeway_name','uncovered_meters','tag_coverage_percent','review_outcome','evidence_or_notes'])
+        for i,r in enumerate(flagged,1):writer.writerow([i,r['source_id'],r['street'],r['bikeway_name'],r['uncovered_meters'],r['tag_coverage_percent'],'',''])
     template=(ROOT/'templates/infrastructure_audit.html').read_text()
     safe=json.dumps(geojson).replace('<','\\u003c')
     (destination/'index.html').write_text(template.replace('__AUDIT_DATA__',safe))
