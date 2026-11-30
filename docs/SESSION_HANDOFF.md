@@ -832,3 +832,11 @@ beta DB/runtime/refresh jobs, and verify GA Realtime on actual beta hostname.
 - Dashboard counts the latest answer per request; session sequence protects against late delivery. Recommendation acceptance includes none-acceptable answers in the denominator and reports unanswered successful requests separately.
 - Detailed rows use the existing 180-day research retention. No new public grants or personal identifiers.
 - Schema extension: `sql/35_route_preferences.sql`, applied to local and beta research DB. Query examples in `sql/research_queries.sql`.
+
+## Map style and OSRM assessment — November 30
+
+- Routes now use OpenFreeMap Positron vector tiles through pinned MapLibre GL JS 5.24.1 and Leaflet adapter 0.1.4 (CDN SRI). Neutral gray land, subtle green parks/blue water, reduced POIs and thinner network lines retain category colors and 50% context opacity. Raster OSM fallback for initialization failures. The thefts map keeps its existing basemap.
+- Bike Streets is a visual reference only; its styles/data are not copied. Provider attribution is retained. Phone-preview and Worker allowlists include quiet-basemap.js.
+- OSRM upstream and Bike Streets fork (`bikestreets/osrm-backend`, default v6.1.0-bks) are public BSD-2-Clause. The fork's default bicycle.lua contains no bikestreets tag references; a turnkey production profile/reviewed network was not verified public.
+- Recommended migration: local parallel OSRM prototype, preserve reviewed-update/PAG/OSM precedence and metadata, compile internal per-way tags, customize Lua costs/restrictions, adapt current API, benchmark same 100 journeys, then staged hosting switch.
+- Important migration constraint: current lexicographic ordinary-distance-first ranking is not a native OSRM scalar cost. Explicitly decide how to preserve or change that policy; reranking a limited candidate pool does not guarantee the current global optimum. OSRM alternatives are not guaranteed to provide three distinct routes. No engine migration has been implemented yet.

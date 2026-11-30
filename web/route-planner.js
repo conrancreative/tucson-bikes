@@ -114,7 +114,7 @@ function initRoutePlanner(map,onFocus) {
     actions.append(choose,none);preferenceBox.append(question,guidance,reasonLabel,reason,actions,confirmation);el('plan-options').append(preferenceBox);
     routeLayer=L.layerGroup().addTo(map);let chosen;
     result.routes.forEach((r,i)=>{
-      const selected=i===active, layer=L.geoJSON(r.geojson,{pane:'planned-route',style:f=>({color:selected?(f.properties.last_resort?'#b54728':'#145b68'):'#7f9da8',weight:7,opacity:selected ? 0.68 : 0.48,dashArray:selected&&f.properties.category.startsWith('ordinary_')?'9 5':null}),onEachFeature:(f,l)=>{
+      const selected=i===active, layer=L.geoJSON(r.geojson,{pane:'planned-route',style:f=>({color:selected?(f.properties.last_resort?'#b54728':'#145b68'):'#7f9da8',weight:5,opacity:selected ? 0.68 : 0.48,dashArray:selected&&f.properties.category.startsWith('ordinary_')?'9 5':null}),onEachFeature:(f,l)=>{
         if(selected)l.bindPopup(bikewayPopup(f.properties.street,ROUTE_INFRA_LABELS[f.properties.category]||f.properties.category.replaceAll('_',' ')),{className:'bikeway-popup-shell',maxWidth:240});
         else l.on('click',()=>{if(target===null){trackProductEvent('route_option_selected',{option_index:i});active=i;render();}});
       }}).addTo(routeLayer);if(selected)chosen=layer;

@@ -14,9 +14,10 @@ const setAppHeight = () => {
 setAppHeight();
 ["resize", "orientationchange", "pageshow"].forEach(e => window.addEventListener(e, setAppHeight));
 
-// Keep both maps on the same basemap and starting extent.
-function createTucsonMap(container, { preferCanvas = false, attribution = "" } = {}) {
+// Shared starting extent; the routes tool can opt into neutral vector cartography.
+function createTucsonMap(container, { preferCanvas = false, attribution = "", quietBasemap = false } = {}) {
   const map = L.map(container, { preferCanvas }).setView([32.221, -110.955], 12);
+  if(quietBasemap&&typeof addQuietBasemap==='function'){addQuietBasemap(map,attribution);return map;}
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' + attribution

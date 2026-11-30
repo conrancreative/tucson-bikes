@@ -8,7 +8,7 @@ from preview_server import PreviewHandler, ROOT, start_evidence_cleanup
 
 ASSETS={'/routes/','/routes/index.html','/routes/methodology/','/routes/methodology/index.html',
         '/routes/methodology/methodology.js','/styles.css','/shared/common.js',
-        '/route-planner.js','/product-usage.js','/analytics-config.js','/product-feedback.js','/feedback-questions.json','/bike-routes.js'}
+        '/route-planner.js','/product-usage.js','/analytics-config.js','/product-feedback.js','/feedback-questions.json','/bike-routes.js','/quiet-basemap.js'}
 READ_APIS={'/api/bike-routes','/api/route-methodology'}
 WRITE_APIS={'/api/plan-route','/api/product-feedback','/api/product-events'}
 

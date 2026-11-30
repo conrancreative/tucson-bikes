@@ -2,7 +2,7 @@ import {readTugo} from './tugo.mjs';
 import {HOST,samePassword,session,tester,owner,cookie} from './auth.mjs';
 const reads=new Set(['/api/bike-routes','/api/route-methodology','/api/tugo-stations']);
 const writes=new Set(['/api/plan-route','/api/product-feedback','/api/product-events']);
-const assets=new Set(['/routes/','/routes/index.html','/routes/methodology/','/routes/methodology/index.html','/routes/methodology/methodology.js','/styles.css','/shared/common.js','/route-planner.js','/product-usage.js','/analytics-config.js','/product-feedback.js','/feedback-questions.json','/bike-routes.js']);
+const assets=new Set(['/routes/','/routes/index.html','/routes/methodology/','/routes/methodology/index.html','/routes/methodology/methodology.js','/styles.css','/shared/common.js','/route-planner.js','/product-usage.js','/analytics-config.js','/product-feedback.js','/feedback-questions.json','/bike-routes.js','/quiet-basemap.js']);
 export function privateResponse(response){
  const safe=new Response(response.body,response);safe.headers.set('Cache-Control','no-store');
  safe.headers.set('X-Robots-Tag','noindex, nofollow');safe.headers.set('X-Content-Type-Options','nosniff');
