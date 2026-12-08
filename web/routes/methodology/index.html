@@ -1,54 +1,538 @@
 <!doctype html>
-<html lang="en" class="methodology-root"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow">
-<link rel="stylesheet" href="../../styles.css"><meta name="theme-color" content="#145b68"><title>How routes are calculated · Tucson Bikes</title>
-<style>
-:root{font-family:system-ui,sans-serif;color:#213e46;background:#f5f8f8;line-height:1.65}body{margin:0}main{max-width:860px;margin:auto;padding:32px 22px 70px}a{color:#145b68}h1{font-size:2rem;line-height:1.2}h2{font-size:1.3rem;margin-top:32px}h3{font-size:1.05rem}.formula{background:#e5f0ef;padding:18px;border-radius:5px;font-size:1.05rem;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{text-align:left;padding:10px;border:.5px solid #d4dfe0}tbody{background:#fff}th{background:#e5eeed}code{background:#e5eeed;padding:2px 5px}li{margin-bottom:7px}.notice{background:#fff0da;padding:16px;border-radius:7px}small{color:#4d6b74}#version{overflow-wrap:anywhere}.table-scroll{overflow:auto;margin:16px 0 28px}.table-scroll+h3{margin-top:28px}button{font:inherit;cursor:pointer}details summary{cursor:pointer;font-weight:650}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-.model-callout{margin:24px 0;padding:20px;border:1px solid #a1c6ca;border-radius:10px;background:#e8f3f3;box-shadow:0 3px 12px #145b6809}.model-callout-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.model-callout-heading strong{font-size:16px}.model-badge{font-size:12px;font-weight:700;padding:4px 9px;border:1px solid #d9b878;border-radius:20px;background:#fff1d5;color:#775219}.model-callout #version{margin:10px 0;font-family:ui-monospace,monospace;font-size:13px;color:#145b68}.model-callout p:last-child{margin-bottom:0;font-size:14px;line-height:1.4}
-.model-details{margin-top:16px;border-top:1px solid #a1c6ca;padding-top:12px}.model-details summary{display:flex;align-items:center;gap:8px;list-style:none;font-size:14px}.model-details summary::before{content:"▸"}.model-details[open] summary::before{content:"▾"}.routes-app .model-copy{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:5px 0;border:0;color:#145b68;background:transparent;min-height:44px}.model-copy:hover{text-decoration:underline;text-underline-offset:3px}.model-copy svg{flex:none;width:12px;height:12px}.model-details pre{max-height:420px;overflow:auto;background:#fff;padding:12px;border:1px solid #c0d5d7;border-radius:6px}.model-details #copy-model-status{display:block;font-size:12px;margin-top:6px}.model-details summary:focus-visible{outline:2px solid #145b68;outline-offset:4px}
-.backlog-table{table-layout:fixed;width:100%;margin:16px 0 28px}.backlog-table th:nth-child(1){width:20%}.backlog-table th:nth-child(2){width:48%}.backlog-table th:nth-child(3){width:15%}.backlog-table th:nth-child(4){width:17%}.backlog-table th,.backlog-table td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}.backlog-table p{margin:0 0 12px}.backlog-table p:last-child{margin-bottom:0}.backlog-status{display:inline-block;padding:3px 8px;border:1px solid #c8d7da;border-radius:20px;font-size:12px;font-weight:600;line-height:1.4;background:#f1f5f6;color:#47616a}.backlog-status[data-status="working"]{background:#eaf3ff;color:#245384;border-color:#c4d9ed}.backlog-status[data-status="testing"]{background:#fff3dc;color:#7a4c0a;border-color:#e8d4ad}.backlog-status[data-status="deployed"]{background:#e9f3ee;color:#216146;border-color:#bed8c8}.backlog-key{font-size:13px;color:#4d6b74}@media(max-width:640px){.backlog-table{font-size:13px}.backlog-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.backlog-table tbody,.backlog-table tr{display:block;width:100%}.backlog-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:.5px solid #d4dfe0;margin-bottom:12px}.backlog-table td{display:block;min-width:0;border:0;padding:10px}.backlog-table td:nth-child(1),.backlog-table td:nth-child(2){grid-column:1/-1}.backlog-table td::before{content:attr(data-label);display:block;font-size:12px;font-weight:650;color:#47616a;margin-bottom:5px}.backlog-table td:nth-child(n+3){border-top:.5px solid #d4dfe0}}
+<html lang="en" class="methodology-root">
 
-.model-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.model-title small{font-size:11px;font-weight:400;line-height:1.4}
-</style></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <link rel="stylesheet" href="../../styles.css">
+  <meta name="theme-color" content="#145b68">
+  <title>How routes are calculated · Tucson Bikes</title>
+  <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #213e46;
+      background: #f5f8f8;
+      line-height: 1.65
+    }
+
+    body {
+      margin: 0
+    }
+
+    main {
+      max-width: 860px;
+      margin: auto;
+      padding: 32px 22px 70px
+    }
+
+    a {
+      color: #145b68
+    }
+
+    h1 {
+      font-size: 2rem;
+      line-height: 1.2
+    }
+
+    h2 {
+      font-size: 1.3rem;
+      margin-top: 32px
+    }
+
+    h3 {
+      font-size: 1.05rem
+    }
+
+    .release-note { padding: 18px 0 22px; border-top: .5px solid #d4dfe0; border-bottom: .5px solid #d4dfe0; }
+    .release-note .release-date { display: block; margin: 0 0 8px; color: #526f77; font-size: .8rem; font-weight: 600; }
+    .release-note h3 { margin: 0 0 9px; font-size: 1.1rem; line-height: 1.3; }
+    .release-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .release-category { padding: 3px 8px; border-radius: 4px; background: #e5f0ef; color: #145b68; font-size: .72rem; line-height: 1.35; font-weight: 600; }
+    .release-model { color: #526f77; font-size: .75rem; }
+    .release-note p, .release-note li { font-size: .88rem; line-height: 1.45; }
+    .release-note p { margin: 0 0 10px; }
+    .release-note ul { padding-left: 18px; margin: 0 0 10px; }
+    .release-note li + li { margin-top: 5px; }
+    .release-note .release-caveat { margin: 0; font-size: .78rem; color: #526f77; }
+
+    .formula {
+      background: #e5f0ef;
+      padding: 18px;
+      border-radius: 5px;
+      font-size: 1.05rem;
+      overflow-wrap: anywhere
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .95rem
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px;
+      border: .5px solid #d4dfe0
+    }
+
+    tbody {
+      background: #fff
+    }
+
+    th {
+      background: #e5eeed
+    }
+
+    code {
+      background: #e5eeed;
+      padding: 2px 5px
+    }
+
+    li {
+      margin-bottom: 7px
+    }
+
+    .notice {
+      background: #fff0da;
+      padding: 16px;
+      border-radius: 7px
+    }
+
+    small {
+      color: #4d6b74
+    }
+
+    #version {
+      overflow-wrap: anywhere
+    }
+
+    .table-scroll {
+      overflow: auto;
+      margin: 16px 0 28px
+    }
+
+    .table-scroll+h3 {
+      margin-top: 28px
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 650
+    }
+
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 13px
+    }
+
+    .model-callout {
+      margin: 24px 0;
+      padding: 20px;
+      border: 1px solid #a1c6ca;
+      border-radius: 10px;
+      background: #e8f3f3;
+      box-shadow: 0 3px 12px #145b6809
+    }
+
+    .model-callout-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .model-callout-heading strong {
+      font-size: 16px
+    }
+
+    .model-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border: 1px solid #d9b878;
+      border-radius: 20px;
+      background: #fff1d5;
+      color: #775219
+    }
+
+    .model-callout #version {
+      margin: 10px 0;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      color: #145b68
+    }
+
+    .model-callout p:last-child {
+      margin-bottom: 0;
+      font-size: 14px;
+      line-height: 1.4
+    }
+
+    .model-details {
+      margin-top: 16px;
+      border-top: 1px solid #a1c6ca;
+      padding-top: 12px
+    }
+
+    .model-details summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      list-style: none;
+      font-size: 14px
+    }
+
+    .model-details summary::before {
+      content: "▸"
+    }
+
+    .model-details[open] summary::before {
+      content: "▾"
+    }
+
+    .routes-app .model-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 0;
+      border: 0;
+      color: #145b68;
+      background: transparent;
+      min-height: 44px
+    }
+
+    .model-copy:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px
+    }
+
+    .model-copy svg {
+      flex: none;
+      width: 12px;
+      height: 12px
+    }
+
+    .model-details pre {
+      max-height: 420px;
+      overflow: auto;
+      background: #fff;
+      padding: 12px;
+      border: 1px solid #c0d5d7;
+      border-radius: 6px
+    }
+
+    .model-details #copy-model-status {
+      display: block;
+      font-size: 12px;
+      margin-top: 6px
+    }
+
+    .model-details summary:focus-visible {
+      outline: 2px solid #145b68;
+      outline-offset: 4px
+    }
+
+    .backlog-table {
+      table-layout: fixed;
+      width: 100%;
+      margin: 16px 0 28px
+    }
+
+    .backlog-table th:nth-child(1) {
+      width: 20%
+    }
+
+    .backlog-table th:nth-child(2) {
+      width: 48%
+    }
+
+    .backlog-table th:nth-child(3) {
+      width: 15%
+    }
+
+    .backlog-table th:nth-child(4) {
+      width: 17%
+    }
+
+    .backlog-table th,
+    .backlog-table td {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      vertical-align: top
+    }
+
+    .backlog-table p {
+      margin: 0 0 12px
+    }
+
+    .backlog-table p:last-child {
+      margin-bottom: 0
+    }
+
+    .backlog-status {
+      display: inline-block;
+      padding: 3px 8px;
+      border: 1px solid #c8d7da;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      background: #f1f5f6;
+      color: #47616a
+    }
+
+    .backlog-status[data-status="working"] {
+      background: #eaf3ff;
+      color: #245384;
+      border-color: #c4d9ed
+    }
+
+    .backlog-status[data-status="testing"] {
+      background: #fff3dc;
+      color: #7a4c0a;
+      border-color: #e8d4ad
+    }
+
+    .backlog-status[data-status="deployed"] {
+      background: #e9f3ee;
+      color: #216146;
+      border-color: #bed8c8
+    }
+
+    .backlog-key {
+      font-size: 13px;
+      color: #4d6b74
+    }
+
+    @media(max-width:640px) {
+      .backlog-table {
+        font-size: 13px
+      }
+
+      .backlog-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%)
+      }
+
+      .backlog-table tbody,
+      .backlog-table tr {
+        display: block;
+        width: 100%
+      }
+
+      .backlog-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        border: .5px solid #d4dfe0;
+        margin-bottom: 12px
+      }
+
+      .backlog-table td {
+        display: block;
+        min-width: 0;
+        border: 0;
+        padding: 10px
+      }
+
+      .backlog-table td:nth-child(1),
+      .backlog-table td:nth-child(2) {
+        grid-column: 1/-1
+      }
+
+      .backlog-table td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 12px;
+        font-weight: 650;
+        color: #47616a;
+        margin-bottom: 5px
+      }
+
+      .backlog-table td:nth-child(n+3) {
+        border-top: .5px solid #d4dfe0
+      }
+    }
+
+    .model-title {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .model-title small {
+      font-size: 11px;
+      font-weight: 400;
+      line-height: 1.4
+    }
+  </style>
+</head>
+
 <body class="routes-app methodology-page">
-<header class="ride-header"><a class="ride-brand" href="../" aria-label="Tucson Bikes route planner"><span aria-hidden="true">🚲</span><strong>Tucson Bikes</strong><span class="alpha-label">Beta</span></a></header>
-<main><a href="../">Back to the route planner</a>
-<h1>How we choose your bike route</h1>
-<p>The goal is to keep you on bike infrastructure as much as possible, with comfortable connections between it. Here’s how we compare the options. We’d love your feedback on the choices and the numbers behind them.</p>
-<section class="model-callout" aria-label="Routing model and testing status"><div class="model-callout-heading"><div class="model-title"><strong>Routing model</strong><small id="deployment-date">Local preview updated <time datetime="2026-11-26">Nov 26, 2026</time></small></div><span id="model-status" class="model-badge">In testing</span></div><p id="version" role="status">Loading the model…</p><p>We’re still testing these weights with riders and transportation professionals. They express our routing preferences; they haven’t been calibrated against crash risk.</p><details class="model-details"><summary>Show model details</summary><p>Copy the infrastructure weight table and full model configuration together to review or share.</p><button id="copy-model" type="button" class="model-copy" disabled><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg><span>Copy table and model JSON</span></button><span id="copy-model-status" role="status" aria-live="polite"></span><pre id="model-json"></pre></details></section>
-<h2>1. Find the bike network</h2>
-<p>We start with our reviewed updates for completed projects, then use PAG’s bike map, with OpenStreetMap filling gaps. The mapped lines need to connect before we can use them in a route. We also check travel direction, access restrictions and barriers. Planned facilities are left out.</p>
-<p>A route can use ordinary streets to reach bike infrastructure or connect a gap. The street access at the start and end counts toward distance, riding time and cost, but is kept separate when comparing how much ordinary road the main route uses. Any unmapped gap between your selected pin and the street network is outside the riding-time estimate.</p>
-<h2>2. Prefer a connected bike route</h2>
-<p><strong>Streets without bike infrastructure</strong> means sections with no mapped bike lane, boulevard, signed route or shared-use path. We compare how far you would need to ride on those streets between bike facilities, excluding your start and destination access. For example, a route with 0.1 miles of these gaps is preferred over one with 0.5 miles, before comparing their scores. This describes mapped coverage, not a measured safety rating.</p>
-<div class="formula"><strong>First:</strong> choose the route with fewer miles on streets without bike infrastructure between its start and destination approaches.<br><strong>Then:</strong> when that distance is the same, choose the route with the lower cost score.</div>
-<p>That means a connected bike route can win even when an ordinary-road shortcut would be faster. There isn’t a general distance or time limit on that tradeoff yet. Tell us if it produces a detour you wouldn’t ride.</p>
-<h2>3. Add up the route score</h2>
-<div class="formula">Riding minutes = distance in miles ÷ <span id="speed">9</span> mph × 60<br>Route score = Σ (segment riding minutes × segment weight) + Σ crossing costs + Σ turn costs</div>
-<p>Each part of the route gets a weight based on its bike infrastructure and road conditions. We multiply its riding time by that weight, then add any crossing or turn costs. Lower scores are preferred when the routes use the same distance on streets without mapped bike infrastructure.</p>
-<p>The score is measured in <strong>preference minutes</strong>. It helps compare routes; the separate riding-time estimate doesn’t include traffic lights, stops, hills or wind.</p>
-<h2>Bike infrastructure weights</h2>
-<div class="table-scroll"><table><thead><tr><th>Facility</th><th>Base weight</th></tr></thead><tbody id="weights"></tbody></table></div>
-<h3>Speed, lanes and missing information</h3><ul id="modifiers"></ul>
-<p>Missing speed data gets an extra cost rather than being treated as zero. Missing lane counts add a cost where there’s no mapped physical bike lane or path. Separated lanes and shared-use paths don’t get the road-speed or lane-count additions. You can see the final weight for each segment under <strong>Route Score</strong>.</p>
-<h2>Crossings and turns</h2><p id="crossing"></p>
-<p>A signal needs to match the intersection or crossing movement you actually use. Passing near a signal doesn’t earn crossing credit. A signal can also serve several junctions on a divided road, while a left turn may still have unknown bicycle protection.</p>
-<p>The traffic-light icons show matched crossings and signalized turns along your route. Their positions represent the crossing, rather than the exact signal pole. A missing icon can mean our source or matching is incomplete. The route cautions name major crossings and turns that need a closer look.</p>
-<h2>A simple example</h2>
-<p>Imagine one mile on a shared-use path, then half a mile in a painted bike lane on a 35 mph road with two vehicle lanes, followed by one major crossing whose control is unverified.</p>
-<div class="formula" id="worked-example">Loading the example calculation…</div>
-<h2>Why you get different options</h2>
-<p>The engine looks for up to three different corridors. They can share useful bike infrastructure. It uses temporary search costs to find alternatives, then compares them using the original weights shown here. It also checks for unnecessary loops and whether shortcuts respect turn restrictions.</p>
-<p>For a suggested ride under 10 minutes, we hide alternatives that take more than five extra riding minutes. The search has a time limit, so it may not find every useful route.</p>
-<h2>Model backlog priorities</h2>
-<p>These are the model improvements we plan to explore next. We’ll update this public list as rider feedback and data reviews shape our priorities.</p>
-<p class="backlog-key">Status: Suggested, Working, Testing or Deployed.</p>
-<table class="backlog-table" aria-label="Model backlog priorities"><thead><tr><th scope="col">Item</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col">Date added</th></tr></thead><tbody><tr><td data-label="Item">Road surface quality and condition</td><td data-label="Description"><p><strong>Logic to experiment with:</strong> Test whether rough pavement, unpaved surfaces or poor road condition should increase a segment’s route cost, while preserving the preference for bike infrastructure.</p><p><strong>Where we plan to look for data:</strong> City of Tucson and Pima County public GIS pavement-condition and street-maintenance layers; PAG regional datasets as another possible source. We still need to confirm which datasets are available, their coverage and how recently they were updated.</p></td><td data-label="Status"><span class="backlog-status" data-status="suggested">Suggested</span></td><td data-label="Date added"><time datetime="2026-11-26">Nov 26, 2026</time></td></tr></tbody></table>
-<p>Have another idea for how routes should be scored? Use <strong>Give feedback</strong> in the <a href="../">route planner</a>, then choose <strong>An idea → Suggest a new routing criterion</strong>. Tell us what the model should consider and why; include a possible dataset if you know one.</p>
-<h2>Help us improve it</h2>
-<ul><li>Would you take one of these routes? If not, where would you go instead?</li><li>Is the extra distance worth the bike infrastructure or crossing?</li><li>Do the weights reflect the roads you know?</li><li>Are we missing a lane, connection, crossing or access restriction?</li><li>Do the alternatives give you a useful choice?</li></ul>
-<p>Use <strong>Give feedback</strong> in the planner to flag an issue. We save trip requests, including exact start/end points and route calculations, under a random browser ID so we can investigate. Detailed research records are kept for 180 days; identifier-free summaries are retained afterward. No email or account is required.</p>
-<div class="notice">This is a beta. Check conditions, construction and entrances before riding. We use road attributes from the source datasets, but our route score is our own model; it isn’t the published PAG stress rating or federal road classification.</div>
+  <header class="ride-header"><a class="ride-brand" href="../" aria-label="Tucson Bikes route planner"><span
+        aria-hidden="true">🚲</span><strong>Tucson Bikes</strong><span class="alpha-label">Beta</span></a></header>
+  <main><a href="../">Back to the route planner</a>
+    <h1>How your bike route is chosen</h1>
+    <p>The goal is to keep you on bike infrastructure as much as possible, with comfortable connections between it.
+      Here’s how the options are compared. I’d love your feedback on the choices and the numbers behind them.</p>
+    <section class="model-callout" aria-label="Routing model and testing status">
+      <div class="model-callout-heading">
+        <div class="model-title"><strong>Routing model</strong><small id="deployment-date">Local preview updated <time
+              datetime="2026-11-26">Nov 26, 2026</time></small></div><span id="model-status" class="model-badge">In
+          testing</span>
+      </div>
+      <p id="version" role="status">Loading the model…</p>
+      <p>I’m still testing these weights with riders and transportation professionals. They express my routing
+        preferences; they haven’t been calibrated against crash risk.</p>
+      <details class="model-details">
+        <summary>Show model details</summary>
+        <p>Copy the infrastructure weight table and full model configuration together to review or share.</p><button
+          id="copy-model" type="button" class="model-copy" disabled><svg viewBox="0 0 24 24" width="14" height="14"
+            fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="8" y="8" width="12" height="13" rx="2" />
+            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" />
+          </svg><span>Copy table and model JSON</span></button><span id="copy-model-status" role="status"
+          aria-live="polite"></span>
+        <pre id="model-json"></pre>
+      </details>
+    </section>
+    <h2>1. Find the bike network</h2>
+    <p>The planner starts with my reviewed updates for completed projects, then uses PAG’s bike map, with OpenStreetMap filling
+      gaps. The mapped lines need to connect before the planner can use them in a route. It also checks travel direction, access
+      restrictions and barriers. Planned facilities are left out.</p>
+    <p>A route can use ordinary streets to reach bike infrastructure or connect a gap. The street access at the start
+      and end counts toward distance, riding time and cost, but is kept separate when comparing how much ordinary road
+      the main route uses. Any unmapped gap between your selected pin and the street network is outside the riding-time
+      estimate.</p>
+    <h2>2. Choose the lowest-stress connected infrastructure</h2>
+    <p>The planner tries shared-use paths and protected lanes first. If they cannot connect the trip, it progressively allows enhanced routes, boulevards, painted lanes below 35 mph, painted lanes at 35 mph or above (including unknown speeds), and signed routes. Ordinary roads are considered only when those bicycle networks cannot connect the trip.</p>
+    <div class="formula"><strong>First:</strong> minimize the highest infrastructure tier needed to connect the journey.<br><strong>Then:</strong> within that tier, minimize weighted exposure and crossing costs.</div>
+    <p>A lower-stress connected route wins even when it takes longer. There is no time-based promotion of an ordinary-road shortcut. The hierarchy describes the mapped network, not a certified safety rating.</p>
+    <h2>3. Compare exposure, not journey time</h2>
+    <div class="formula">Riding minutes = distance in miles ÷ <span id="speed">9</span> mph × 60<br>Exposure score = Σ (segment metres × stress weight) + Σ crossing costs</div>
+    <p>The score breaks ties within the lowest available infrastructure tier. ETA is shown separately and does not rank routes. Left turns onto streets above 35 mph are excluded, even at signals or protected crossings. When the receiving street's speed is unknown, the turn is allowed with a caution.</p>
+    <h2>Bike infrastructure weights</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Facility</th>
+            <th>Base weight</th>
+          </tr>
+        </thead>
+        <tbody id="weights"></tbody>
+      </table>
+    </div>
+    <h3>Speed, lanes and missing information</h3>
+    <ul id="modifiers"></ul>
+    <p>Unknown-speed painted lanes use the higher painted-lane tier. Other missing road attributes remain visible for review; they are not treated as verified low-stress conditions.</p>
+    <h2>Crossings and turns</h2>
+    <p id="crossing"></p>
+    <p>A signal needs to match the intersection or crossing movement you actually use. Passing near a signal doesn’t
+      earn crossing credit. A signal can also serve several junctions on a divided road, while a left turn may still
+      have unknown bicycle protection.</p>
+    <p>The traffic-light icons show matched crossings and signalized turns along your route. Their positions represent
+      the crossing, rather than the exact signal pole. A missing icon can mean the source data or matching is incomplete. The
+      route cautions name major crossings and turns that need a closer look.</p>
+    <h2>A simple example</h2>
+    <p>Imagine one mile on a shared-use path, then half a mile in a painted bike lane on a 30 mph road with two vehicle
+      lanes, followed by one major crossing whose control is unverified.</p>
+    <div class="formula" id="worked-example">Loading the example calculation…</div>
+    <h2>Why you get different options</h2>
+    <p>The engine looks for up to three different corridors. They can share useful bike infrastructure. It uses
+      OSRM alternatives within the selected infrastructure tier, then compares their weighted exposure. It also
+      checks for unnecessary loops and whether shortcuts respect turn restrictions.</p>
+    <p>For a suggested ride under 10 minutes, the planner hides alternatives that take more than five extra riding minutes. The
+      search has a time limit, so it may not find every useful route.</p>
+    <section aria-labelledby="changelog-title" id="changelog">
+      <h2 id="changelog-title">What’s changed</h2>
+      <article class="release-note" aria-labelledby="release-feedback-title">
+        <time class="release-date" datetime="2026-12-07">December 7, 2026</time>
+        <h3 id="release-feedback-title">Quicker feedback on each route</h3>
+        <div class="release-meta"><span class="release-category">UI/UX</span><span class="release-model">12 wheat cruiser</span></div>
+        <p>Tap “Would ride” or “Needs work” to assess a route without filling out a form. The reaction saves immediately; extra details are optional.</p>
+        <p>Flag an issue, suggest a better option or add a comment when there’s more to explain. Reactions and best-route choices are tracked separately so comparing alternatives doesn’t imply a preference.</p>
+      </article>
+      <article class="release-note" aria-labelledby="release-12-title">
+        <time class="release-date" datetime="2026-12-07">December 7, 2026</time>
+        <h3 id="release-12-title">Faster route planning with OSRM</h3>
+        <div class="release-meta"><span class="release-category">Core Infrastructure</span><span class="release-model">12 wheat cruiser</span></div>
+        <p>The planner now uses a dedicated routing engine to reduce waiting while keeping bike infrastructure ahead of ordinary streets—even when the ride takes longer.</p>
+        <ul>
+          <li>Faster route calculations, with up to three rides to compare.</li>
+          <li>Bike paths, lanes and boulevards remain the priority.</li>
+          <li>Less map data to draw on phones, to help with zooming and browsing.</li>
+        </ul>
+        <p class="release-caveat">The first search after the service has been idle can still take longer. Mobile reliability is still being tested.</p>
+      </article>
+    </section>
+    <h2>Model backlog priorities</h2>
+    <p>These are the model improvements I plan to explore next. I’ll update this public list as rider feedback and
+      data reviews shape my priorities.</p>
+    <p class="backlog-key">Status: Suggested, Working, Testing or Deployed.</p>
+    <table class="backlog-table" aria-label="Model backlog priorities">
+      <thead>
+        <tr>
+          <th scope="col">Item</th>
+          <th scope="col">Description</th>
+          <th scope="col">Status</th>
+          <th scope="col">Date added</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Item">Road surface quality and condition</td>
+          <td data-label="Description">
+            <p>Test whether rough pavement, unpaved surfaces or poor road
+              condition should increase a segment’s route cost, while preserving the preference for bike infrastructure.
+            </p>
+            <p><strong>Data sources:</strong> City of Tucson and Pima County public GIS
+              pavement-condition and street-maintenance layers; PAG regional datasets as another possible source. I
+              still need to confirm which datasets are available, their coverage and how recently they were updated.</p>
+          </td>
+          <td data-label="Status"><span class="backlog-status" data-status="suggested">Suggested</span></td>
+          <td data-label="Date added"><time datetime="2026-11-26">Nov 26, 2026</time></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Have another idea for how routes should be scored? Use <strong>Give feedback</strong> in the <a href="../">route
+        planner</a>, then choose <strong>An idea → Suggest a new routing criterion</strong>. Tell me what the model
+      should consider and why; include a possible dataset if you know one.</p>
+    <h2>Help improve it</h2>
+    <ul>
+      <li>Would you take one of these routes? If not, where would you go instead?</li>
+      <li>Is the extra distance worth the bike infrastructure or crossing?</li>
+      <li>Do the weights reflect the roads you know?</li>
+      <li>Is the map missing a lane, connection, crossing or access restriction?</li>
+      <li>Do the alternatives give you a useful choice?</li>
+    </ul>
+    <p>Use <strong>Give feedback</strong> in the planner to flag an issue. The planner saves trip requests, including exact
+      start/end points and route calculations, under a random browser ID so I can investigate. Detailed research
+      records are kept for 180 days; identifier-free summaries are retained afterward. No email or account is required.
+    </p>
+    <div class="notice">This is a beta. Check conditions, construction and entrances before riding. The planner uses road
+      attributes from the source datasets, but the route score is my own model; it isn’t the published PAG stress
+      rating or federal road classification.</div>
 
-</main><script src="../../shared/common.js"></script><script src="../../analytics-config.js"></script><script src="../../product-usage.js"></script><script src="methodology.js"></script>
-</body></html>
+  </main>
+  <script src="../../shared/common.js"></script>
+  <script src="../../analytics-config.js"></script>
+  <script src="../../product-usage.js"></script>
+  <script src="methodology.js"></script>
+</body>
+
+</html>
