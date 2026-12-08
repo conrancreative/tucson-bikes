@@ -30,8 +30,8 @@ def pag_continuation_over_turn_restriction(arriving, leaving, tags, rule):
 def bicycle_evidence(tags, agency_matches, osm_routes=()):
     matches = [m for m in agency_matches if m.get("facility_type") in AGENCY_FACILITIES]
     sidewalk = tags.get("highway") == "footway" or tags.get("footway") == "sidewalk"
-    if sidewalk:
-        matches = [m for m in matches if m["facility_type"] == "Shared-Use Path"]
+    # Actual aligned PAG bicycle connections take precedence over OSM sidewalk
+    # labels and bicycle permission. Unmatched sidewalks still require review.
     if matches:
         return {"source": "pag", "facility_types": sorted({m["facility_type"] for m in matches}),
                 "bicycle_candidate": True, "reason": "matched_agency_bicycle_facility"}

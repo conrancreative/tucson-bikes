@@ -35,6 +35,16 @@ class RouterTests(unittest.TestCase):
         return Router({"edges": edges, "nodes": {i: {"metric": p, "coordinates": [p[0]/1000,p[1]/1000]} for i,p in points.items()},
                        "forbidden": list(forbidden), "controlled": [], "metadata": {}}, self.policy, self.model)
 
+    def test_same_boulevard_missing_crossing_control_keeps_score_without_inventing_signal(self):
+        edges=[self.edge(0,1,2,category='bike_boulevard'),self.edge(1,2,3,category='bike_boulevard')]
+        for e in edges:e['boulevard_corridors']=['Treat Avenue Bikeway']
+        router=self.graph(edges,{1:(-100,0),2:(0,0),3:(100,0)})
+        router.major_nodes.add(2)
+        self.assertEqual(router.movement_penalty(0,1),(0,'boulevard_crossing_control_unverified'))
+        self.assertNotIn((0,1),router.controlled)
+        edges[1]['boulevard_corridors']=['Other corridor']
+        self.assertEqual(router.movement_penalty(0,1)[0],240)
+
     def test_speed_parser_does_not_treat_unknown_as_zero(self):
         self.assertEqual(numeric("40 mph", speed=True), 40)
         self.assertAlmostEqual(numeric("50 km/h", speed=True), 31.0686, places=3)
@@ -105,7 +115,7 @@ class RouterTests(unittest.TestCase):
         for kind,base in [("Enhanced Bike Route",1.1),("Bike Boulevard",1.25),("Bike Route",1.5)]:
             for speed,increment in [(30,0),(35,.1),(40,.25)]:
                 with self.subTest(kind=kind,speed=speed):
-                    self.assertAlmostEqual(classify(speed,2,kind)["factor"],base+increment)
+                    self.assertAlmostEqual(classify(speed,2,kind)["factor"],base+(0 if kind=="Bike Boulevard" else increment))
 
     def test_out_and_back_cannot_evade_unknown_crossing_cost(self):
         points={1:(-100,0),2:(0,0),3:(100,0),4:(0,10),5:(0,100)}

@@ -44,11 +44,11 @@ class InventoryTests(unittest.TestCase):
         self.assertFalse(match["street_name_agrees"])
         self.assertEqual(match["status"], "candidate_not_permission")
 
-    def test_parallel_sidewalk_does_not_inherit_boulevard(self):
+    def test_aligned_pag_connection_precedes_sidewalk_label(self):
         agency = {"metric": LineString([(0, 0), (100, 0)]), "street": "MAIN ST",
                   "facility_type": "Bike Boulevard", "bikeway_name": "Main Bikeway"}
         way = {"metric": LineString([(0, 2), (100, 2)]), "tags": {"highway": "footway", "footway": "sidewalk", "bicycle": "yes"}}
-        self.assertIsNone(geometry_match(agency, way))
+        self.assertIsNotNone(geometry_match(agency, way))
         agency["facility_type"] = "Shared-Use Path"
         self.assertIsNotNone(geometry_match(agency, way))
 

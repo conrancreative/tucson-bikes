@@ -50,12 +50,11 @@ def _calculate_route_data(payload):
             fingerprint = database_fingerprint(cursor)
             for point in points:
                 cursor.execute("""select st_covers(study_area,p),st_x(st_transform(p,32612)),st_y(st_transform(p,32612))
-                    from osm_network_snapshots cross join
-                    (select st_setsrid(st_point(%s,%s),4326) p) input
-                    where scope_key='tucson_3mi'""", point)
+                    from (select st_unaryunion(st_collect(geom)) as study_area from ref_wards) city cross join
+                    (select st_setsrid(st_point(%s,%s),4326) p) input""", point)
                 row = cursor.fetchone()
                 if not row or not row[0]:
-                    raise ValueError("Choose both points within Tucson and the three-mile routing buffer.")
+                    raise ValueError("Choose both points within Tucson city limits.")
                 projected.append({"metric": [row[1],row[2]]})
     result=ROUTER.plan(*projected, fingerprint=fingerprint)
     result["request_id"]=request_id
@@ -114,6 +113,29 @@ def station_name(name, address):
     label = re.sub(r"\s*(?:@|&|\band\b)\s*", " & ", label, flags=re.I)
     label = re.sub(r"\s+", " ", label).strip()
     return re.sub(r"(^|\s)([a-z])", lambda match: match[0].upper(), label)
+
+
+def clip_map_to_city(data, boundary):
+    """Retain every in-city source fragment; exclude the retired buffer."""
+    from shapely.geometry import shape,mapping
+    from shapely.prepared import prep
+    from pyproj import Geod
+    city=shape(boundary);prepared=prep(city);geod=Geod(ellps='WGS84')
+    for name in ('routes','crossings','stations'):
+        retained=[]
+        for feature in data.get(name,{}).get('features',[]):
+            if not feature.get('geometry'):continue
+            geometry=shape(feature['geometry'])
+            if not prepared.intersects(geometry):continue
+            clipped=geometry if prepared.covers(geometry) else geometry.intersection(city)
+            if clipped.is_empty or name=='routes' and clipped.length==0:continue
+            properties=dict(feature.get('properties',{}))
+            if name=='routes' and 'length_miles' in properties:properties['length_miles']=geod.geometry_length(clipped)/1609.344
+            retained.append({**feature,'geometry':mapping(clipped),'properties':properties})
+        data[name]={'type':'FeatureCollection','features':retained}
+    data['scope']={'key':'tucson_city','buffer_miles':0}
+    data['area']=boundary
+    return data
 
 
 def bike_route_data():
@@ -243,6 +265,8 @@ def bike_route_data():
 
             inventory = inventory_data(cursor)
             projects=project_map_features(cursor)
+            cursor.execute("select st_asgeojson(st_unaryunion(st_collect(geom)))::json from ref_wards")
+            city_boundary=cursor.fetchone()[0]
             if inventory:
                 inventory=apply_map_overrides(inventory,projects,cursor)
             else:
@@ -258,7 +282,7 @@ def bike_route_data():
     }
     if inventory:
         result.update(inventory)
-    return result
+    return clip_map_to_city(result,city_boundary)
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):

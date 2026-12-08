@@ -47,9 +47,9 @@ def numeric(value, *, speed=False):
 
 def classify_edge(edge, model):
     project=edge.get('project_override')
-    inherited=edge.get('junction_inheritance')
+    inherited=edge.get('corridor_inheritance') or edge.get('junction_inheritance')
     kinds = {project['facility_type']} if project else {m["facility_type"] for m in edge.get("agency_matches", [])}
-    if not kinds and inherited:kinds={inherited['facility_type']}
+    if inherited and not project:kinds.add(inherited['facility_type'])
     striped_shoulder = any(str(m.get("facility_description") or "").strip().casefold()
                            == "bike route with striped shoulder" for m in edge.get("agency_matches", []))
     tags = edge["tags"]
@@ -57,7 +57,11 @@ def classify_edge(edge, model):
     source = "project_override" if project else inherited['source'] if inherited and not edge.get('agency_matches') else "pag" if kinds else "osm"
     if kinds:
         # Agency classification takes precedence over conflicting OSM tagging.
-        if "Shared-Use Path" in kinds:
+        boulevard_corridor = inherited and inherited.get('facility_type')=='Bike Boulevard' or any(
+            m.get('corridor_facility_type',m.get('facility_type'))=='Bike Boulevard' for m in edge.get('agency_matches',[]))
+        if boulevard_corridor and not project:
+            category = "bike_boulevard"
+        elif "Shared-Use Path" in kinds:
             category = "shared_use_path"
         elif "Separated Bike Lane" in kinds:
             category = "separated_bike_lane"
@@ -106,7 +110,7 @@ def classify_edge(edge, model):
     if category is not None and speed is not None and speed >= 40 and category not in {"shared_use_path", "separated_bike_lane"}:
         warnings.append("Bicycle infrastructure on a road at 40+ mph; higher stress within bicycle options")
     factor = model["multipliers"]["last_resort" if last_resort else category]
-    if not last_resort and category in {"bike_lane", "bike_boulevard", "enhanced_bike_route", "signed_bike_route"}:
+    if not last_resort and category in {"bike_lane", "enhanced_bike_route", "signed_bike_route"}:
         penalties = model["unprotected_lane_speed_penalties" if category == "bike_lane" else "signed_route_speed_penalties"]
         if speed is not None:
             if speed >= 40:
@@ -116,15 +120,16 @@ def classify_edge(edge, model):
         if lanes is not None and lanes >= 5:
             factor += penalties["five_or_more_lanes"]
     # Missing attributes affect stress within a class, never infrastructure priority.
-    if category not in {"shared_use_path", "separated_bike_lane"} and speed is None:
+    if category not in {"shared_use_path", "separated_bike_lane", "bike_boulevard"} and speed is None:
         factor += model["unknown_speed_penalty_multiplier"]
-    if lanes is None and not physical_facility:
+    if lanes is None and not physical_facility and category != "bike_boulevard":
         factor += model["unknown_lane_penalty_multiplier"]
     return {"category": category, "source": source, "speed_mph": speed, "lanes": lanes,
             "factor": factor, "last_resort": last_resort, "warnings": warnings,
             "agency_ids": sorted(m["objectid"] for m in edge.get("agency_matches", [])),
             "project_override":project,
             "junction_inheritance":inherited,
+            "boulevard_corridors":sorted({m.get('bikeway') for m in edge.get('agency_matches',[]) if m.get('bikeway') and m.get('corridor_facility_type',m.get('facility_type'))=='Bike Boulevard'} | ({inherited['corridor']} if inherited and inherited.get('facility_type')=='Bike Boulevard' and inherited.get('corridor') else set())),
             "road_context": edge.get("road_context", {})}
 
 
@@ -411,6 +416,11 @@ class Router:
         left_turn = cross > 0 and turn > 20
         if not through_minor and not left_turn:
             return 0, None
+        if (a.get('category') == b.get('category') == 'bike_boulevard'
+                and set(a.get('boulevard_corridors',[])) & set(b.get('boulevard_corridors',[]))):
+            # Missing control data must not break a verified boulevard's score.
+            # This records continuity, not a verified signal or protected crossing.
+            return 0, "boulevard_crossing_control_unverified"
         if left_turn and any(a['name'] in names and b['name'] in names
                              for names,_ in self.signal_turn_controls.get(node,[])):
             return self.model['signalized_turn_unknown_protection_penalty_seconds'], 'signalized_turn_protection_unknown'
@@ -674,6 +684,7 @@ class Router:
         total, cost, categories = 0, 0, defaultdict(float)
         features, steps, warnings = [], [], set()
         controlled, unverified, signalized_turns = set(), set(), set()
+        boulevard_unverified = set()
         calculations = []
         speed_mps = self.policy["average_cycling_speed_mph"] * 1609.344 / 3600
         previous = None
@@ -696,6 +707,9 @@ class Router:
                 controlled.add(edge["from"])
             elif control == "signalized_turn_protection_unknown":
                 signalized_turns.add(edge["from"])
+            elif control == "boulevard_crossing_control_unverified":
+                boulevard_unverified.add(edge["from"])
+                warnings.add("Crossing control unverified on mapped bike boulevard; boulevard score retained")
             elif control == "major_crossing_or_turn_control_unverified":
                 unverified.add(edge["from"])
             properties = {"street": edge["name"], "category": edge["category"], "source": edge["source"],
@@ -760,7 +774,7 @@ class Router:
                 "stress": {"level":level,"reasons":reasons,"status":"experimental_not_official_lts"},
                 "calculations":calculations,
                 "category_miles": {c: round(m/1609.344, 2) for c, m in categories.items()},
-                "signalized_turns_unknown_protection":len(signalized_turns), "matched_controlled_junctions": len(controlled), "unverified_major_crossings_or_turns": len(unverified),
+                "signalized_turns_unknown_protection":len(signalized_turns), "matched_controlled_junctions": len(controlled), "unverified_boulevard_crossings":len(boulevard_unverified), "unverified_major_crossings_or_turns": len(unverified),
                 "warnings": sorted(warnings), "last_resort": any(self.edges[i]["last_resort"] for i, *_ in path),
                 "steps": [{**s, "meters": round(s["meters"])} for s in steps],
                 "geojson": {"type": "FeatureCollection", "features": features},

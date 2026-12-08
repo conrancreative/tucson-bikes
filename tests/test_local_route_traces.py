@@ -20,11 +20,11 @@ class LocalTraceTests(unittest.TestCase):
         edge["tags"]["bicycle"] = "no"
         self.assertFalse(can_trace(edge, 1, 2, {"respect_bicycle_conflicts": True}))
 
-    def test_dismount_alone_and_adjacent_lane_do_not_authorize_sidewalk(self):
+    def test_dismount_alone_requires_actual_agency_connection(self):
         self.assertFalse(bicycle_evidence({"highway": "pedestrian", "bicycle": "dismount"}, [])["bicycle_candidate"])
         result = bicycle_evidence({"highway": "footway", "cycleway": "lane", "bicycle": "dismount"},
                                   [{"facility_type": "Bike Lane"}])
-        self.assertFalse(result["bicycle_candidate"])
+        self.assertTrue(result["bicycle_candidate"])
 
     def test_agency_candidate_does_not_cancel_oneway(self):
         edge = self.edge({"oneway": "yes", "bicycle": "dismount"}, [{"facility_type": "Bike Lane"}])
@@ -46,7 +46,7 @@ class LocalTraceTests(unittest.TestCase):
     def test_bicycle_yes_does_not_turn_sidewalk_into_shared_path(self):
         edge = self.edge({"highway": "footway", "bicycle": "yes"})
         self.assertFalse(can_trace(edge, 1, 2, {"exclude_unverified_footways": True}))
-        edge["agency_matches"] = [{"facility_type": "Shared-Use Path"}]
+        edge["agency_matches"] = [{"facility_type": "Bike Boulevard"}]
         self.assertTrue(can_trace(edge, 1, 2, {"exclude_unverified_footways": True}))
 
     def test_source_backed_dismount_conflict_is_retained_as_candidate(self):

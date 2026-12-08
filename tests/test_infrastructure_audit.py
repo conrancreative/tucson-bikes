@@ -14,3 +14,14 @@ class CoverageTests(unittest.TestCase):
   source=LineString([(0,0),(100,0)])
   covered,gap=coverage(source,[LineString([(0,20),(100,20)])])
   self.assertEqual(covered,0);self.assertEqual(gap.length,100)
+
+class CityMapTests(unittest.TestCase):
+ def test_boundary_clips_sources_without_dropping_inside_fragments(self):
+  from preview_server import clip_map_to_city
+  boundary={'type':'Polygon','coordinates':[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}
+  source={'type':'Feature','properties':{'facility_type':'Bike Boulevard'},'geometry':{'type':'LineString','coordinates':[[-1,.5],[.5,.5],[2,.5]]}}
+  data=clip_map_to_city({'routes':{'features':[source]},'stations':{'features':[{'type':'Feature','properties':{},'geometry':{'type':'Point','coordinates':[2,2]}}]}},boundary)
+  self.assertEqual(len(data['routes']['features']),1)
+  self.assertEqual(data['routes']['features'][0]['geometry']['coordinates'],((0,.5),(.5,.5),(1,.5)))
+  self.assertEqual(data['stations']['features'],[])
+  self.assertEqual(data['scope']['buffer_miles'],0)

@@ -47,7 +47,7 @@ def can_trace(edge, start, finish, constraints):
     tags = edge["tags"]
     evidence = bicycle_evidence(tags, edge["agency_matches"])
     if constraints.get("exclude_unverified_footways") and tags.get("highway") == "footway":
-        if not any(match["facility_type"] == "Shared-Use Path" for match in edge["agency_matches"]):
+        if evidence["source"] != "pag":
             return False
     if constraints.get("respect_bicycle_conflicts") and tags.get("bicycle") in ("no", "dismount") and not evidence["bicycle_candidate"]:
         return False

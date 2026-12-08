@@ -60,17 +60,21 @@ def audit(connection,graph,graph_version):
         kind=CATEGORIES.get(edge['category'])
         project=edge.get('project_override')
         if project and kind:project_edges[str(project['id'])].append((kind,line))
-        for identifier in edge.get('agency_ids',[]):
+        facts={str(f['objectid']):f for f in edge.get('agency_facilities',[])}
+        for identifier in set(map(str,edge.get('agency_ids',[])))|set(facts):
             identifier=str(identifier);linked[identifier].append(line)
-            if kind:correct[(identifier,kind)].append(line)
+            if kind:
+                proof=facts.get(identifier,{})
+                for category in {kind,proof.get('facility_type'),proof.get('corridor_facility_type')}-{None}:correct[(identifier,category)].append(line)
             if project and kind:overridden[identifier].append(line)
     to_wgs=Transformer.from_crs(32612,4326,always_xy=True).transform
     features=[];rows=[]
     for source in sources:
         p=source['properties'];identifier=str(source['id']);kind=p.get('Display')
         expected='Bike Lane' if kind=='Bike Lane - Frontage Road' else kind
+        physical_shared_use=(p.get('BIKERTE_DS') or '').strip().casefold() in ('shared-use path','shared use path')
         line=source['geometry'];matched,_=coverage(line,linked[identifier])
-        tagged,missing=coverage(line,correct[(identifier,expected)]+overridden[identifier])
+        tagged,missing=coverage(line,correct[(identifier,expected)]+(correct[(identifier,'Shared-Use Path')] if physical_shared_use else [])+overridden[identifier])
         record={'source':'pag','source_id':identifier,'street':p.get('STREET'),'bikeway_name':p.get('NAME_BKWY'),
          'facility_type':kind,'source_meters':round(line.length,2),'matched_meters':round(matched,2),
          'correctly_tagged_meters':round(tagged,2),'uncovered_meters':round(missing.length,2),
@@ -102,14 +106,26 @@ def audit(connection,graph,graph_version):
         if r['facility_type']=='Bike Boulevard':boulevards[r['bikeway_name'] or r['street'] or '(unnamed)'].append(r)
     return {'generated_at':datetime.now(timezone.utc).isoformat(),'scope':'tucson_city','buffer_miles':0,
       'boundary_source':'union of local City of Tucson council ward polygons','graph_version':graph_version,
-      'measurement':'PAG source length within 8 meters of provenance-linked correctly classified routing edges; reviewed completed-project classifications may supersede PAG. Not a connectivity or ground-truth certification.',
-      'legacy_graph_scope':graph['metadata'].get('network_inputs',{}).get('scope_key'),
+      'measurement':'PAG source length within 8 meters of provenance-linked routing edges retaining the PAG facility/corridor classification. A shared-use path can belong to a boulevard corridor; reviewed completed projects may supersede PAG. Not a connectivity or ground-truth certification.',
+      'graph_scope':graph['metadata'].get('scope_key',graph['metadata'].get('network_inputs',{}).get('scope_key')),
+      'raw_extract_scope':graph['metadata'].get('network_inputs',{}).get('raw_extract_scope'),
       'inventory_accounted_sections':len(rows),'categories':grouped,'projects':project_rows,
       'boulevards':[{'name':name,'sections':len(items),'uncovered_meters':round(sum(r['uncovered_meters'] for r in items),2)} for name,items in sorted(boulevards.items())],
       'sections':rows,'missing_required_projects':missing_projects,'ready_for_osrm':not missing_projects and all(r['status']=='covered' for r in rows+project_rows)}, {'type':'FeatureCollection','features':features}
 
 def write_report(report,geojson,destination):
     destination.mkdir(parents=True,exist_ok=True)
+    prior={}
+    if (destination/'boulevard_review.csv').exists():
+        with (destination/'boulevard_review.csv').open(newline='') as stream:
+            prior={r['pag_id']:r for r in csv.DictReader(stream)}
+    resolved={'connected_geometry_offset','routing_connection_verified_geometry_offset_remains'}
+    for feature in geojson['features']:
+        props=feature['properties']
+        review=prior.get(str(props.get('source_id')), {})
+        props['review_outcome']=review.get('review_outcome','')
+        props['review_resolved']=props['review_outcome'] in resolved
+        props['review_notes']=review.get('evidence_or_notes','')
     (destination/'report.json').write_text(json.dumps(report,indent=2))
     (destination/'coverage.geojson').write_text(json.dumps(geojson))
     inventory={'type':'FeatureCollection','features':[f for f in geojson['features'] if f['properties']['source'] in ('pag','reviewed_project')]}
@@ -125,12 +141,16 @@ def write_report(report,geojson,destination):
     lines+=['','Source miles may overlap; these are not unique physical network miles. The graph remains unchanged.','OSRM readiness: '+str(report['ready_for_osrm'])]
     (destination/'report.md').write_text('\n'.join(lines)+'\n')
     flagged=sorted([r for r in report['sections'] if r['facility_type']=='Bike Boulevard' and r['status']=='needs_review'],key=lambda r:-r['uncovered_meters'])
+    prior={}
+    if (destination/'boulevard_review.csv').exists():
+        with (destination/'boulevard_review.csv').open(newline='') as stream:prior={r['pag_id']:r for r in csv.DictReader(stream)}
     with (destination/'boulevard_review.csv').open('w',newline='') as stream:
         writer=csv.writer(stream);writer.writerow(['review_number','pag_id','street','bikeway_name','uncovered_meters','tag_coverage_percent','review_outcome','evidence_or_notes'])
-        for i,r in enumerate(flagged,1):writer.writerow([i,r['source_id'],r['street'],r['bikeway_name'],r['uncovered_meters'],r['tag_coverage_percent'],'',''])
+        for i,r in enumerate(flagged,1):writer.writerow([i,r['source_id'],r['street'],r['bikeway_name'],r['uncovered_meters'],r['tag_coverage_percent'],prior.get(r['source_id'],{}).get('review_outcome',''),prior.get(r['source_id'],{}).get('evidence_or_notes','')])
     template=(ROOT/'templates/infrastructure_audit.html').read_text()
     safe=json.dumps(geojson).replace('<','\\u003c')
-    (destination/'index.html').write_text(template.replace('__AUDIT_DATA__',safe))
+    witness=json.loads((destination/'treat-connectivity.geojson').read_text()) if (destination/'treat-connectivity.geojson').exists() else {'type':'FeatureCollection','features':[]}
+    (destination/'index.html').write_text(template.replace('__AUDIT_DATA__',safe).replace('__WITNESS_DATA__',json.dumps(witness).replace('<','\\u003c')))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,default=Path.home()/'.cache/tucson-bikes/infra-audit/tucson-city');args=parser.parse_args()

@@ -120,3 +120,62 @@ class ProjectOverrideTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+class UntaggedJunctionTests(unittest.TestCase):
+    def test_small_closed_loop_is_not_mistaken_for_block_or_dead_end(self):
+        import math
+        from bike_project_overrides import closed_neighborhood_junction
+        nodes={i:{'metric':[8*math.cos(i*math.pi/4),8*math.sin(i*math.pi/4)]} for i in range(8)}
+        circle=[{'from':i,'to':(i+1)%8,'tags':{'highway':'residential'}} for i in range(8)]
+        self.assertTrue(closed_neighborhood_junction(circle,nodes))
+        self.assertFalse(closed_neighborhood_junction(circle[:-1],nodes))
+        self.assertFalse(closed_neighborhood_junction(circle,{i:{'metric':[v*10 for v in n['metric']]} for i,n in nodes.items()}))
+        self.assertFalse(closed_neighborhood_junction([{**e,'tags':{'highway':'service'}} for e in circle],nodes))
+    def test_untagged_loop_inherits_only_with_confirmed_opposite_corridor_arms(self):
+        import math
+        from bike_project_overrides import inherit_roundabout_facilities
+        nodes={i:{'metric':[8*math.cos(i*math.pi/4),8*math.sin(i*math.pi/4)]} for i in range(8)}
+        nodes.update({8:{'metric':[20,0]},9:{'metric':[-20,0]}})
+        def edge(i,a,b,way):return {'id':str(i),'way_id':way,'from':a,'to':b,'tags':{'highway':'residential'},'status':'ordinary_street_pending','direction_resolved':True,'agency_matches':[]}
+        circle=[edge(i,i,(i+1)%8,1) for i in range(8)]
+        arms=[edge(20,8,0,2),edge(21,4,9,3)]
+        for arm in arms:arm.update(tags={'highway':'residential','name':'Example Avenue'},status='supported',agency_matches=[{'objectid':10,'facility_type':'Bike Boulevard'}])
+        inherit_roundabout_facilities(circle+arms,nodes,{})
+        self.assertTrue(all(e.get('junction_inheritance',{}).get('facility_type')=='Bike Boulevard' for e in circle))
+        self.assertTrue(all(e['tags'].get('oneway') is None for e in circle))
+
+class BoulevardContinuityTests(unittest.TestCase):
+    def test_named_relation_transfers_pag_score_without_nearby_spillover(self):
+        from bike_project_overrides import inherit_boulevard_relations
+        model=json.loads((Path(__file__).resolve().parents[1]/'config/routing_model.json').read_text())
+        def edge(way,**changes):
+            return {'id':str(way),'way_id':way,'from':way,'to':way+1,'tags':{'highway':'residential'},
+                    'direction_resolved':True,'agency_matches':[],'osm_route_ids':[7],**changes}
+        match={'objectid':609,'facility_type':'Bike Boulevard','bikeway':'Treat Avenue Bikeway'}
+        edges=[edge(1,agency_matches=[match]),edge(2,agency_matches=[{**match,'objectid':1869}]),
+               edge(3),edge(4,tags={'highway':'cycleway'}),edge(5,tags={'highway':'footway','access':'private'}),
+               edge(6,osm_route_ids=[]),edge(7,direction_resolved=False)]
+        routes={7:{'tags':{'route':'bicycle','name':'Treat'}}}
+        inherit_boulevard_relations(edges,routes,{})
+        for e in edges[:4]:
+            classified=classify_edge(e,model)
+            self.assertEqual(classified['category'],'bike_boulevard')
+            self.assertEqual(classified['factor'],model['multipliers']['bike_boulevard'])
+        for e in edges[4:]:self.assertNotIn('corridor_inheritance',e)
+        other=[edge(1,agency_matches=[match]),edge(2,agency_matches=[match]),edge(3)]
+        inherit_boulevard_relations(other,{7:{'tags':{'route':'bicycle','name':'Different'}}},{})
+        self.assertNotIn('corridor_inheritance',other[2])
+
+class ShortBoulevardConnectorTests(unittest.TestCase):
+    def test_same_source_on_both_ends_qualifies_but_not_nearby_or_private_paths(self):
+        from bike_project_overrides import inherit_short_boulevard_connectors
+        def edge(i,a,b,matches=(),tags=None,meters=9):
+            return {'id':str(i),'way_id':i,'from':a,'to':b,'meters':meters,'tags':tags or {'highway':'footway'},
+                    'status':'supported' if matches else 'review','direction_resolved':True,'agency_matches':list(matches)}
+        m={'objectid':8168,'facility_type':'Bike Boulevard','bikeway':None}
+        for tags,length,other,expected in [({'highway':'footway'},9,8168,True),
+                ({'highway':'footway'},31,8168,False),({'highway':'footway','access':'private'},9,8168,False),
+                ({'highway':'primary'},9,8168,False),({'highway':'footway'},9,8167,False)]:
+            es=[edge(1,1,2,[m]),edge(2,2,3,tags=tags,meters=length),edge(3,3,4,[{**m,'objectid':other}])]
+            inherit_short_boulevard_connectors(es,{})
+            self.assertEqual('corridor_inheritance' in es[1],expected)

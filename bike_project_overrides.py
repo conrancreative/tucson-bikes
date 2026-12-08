@@ -14,6 +14,90 @@ def road_key(name):
     return ' '.join(w for w in words if w not in {'n','s','e','w'})
 
 
+def inherit_boulevard_relations(edges, routes, tagged_nodes):
+    """Carry PAG boulevard identity over an independently mapped bicycle route.
+
+    Require a specific matching corridor name and two distinct PAG-matched ways.
+    Relation membership supplies continuity, never geometry proximity or new links.
+    """
+    import re
+    from validate_routing_network import edge_status
+    def identity(name):
+        words=re.findall(r'[a-z0-9]+',str(name or '').lower())
+        return tuple(w for w in words if w not in {'bike','bicycle','bikeway','boulevard','blvd','avenue','ave','street','st','road','rd','route','network'})
+    members=defaultdict(list)
+    for edge in edges:
+        for rid in edge.get('osm_route_ids',[]):members[rid].append(edge)
+    for rid,segments in members.items():
+        route=routes.get(rid,{}).get('tags',{})
+        name=identity(route.get('name'))
+        if not name or route.get('route')!='bicycle':continue
+        proof=[(e,m) for e in segments for m in e.get('agency_matches',[])
+               if m.get('corridor_facility_type',m.get('facility_type'))=='Bike Boulevard'
+               and identity(m.get('bikeway'))==name]
+        if len({e['way_id'] for e,m in proof})<2:continue
+        ids=sorted({m['objectid'] for e,m in proof},key=str)
+        corridor=proof[0][1]['bikeway']
+        for edge in segments:
+            if edge.get('project_override') or not edge.get('direction_resolved'):continue
+            effective=[{'objectid':'relation:'+str(rid),'facility_type':'Bike Boulevard'}]
+            state,_=edge_status(edge['tags'],effective,[tagged_nodes.get(edge['from'],{}),tagged_nodes.get(edge['to'],{})])
+            if state!='supported':continue
+            edge.update(status='supported',reason='pag_boulevard_relation_continuity',
+                        corridor_inheritance={'facility_type':'Bike Boulevard','source':'pag','corridor':corridor,
+                                              'osm_relation_id':rid,'pag_evidence_ids':ids,'kind':'named_bicycle_relation_continuity'},
+                        evidence={'source':'pag','bicycle_candidate':True,'reason':'pag_boulevard_relation_continuity'})
+
+
+def inherit_short_boulevard_connectors(edges, tagged_nodes):
+    """Bridge a short existing footway between two arms of the same PAG section.
+
+    No new nodes/edges, radius matching, long sidewalk inheritance or main roads.
+    """
+    from validate_routing_network import edge_status
+    arms=defaultdict(dict)
+    for e in edges:
+        if e['status']!='supported':continue
+        for m in e.get('agency_matches',[]):
+            if m.get('corridor_facility_type',m.get('facility_type'))!='Bike Boulevard':continue
+            for n in (e['from'],e['to']):arms[n][m['objectid']]=m
+    for e in edges:
+        if e.get('project_override') or not e.get('direction_resolved'):continue
+        if e['tags'].get('highway') not in ('footway','path','cycleway') or e['meters']>30:continue
+        common=set(arms[e['from']]) & set(arms[e['to']])
+        if not common:continue
+        key=sorted(common,key=str)[0];m=arms[e['from']][key]
+        state,_=edge_status(e['tags'],[{'objectid':key,'facility_type':'Bike Boulevard'}],
+                            [tagged_nodes.get(e['from'],{}),tagged_nodes.get(e['to'],{})])
+        if state!='supported':continue
+        e.update(status='supported',reason='pag_boulevard_short_connector',
+                 corridor_inheritance={'facility_type':'Bike Boulevard','source':'pag',
+                     'corridor':m.get('bikeway') or 'pag:'+str(key),'pag_evidence_ids':[key],
+                     'kind':'shared_pag_section_endpoint_continuity'},
+                 evidence={'source':'pag','bicycle_candidate':True,'reason':'pag_boulevard_short_connector'})
+
+
+def closed_neighborhood_junction(edges,nodes):
+    """Recognize a small closed street loop without inventing one-way rules."""
+    if not edges or edges[0]['tags'].get('highway') not in ('residential','living_street','unclassified'):return False
+    adjacent=defaultdict(set)
+    for e in edges:
+        adjacent[e['from']].add(e['to']);adjacent[e['to']].add(e['from'])
+    if len(adjacent)<6 or any(len(v)!=2 for v in adjacent.values()):return False
+    start=next(iter(adjacent));order=[start];previous=None;current=start
+    while True:
+        following=next((n for n in adjacent[current] if n!=previous),None)
+        if following==start:break
+        if following is None or following in order:return False
+        order.append(following);previous,current=current,following
+    if len(order)!=len(adjacent):return False
+    from shapely.geometry import Polygon
+    polygon=Polygon([nodes[n]['metric'] for n in order])
+    if not polygon.is_valid or polygon.is_empty or polygon.length>150:return False
+    a,b,c,d=polygon.bounds
+    return 4<=max(c-a,d-b)<=45 and 4*math.pi*polygon.area/(polygon.length**2)>=.70
+
+
 def inherit_roundabout_facilities(edges,nodes,tagged_nodes):
     """Carry a confirmed bike corridor through its genuine roundabout nodes.
 
@@ -24,10 +108,13 @@ def inherit_roundabout_facilities(edges,nodes,tagged_nodes):
     from bicycle_evidence import bicycle_evidence
     from validate_routing_network import edge_status
     order=['Shared-Use Path','Separated Bike Lane','Enhanced Bike Route','Bike Boulevard','Bike Lane','Bike Route']
-    circles=defaultdict(list);incident=defaultdict(list)
+    circles=defaultdict(list);incident=defaultdict(list);local_ways=defaultdict(list)
     for edge in edges:
         for node in (edge['from'],edge['to']):incident[node].append(edge)
         if edge['tags'].get('junction')=='roundabout':circles[edge['way_id']].append(edge)
+        elif edge['tags'].get('highway') in ('residential','living_street','unclassified'):local_ways[edge['way_id']].append(edge)
+    for way,segments in local_ways.items():
+        if closed_neighborhood_junction(segments,nodes):circles[way]=segments
     for way,circle in circles.items():
         circle_nodes={n for e in circle for n in (e['from'],e['to'])}
         center=[sum(nodes[n]['metric'][i] for n in circle_nodes)/len(circle_nodes) for i in (0,1)]
@@ -65,7 +152,7 @@ def inherit_roundabout_facilities(edges,nodes,tagged_nodes):
         if not eligible:continue
         kind,source,identity,evidence=min(eligible,key=lambda x:(['project_override','pag','osm'].index(x[1]),order.index(x[0])))
         for edge in circle:
-            if edge.get('project_override') or edge.get('agency_matches'):continue
+            if edge.get('project_override'):continue
             proof={'facility_type':kind,'source':source,'corridor':identity,'evidence_edges':evidence,'kind':'roundabout_continuity'}
             effective=[{'objectid':'junction:'+str(way),'facility_type':kind}]
             state,reason=edge_status(edge['tags'],effective,[tagged_nodes.get(edge['from'],{}),tagged_nodes.get(edge['to'],{})])

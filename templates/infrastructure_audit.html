@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tucson city infrastructure audit</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>body{margin:0;font:14px/1.4 system-ui;color:#213e46}header{padding:12px 18px;background:#f1f6f6}h1{font-size:18px;margin:0 0 5px}p{margin:4px 0}#map{height:calc(100dvh - 205px);min-height:300px}button{padding:8px;margin:4px 6px 0 0;border:1px solid #bacdd1;border-radius:6px;background:white;font:inherit}button[aria-pressed=true]{background:#145b68;color:white}small{display:block;font-size:12px} .legend{display:flex;gap:12px;flex-wrap:wrap}.legend i{display:inline-block;width:15px;height:3px;margin-right:4px;vertical-align:middle}</style>
-<header><h1>Tucson city infrastructure audit · no buffer</h1><p id="count"></p><div class="legend"><span><i style="background:#64748b"></i>PAG source</span><span><i style="background:#dc2626"></i>Uncovered source geometry</span><span><i style="background:#2563eb"></i>Reviewed project</span></div><button id="all" aria-pressed="true">All infrastructure</button><button id="boulevards" aria-pressed="false">Bike boulevards</button><button id="sixth" aria-pressed="false">6th Avenue</button><div><label for="review-section">Review flagged boulevard section: </label><select id="review-section" style="max-width:100%;padding:7px;font:inherit"><option value="">Choose one of the 31 flagged sections</option></select></div><small>Eight-meter, provenance-linked comparison with the existing graph. A red gap needs review; it does not prove infrastructure is absent. This map does not calculate routes.</small></header><div id="map"></div>
+<header><h1>Tucson city infrastructure audit · no buffer</h1><p id="count"></p><div class="legend"><span><i style="background:#64748b"></i>PAG source</span><span><i style="background:#dc2626"></i>Uncovered source geometry</span><span><i style="background:#2563eb"></i>Reviewed project</span></div><button id="all" aria-pressed="true">All infrastructure</button><button id="boulevards" aria-pressed="false">Bike boulevards</button><button id="sixth" aria-pressed="false">6th Avenue</button><button id="treat-checked">Treat: checked connected path</button><div><label for="review-section">Review flagged boulevard section: </label><select id="review-section" style="max-width:100%;padding:7px;font:inherit"><option value="">Choose a section to review</option></select></div><small>Eight-meter, provenance-linked comparison with the existing graph. A red gap needs review; it does not prove infrastructure is absent. This map does not calculate routes.</small></header><div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
-const data=__AUDIT_DATA__;
+const data=__AUDIT_DATA__;const witness=__WITNESS_DATA__;
 const map=L.map('map',{preferCanvas:true}).setView([32.221,-110.955],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors · Bikeways: PAG · Reviewed project evidence'}).addTo(map);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let layer;
@@ -15,8 +15,8 @@ function show(mode){
  if(layer.getBounds().isValid())map.fitBounds(layer.getBounds(),{padding:[15,15]});
  for(const id of ['all','boulevards','sixth'])document.getElementById(id).setAttribute('aria-pressed',String(id===mode));
 }
-const reviews=data.features.filter(f=>f.properties.source==='pag'&&f.properties.facility_type==='Bike Boulevard'&&f.properties.status==='needs_review').sort((a,b)=>b.properties.uncovered_meters-a.properties.uncovered_meters);
-const reviewSelect=document.getElementById('review-section');
+const reviews=data.features.filter(f=>f.properties.source==='pag'&&f.properties.facility_type==='Bike Boulevard'&&f.properties.status==='needs_review'&&!f.properties.review_resolved).sort((a,b)=>b.properties.uncovered_meters-a.properties.uncovered_meters);
+const reviewSelect=document.getElementById('review-section');reviewSelect.options[0].text=`Choose one of ${reviews.length} sections remaining`;
 reviews.forEach((f,i)=>{const p=f.properties;reviewSelect.add(new Option(`${i+1}. ${p.street||p.bikeway_name||'Unnamed'} · PAG ${p.source_id} · ${p.uncovered_meters} m`,p.source_id));});
 reviewSelect.onchange=()=>{
  if(!reviewSelect.value)return;
@@ -26,5 +26,6 @@ reviewSelect.onchange=()=>{
  map.fitBounds(layer.getBounds(),{padding:[35,35],maxZoom:18});document.getElementById('count').textContent=reviewSelect.options[reviewSelect.selectedIndex].text;
  for(const id of ['all','boulevards','sixth'])document.getElementById(id).setAttribute('aria-pressed','false');
 };
+document.getElementById('treat-checked').disabled=!witness.features.length;document.getElementById('treat-checked').onclick=()=>{if(layer)map.removeLayer(layer);layer=L.geoJSON(witness,{style:{color:'#145b68',weight:5,opacity:.8},onEachFeature:(f,l)=>l.bindPopup(`${esc(f.properties.street)}<br>${esc(f.properties.category)}<br>Graph-checked bicycle-infrastructure path; not a guarantee of current conditions.`)}).addTo(map);map.fitBounds(layer.getBounds(),{padding:[25,25]});document.getElementById('count').textContent='Treat: Rillito end to Broadway, restriction-aware travel checked in both directions; no ordinary-road segments.';};
 for(const id of ['all','boulevards','sixth'])document.getElementById(id).onclick=()=>{reviewSelect.value='';show(id);};show('all');
 </script></html>

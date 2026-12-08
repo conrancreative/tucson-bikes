@@ -22,7 +22,9 @@ from bike_project_overrides import override_fingerprint
 
 def database_fingerprint(cursor):
     cursor.execute("select source_sha256,extract_sha256,pulled_at::text from osm_network_snapshots where scope_key='tucson_3mi'")
-    result = {"network": list(cursor.fetchone())}
+    result = {"network": list(cursor.fetchone()),"routing_scope":"tucson_city"}
+    cursor.execute("select encode(st_asbinary(st_unaryunion(st_collect(geom))),'hex') from ref_wards")
+    result["city_boundary_sha256"]=hashlib.sha256(cursor.fetchone()[0].encode()).hexdigest()
     for table in ("raw_pag_bikeways", "raw_roadway_features", "raw_pag_bikemap_features", "raw_osm_bicycle_routes"):
         cursor.execute(f"select count(*),max(pulled_at)::text from {table}" if table != "raw_osm_bicycle_routes" else
                        "select count(*),max(source_edited_at)::text from raw_osm_bicycle_routes")
@@ -91,6 +93,8 @@ def prepare(connection):
         cursor.execute("select osm_id,tags,members from raw_osm_restrictions where scope_key='tucson_3mi' order by osm_id")
         restriction_records = cursor.fetchall()
         context = RoadContext(cursor)
+        cursor.execute("select osm_id,tags from raw_osm_nodes where scope_key='tucson_3mi' and tags <> '{}'::jsonb")
+        tagged_nodes=dict(cursor.fetchall())
         fingerprint = database_fingerprint(cursor)
     candidates, excluded = [], Counter()
     for e in bundle["edges"]:
@@ -119,11 +123,16 @@ def prepare(connection):
             physical_context[physical] = context.match(edge, bundle["nodes"])
         edge["road_context"] = physical_context[physical]
         information = classify_edge(edge, model)
+        if any(tagged_nodes.get(n,{}).get('barrier') in ('cycle_barrier','bollard') for n in (edge['from'],edge['to'])):
+            information['warnings'].append('Bicycle barrier or bollard on this mapped connection; clearance for wider bicycles is not verified.')
         index_map[index] = len(compact)
         compact.append({"id": edge["id"], "physical_id": physical, "from": edge["from"], "to": edge["to"],
                         "meters": edge["meters"], "way_id": edge["way_id"],
                         "name": edge["tags"].get("name") or "Unnamed bicycle connection",
-                        "highway": edge["tags"].get("highway"), **information})
+                        "highway": edge["tags"].get("highway"),
+                        "corridor_inheritance":edge.get("corridor_inheritance"),
+                        "agency_facilities":[{k:m.get(k) for k in ('objectid','facility_type','corridor_facility_type','bikeway','method')} for m in edge.get('agency_matches',[])]+edge.get('partial_corridor_memberships',[]),
+                        **information})
         if index and index % 100000 == 0:
             print(f"Prepared {index:,} directed candidates", flush=True)
     nodes_used = {e[k] for e in compact for k in ("from", "to")}
@@ -149,7 +158,7 @@ def prepare(connection):
         controls,[candidates[i] for i in index_map],bundle['nodes'],tagged_nodes,
         {(compact[a]['id'],compact[b]['id']) for a,b in forbidden})
     controlled = [(ids[m['from_edge']],ids[m['to_edge']]) for m in crossing_movements]
-    metadata = {"built_at": datetime.now(timezone.utc).isoformat(), "network_inputs": bundle["inputs"],
+    metadata = {"scope_key":"tucson_city","built_at": datetime.now(timezone.utc).isoformat(), "network_inputs": bundle["inputs"],
                 "database_fingerprint": fingerprint, "model_sha256": hashlib.sha256((ROOT / "config/routing_model.json").read_bytes()).hexdigest(),
                 "engine_sha256": ENGINE_SHA256,
                 "road_context_sha256": context.digest.hexdigest(), "directed_edges": len(compact), "nodes": len(nodes_used),

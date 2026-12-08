@@ -119,20 +119,26 @@ def status(tags):
     return "existing_source_record"
 
 
-def geometry_match(agency, way):
+def shared_use_description(agency):
+    description=(agency.get('properties',{}).get('BIKERTE_DS') or agency.get('facility_description') or '').strip().casefold()
+    return description in ('shared-use path','shared use path','shared-use pathway')
+
+
+def geometry_match(agency, way, *, tolerance_override=None):
     a, w = agency["metric"], way["metric"]
     if w.is_empty or a.is_empty or not w.length or not a.length:
         return None
     tags = way["tags"]
-    if tags.get("highway") == "footway" and agency["facility_type"] != "Shared-Use Path":
-        return None
     aw = normalized_street(agency["street"])
     ww = normalized_street(tags.get("name"))
     same_name = bool(aw and ww and aw == ww)
     different_names = bool(aw and ww and aw != ww)
-    if different_names and not (agency["facility_type"] == "Bike Boulevard" and agency["bikeway_name"]):
+    if different_names and not (agency["facility_type"] == "Bike Boulevard"):
         return None
     tolerance = 6 if different_names else MATCH_METERS
+    if tolerance_override is not None:
+        if not 0<tolerance_override<=MATCH_METERS:raise ValueError("Geometry tolerance cannot exceed the existing matching radius.")
+        tolerance=tolerance_override
     covered_way = w.intersection(a.buffer(tolerance))
     covered_agency = a.intersection(w.buffer(tolerance))
     if max(covered_way.length / w.length, covered_agency.length / a.length) < (0.9 if different_names else 0.8):
@@ -366,8 +372,8 @@ def build(connection, scope="tucson_3mi"):
                     issue("bicycle_tag_conflict", identifier,
                           f"OSM bicycle={tags['bicycle']} conflicts with bicycle-facility or route evidence. Preserve both sources; riding eligibility is not evaluated by this inventory.",
                           section_id=section_id, details={"osm_bicycle": tags["bicycle"], "agency_matches": matching_by_way[identifier]})
-                if tags.get("highway") == "footway" and not any(m["facility_type"] == "Shared-Use Path" for m in matching_by_way[identifier]):
-                    issue("footway_shared_use_unverified", identifier, "Footway bicycle evidence needs shared-use-path verification before riding eligibility.", section_id=section_id)
+                if tags.get("highway") == "footway" and not matching_by_way[identifier]:
+                    issue("footway_shared_use_unverified", identifier, "Footway needs an aligned PAG bicycle connection before riding eligibility.", section_id=section_id)
                 if status(tags) != "existing_source_record":
                     issue("nonstandard_facility_status", identifier, f"OSM status is {status(tags)}; do not assume an existing unrestricted bicycle facility.", section_id=section_id)
 

@@ -268,3 +268,64 @@ class NetworkValidationTests(unittest.TestCase):
         self.assertEqual(reviews,[])
         self.assertEqual(matches[0]['nodes'],[5])
         self.assertEqual({(m['from_edge'],m['to_edge']) for m in movements},{('4-5','5-6'),('6-5','5-4')})
+
+class BoulevardMatchingTests(unittest.TestCase):
+    def record(self,i,line,street='North Cactus Boulevard',name='Treat Avenue Bikeway',description='Bike Route'):
+        return {'id':i,'metric':line,'buffer':line.buffer(8),'properties':{'BIKERTE_DS':description},'street':street,'facility_type':'Bike Boulevard','bikeway_name':name}
+    def test_contiguous_agency_splits_cover_one_osm_edge(self):
+        line=LineString([(0,0),(100,0)])
+        records=[self.record(1,LineString([(0,0),(50,0)])),self.record(2,LineString([(50,0),(100,0)]))]
+        matches=matched_sections(line,line,{'highway':'residential','name':'North Cactus Boulevard'},records)
+        self.assertEqual({m['objectid'] for m in matches},{1,2})
+    def test_boulevard_geometry_crosses_street_names_without_named_route_label(self):
+        line=LineString([(0,0),(100,0)])
+        record=self.record(1,line,street='East Timrod Street',name=None)
+        self.assertTrue(matched_sections(line,line,{'highway':'residential','name':'East Winsett Street'},[record]))
+        crossing=LineString([(50,-40),(50,40)])
+        self.assertFalse(matched_sections(crossing,crossing,{'highway':'residential','name':'Other Street'},[record]))
+    def test_explicit_shared_use_description_preserves_physical_path_and_corridor(self):
+        line=LineString([(0,0),(100,0)])
+        record=self.record(1,line,street='',description='Shared-use Path')
+        matches=matched_sections(line,line,{'highway':'footway','footway':'sidewalk'},[record])
+        self.assertEqual(matches[0]['facility_type'],'Shared-Use Path')
+        self.assertEqual(matches[0]['corridor_facility_type'],'Bike Boulevard')
+        record['properties']['BIKERTE_DS']='Bike Route'
+        self.assertTrue(matched_sections(line,line,{'highway':'footway','footway':'sidewalk'},[record]))
+    def test_distinct_corridors_cannot_collectively_tag_an_edge(self):
+        line=LineString([(0,0),(100,0)])
+        records=[self.record(1,LineString([(0,0),(40,0)]),name='First corridor'),self.record(2,LineString([(60,0),(100,0)]),name='Other corridor')]
+        self.assertFalse(matched_sections(line,line,{'highway':'residential','name':'North Cactus Boulevard'},records))
+
+class BicycleBarrierTests(unittest.TestCase):
+    def test_bicycle_filters_keep_mapped_bikeways_connected_without_unlocking_gates(self):
+        tags={'highway':'cycleway','bicycle':'designated'}
+        for barrier in ('cycle_barrier','bollard'):
+            self.assertEqual(edge_status(tags,[],[{'barrier':barrier}])[0],'supported')
+            self.assertEqual(edge_status({'highway':'residential'},[],[{'barrier':barrier}])[0],'review')
+            self.assertEqual(edge_status(tags,[],[{'barrier':barrier,'bicycle':'no'}])[0],'blocked')
+            self.assertEqual(edge_status(tags,[],[{'barrier':barrier,'access':'private'}])[0],'blocked')
+            self.assertEqual(edge_status(tags,[],[{'barrier':barrier,'locked':'yes'}])[0],'review')
+            self.assertEqual(edge_status(tags,[],[{'barrier':barrier,'access:conditional':'no @ (night)'}])[0],'review')
+        self.assertEqual(edge_status(tags,[],[{'barrier':'gate'}])[0],'review')
+
+class PartialCorridorTests(unittest.TestCase):
+    def test_partial_corridor_preserves_evidence_without_whole_edge_reclassification(self):
+        from validate_routing_network import partial_boulevard_memberships
+        line=LineString([(0,0),(100,0)])
+        g=LineString([(0,0),(40,0),(40,100)])
+        record={'id':1,'metric':g,'buffer':g.buffer(8),'properties':{},'street':'Other Street','facility_type':'Bike Boulevard','bikeway_name':'A boulevard'}
+        result=partial_boulevard_memberships(line,{'highway':'secondary','name':'Painted Lane Street','cycleway':'lane'},[record],[])
+        self.assertTrue(result);self.assertTrue(result[0]['partial'])
+        self.assertLess(result[0]['edge_coverage'],.8)
+        perpendicular=LineString([(20,-40),(20,40)])
+        record['metric']=perpendicular;record['buffer']=perpendicular.buffer(8)
+        self.assertFalse(partial_boulevard_memberships(line,{'highway':'residential','name':'Different Street'},[record],[]))
+
+class PagSidewalkPolicyTests(unittest.TestCase):
+    def test_matched_pag_connection_does_not_require_osm_permission(self):
+        for permission in (None, 'yes', 'no', 'dismount'):
+            tags={'highway':'footway','footway':'sidewalk'}
+            if permission is not None: tags['bicycle']=permission
+            self.assertEqual(edge_status(tags,[{'facility_type':'Bike Boulevard'}])[0],'supported')
+            self.assertNotEqual(edge_status(tags,[])[0],'supported')
+        self.assertEqual(edge_status({'highway':'footway','access':'private'},[{'facility_type':'Bike Boulevard'}])[0],'blocked')

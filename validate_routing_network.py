@@ -18,11 +18,12 @@ import psycopg2
 from dotenv import load_dotenv
 from shapely import from_wkb
 from shapely.geometry import LineString, Point
-from shapely.ops import substring
+from shapely.ops import substring, unary_union
 from shapely.strtree import STRtree
+from shapely.prepared import prep
 
 from bicycle_evidence import bicycle_evidence, pag_continuation_over_turn_restriction
-from build_bikeway_catalog import clean, flatten_members, geometry_match, normalized_name, normalized_street, status as osm_status
+from build_bikeway_catalog import clean, flatten_members, geometry_match, shared_use_description, normalized_name, normalized_street, status as osm_status
 from import_osm_network import verify_local
 from routing_crossings import crossing_cost_class
 
@@ -91,7 +92,10 @@ def edge_status(tags, matches, node_tags=(), osm_routes=()):
             return "review", "limited_access"
         if record is not tags and bicycle == "no":
             return "blocked", "node_bicycle_restriction"
-        if record.get("barrier") not in (None, "no", "entrance") and bicycle not in ("yes", "designated", "permissive"):
+        bicycle_filter=(record.get('barrier') in ('cycle_barrier','bollard')
+                        and record.get('locked')!='yes'
+                        and bool(bicycle_evidence(tags,matches,osm_routes)['bicycle_candidate']))
+        if record.get("barrier") not in (None, "no", "entrance") and bicycle not in ("yes", "designated", "permissive") and not bicycle_filter:
             return "review", "barrier_access_unverified"
         if any("conditional" in key and any(t in key for t in ("access", "vehicle", "bicycle")) for key in record):
             return "review", "conditional_access"
@@ -110,20 +114,59 @@ def edge_status(tags, matches, node_tags=(), osm_routes=()):
 
 
 def matched_sections(line, context, tags, agency):
-    """Match the actual edge plus aligned context, never a whole-way shortcut."""
-    result = []
+    """Match aligned local geometry, allowing one OSM edge to span agency splits.
+
+    A corridor's source STREET can differ from the actual street at bends.
+    No radius expansion, new connections or access relaxation is applied.
+    """
+    result=[];groups=defaultdict(list)
     for record in agency:
-        if agency_status(record["properties"]) != "existing_source_record":
-            continue
-        if line.intersection(record["buffer"]).length / line.length < .8:
-            continue
-        match = geometry_match(record, {"metric": context, "tags": tags})
-        if match:
-            result.append({"objectid": record["id"], "facility_type": record["facility_type"],
-                           "facility_description": record["properties"].get("BIKERTE_DS"),
-                           "bikeway": record["bikeway_name"], "street": record["street"],
-                           "edge_coverage": round(line.intersection(record["buffer"]).length / line.length, 4),
-                           "method": match["method"]})
+        if agency_status(record['properties'])!='existing_source_record':continue
+        fraction=line.intersection(record['buffer']).length/line.length
+        if fraction<=0:continue
+        match=geometry_match(record,{'metric':context,'tags':tags})
+        if not match and line.length>=3:match=geometry_match(record,{'metric':line,'tags':tags})
+        if not match:continue
+        kind=('Shared-Use Path' if tags.get('highway') in ('footway','path','cycleway') and shared_use_description(record) else record['facility_type'])
+        proof={'objectid':record['id'],'facility_type':kind,
+               'corridor_facility_type':record['facility_type'],
+               'facility_description':record['properties'].get('BIKERTE_DS'),
+               'bikeway':record['bikeway_name'],'street':record['street'],
+               'edge_coverage':round(fraction,4),'method':match['method']}
+        if fraction>=.8:result.append(proof)
+        identity=normalized_name(record['bikeway_name']) or normalized_street(record['street'])
+        # No grouping of unrelated unnamed fragments based solely on proximity.
+        key=(kind,identity or 'record:'+str(record['id']))
+        groups[key].append((record,proof))
+    present={r['objectid'] for r in result}
+    for records in groups.values():
+        if len(records)<2:continue
+        buffers=unary_union([r['buffer'] for r,_ in records])
+        if line.intersection(buffers).length/line.length<.8:continue
+        for record,proof in records:
+            if proof['objectid'] not in present:
+                result.append({**proof,'method':'aligned_contiguous_agency_sections'})
+                present.add(proof['objectid'])
+    return result
+
+
+def partial_boulevard_memberships(line,tags,agency,existing):
+    """Preserve local corridor membership on independently bicycle-supported edges.
+
+    Partial membership never changes eligibility, cost classification or direction.
+    """
+    ids={m['objectid'] for m in existing};result=[]
+    for record in agency:
+        if record['id'] in ids or record['facility_type']!='Bike Boulevard' or agency_status(record['properties'])!='existing_source_record':continue
+        overlap=record['metric'].intersection(line.buffer(8))
+        if overlap.length<1:continue
+        fraction=line.intersection(record['buffer']).length/line.length
+        if fraction<=0:continue
+        local={**record,'metric':overlap}
+        if not geometry_match(local,{'metric':line,'tags':tags},tolerance_override=8):continue
+        result.append({'objectid':record['id'],'facility_type':'Bike Boulevard','corridor_facility_type':'Bike Boulevard',
+                       'bikeway':record['bikeway_name'],'method':'partial_corridor_membership',
+                       'edge_coverage':round(fraction,4),'partial':True})
     return result
 
 
@@ -491,7 +534,14 @@ def build(connection):
         project_overrides=load_edge_overrides(cursor)
         cursor.execute("select source_sha256,extract_sha256,source_timestamp,st_asbinary(st_transform(study_area,32612)) from osm_network_snapshots where scope_key=%s", (SCOPE,))
         source_hash, extract_hash, timestamp, area_wkb = cursor.fetchone()
-        area = from_wkb(bytes(area_wkb))
+        # Raw extract scope is retained for provenance; approved routing geography
+        # is the actual city boundary, with no three-mile buffer.
+        cursor.execute("select st_asbinary(st_transform(st_unaryunion(st_collect(geom)),32612)) from ref_wards")
+        city_wkb=cursor.fetchone()[0]
+        if city_wkb is None:raise ValueError('City boundary is missing.')
+        area_wkb=bytes(city_wkb)
+        area = from_wkb(area_wkb)
+        prepared_area=prep(area)
         cursor.execute("""select objectid,payload->'properties',st_asbinary(st_transform(geom,32612)),pulled_at
             from raw_pag_bikeways order by objectid""")
         agency, agency_dates = [], []
@@ -549,6 +599,9 @@ def build(connection):
         if len(ids) != len(points) or len(ids) != len(metric_points):
             raise ValueError(f"Source node/geometry mismatch on OSM way {identifier}")
         way_line = LineString(metric_points)
+        if not prepared_area.intersects(way_line):
+            excluded["way_outside_city"]+=1
+            continue
         candidates = [agency[i] for i in tree.query(way_line.buffer(8))]
         offset = 0
         orientations, direction_review = directions(tags)
@@ -560,7 +613,7 @@ def build(connection):
             if a == b or meters < .01:
                 excluded["degenerate_edge"] += 1
                 continue
-            if not area.covers(line):
+            if not prepared_area.covers(line):
                 excluded["boundary_edge"] += 1
                 boundary_nodes.update(n for n, point in ((a, metric_points[index]), (b, metric_points[index+1])) if area.covers(Point(point)))
                 continue
@@ -577,6 +630,7 @@ def build(connection):
                     raise ValueError(f"Inconsistent coordinates for shared OSM node {node}")
                 nodes[node] = {"coordinates": point, "metric": metric}
             evidence = bicycle_evidence(tags, effective_matches, osm_routes[identifier])
+            partial_memberships=partial_boulevard_memberships(line,tags,candidates,matches) if state=='supported' and evidence['bicycle_candidate'] else []
             if project:
                 evidence={**evidence,'source':'project_override','reason':'completed_project_update','project_id':project['id']}
             edge_orientations=([True,False] if project and not project['is_junction'] and not direction_review else orientations)
@@ -589,9 +643,13 @@ def build(connection):
                               "direction_resolved": not direction_review, "tags": tags,
                               "agency_matches": matches, "evidence": evidence})
                 edges[-1]['project_override']=project
+                edges[-1]['partial_corridor_memberships']=partial_memberships
                 edges[-1]["osm_route_ids"] = sorted(set(osm_routes[identifier]))
         if way_index and way_index % 10000 == 0:
             print(f"Inspected {way_index:,} source ways", flush=True)
+    from bike_project_overrides import inherit_boulevard_relations, inherit_short_boulevard_connectors
+    inherit_boulevard_relations(edges,routes,tagged_nodes)
+    inherit_short_boulevard_connectors(edges,tagged_nodes)
     inherit_roundabout_facilities(edges,nodes,tagged_nodes)
     forbidden, restriction_reviews, exempt = restrictions_for_graph(restrictions, edges)
     control_matches, movements, control_reviews = attach_controls(
@@ -634,8 +692,8 @@ def build(connection):
         "controlled_movements": len(movements),
         "saved_example_checks": inspect_saved_examples(edges, forbidden, movements),
     }
-    source_files = ("validate_routing_network.py", "bicycle_evidence.py", "build_bikeway_catalog.py", "routing_crossings.py")
-    inputs = {"scope_key": SCOPE, "osm_source_sha256": source_hash, "extract_sha256": extract_hash,
+    source_files = ("validate_routing_network.py", "bicycle_evidence.py", "build_bikeway_catalog.py", "routing_crossings.py", "bike_project_overrides.py")
+    inputs = {"scope_key": "tucson_city", "raw_extract_scope": SCOPE, "osm_source_sha256": source_hash, "extract_sha256": extract_hash,
               "osm_source_timestamp": timestamp.isoformat(), "pag_records": len(agency),
               "pag_oldest_import": min(agency_dates), "pag_newest_import": max(agency_dates),
               "pag_input_sha256": agency_digest.hexdigest(), "study_area_sha256": hashlib.sha256(bytes(area_wkb)).hexdigest(),
