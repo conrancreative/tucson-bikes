@@ -4,6 +4,7 @@ from datetime import datetime,timezone
 from psycopg2.extras import Json
 from product_feedback import APP_VERSION
 FIELDS={
+ 'route_reaction_submitted':{'option_index':(int,0,2),'reaction':('would_ride','needs_work')},
  'route_preference_submitted':{'option_index':(int,-1,2),'reason':('unspecified','bike_infrastructure','easier_crossings','shorter_faster','familiar_route','other')},
  'page_view':{'page':('routes','methodology')},
  'route_requested':{},'map_point_selected':{'point':('start','destination')},
@@ -64,7 +65,7 @@ def save(connection,payload,environment='local',source='browser'):
  if name=='feedback_submitted' and source!='server':raise ValueError('This event is recorded by the server only.')
  digest=hashlib.sha256(json.dumps([identifier,session,name,properties,visitor,request,details,environment,source],sort_keys=True).encode()).hexdigest()
  with connection.cursor() as c:
-  if name=='route_preference_submitted':
+  if name in ('route_preference_submitted','route_reaction_submitted'):
    if not request or not visitor:raise ValueError('A saved trip and browser ID are required.')
    c.execute("select jsonb_array_length(result_snapshot->'routes') from route_research_requests where request_id=%s and anonymous_visitor_id=%s and anonymous_session_id=%s and environment=%s and outcome='success'",(request,visitor,session,environment))
    trip=c.fetchone()

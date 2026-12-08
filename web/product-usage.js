@@ -67,7 +67,7 @@ function nextUsageSequence(){
   catch{return ++fallbackUsageSequence;}
 }
 let fallbackUsageSequence=0;
-const gaSafeFields={page_view:['page'],route_requested:[],route_result:['outcome','option_count','duration_ms'],route_option_selected:['option_index'],score_opened:['option_index'],feedback_opened:[],feedback_submitted:[],layer_changed:['layer','enabled'],map_point_selected:['point'],trip_swapped:[],trip_cleared:[],infrastructure_mix_opened:[],map_layers_opened:[],route_panel_changed:['state','method']};
+const gaSafeFields={route_reaction_submitted:['option_index','reaction'],page_view:['page'],route_requested:[],route_result:['outcome','option_count','duration_ms'],route_option_selected:['option_index'],score_opened:['option_index'],feedback_opened:[],feedback_submitted:[],layer_changed:['layer','enabled'],map_point_selected:['point'],trip_swapped:[],trip_cleared:[],infrastructure_mix_opened:[],map_layers_opened:[],route_panel_changed:['state','method']};
 let productGaReady=false;
 function setupProductAnalytics(){
   const config=window.TUCSON_ANALYTICS;
@@ -81,14 +81,14 @@ function setupProductAnalytics(){
 }
 function mirrorProductAnalytics(name,properties={}){
   if(!productGaReady||!Object.hasOwn(gaSafeFields,name))return;
-  const enums={page:['routes','methodology'],outcome:['success','error'],point:['start','destination'],state:['expanded','collapsed'],method:['button','handle','drag'],layer:['network','crossings','stations','wards','facility_type']};
+  const enums={reaction:['would_ride','needs_work'],page:['routes','methodology'],outcome:['success','error'],point:['start','destination'],state:['expanded','collapsed'],method:['button','handle','drag'],layer:['network','crossings','stations','wards','facility_type']};
   for(const key of gaSafeFields[name]){const value=properties[key];if(enums[key]&&!enums[key].includes(value))return;if(key==='enabled'&&typeof value!=='boolean')return;if(['option_index','option_count','duration_ms'].includes(key)&&(!Number.isInteger(value)||value<0||value>({option_index:2,option_count:3,duration_ms:300000}[key])))return;}
   const safe={tool:'routes',event_version:1,viewport_class:innerWidth<=760?'small':innerWidth<=1100?'medium':'large'};
   gaSafeFields[name].forEach(key=>{if(Object.hasOwn(properties,key))safe[key]=properties[key];});
   window.gtag('event',name==='page_view'?'page_view':'tb_'+name,safe);
 }
-function trackProductEvent(event_name,properties={}){
-  const event={event_id:randomSessionId(),event_version:1,occurred_at:new Date().toISOString(),session_sequence:nextUsageSequence(),viewport_class:innerWidth<=760?'small':innerWidth<=1100?'medium':'large',input_type:usageInputType,route_request_id:activeProductRequestId,anonymous_visitor_id:productVisitorId(),anonymous_session_id:productSessionId(),event_name,properties};
+function trackProductEvent(event_name,properties={},requestId=activeProductRequestId){
+  const event={event_id:randomSessionId(),event_version:1,occurred_at:new Date().toISOString(),session_sequence:nextUsageSequence(),viewport_class:innerWidth<=760?'small':innerWidth<=1100?'medium':'large',input_type:usageInputType,route_request_id:requestId,anonymous_visitor_id:productVisitorId(),anonymous_session_id:productSessionId(),event_name,properties};
   const queue=readUsageQueue(usageQueueKey);queue.push(event);
   if(!writeUsageQueue(usageQueueKey,queue.slice(-usageMaxQueue))){usageMemoryQueue.push(event);usageMemoryQueue=usageMemoryQueue.slice(-usageMaxQueue);}
   mirrorProductAnalytics(event_name,properties);scheduleUsage();return event;
@@ -100,11 +100,21 @@ setupProductAnalytics();
 trackProductEvent('page_view',{page:location.pathname.includes('/methodology')?'methodology':'routes'});
 
 // Confirm database receipt before presenting a route preference as saved.
-async function submitRoutePreference(option_index,reason='unspecified'){
-  const event=trackProductEvent('route_preference_submitted',{option_index,reason});
+async function submitRoutePreference(option_index,reason='unspecified',requestId=activeProductRequestId){
+  const event=trackProductEvent('route_preference_submitted',{option_index,reason},requestId);
   const response=await fetch('/api/product-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[event]}),credentials:'same-origin'});
   if(!response.ok)throw Error('Could not confirm your choice. Please try again.');
   const result=await response.json();
   if(!result.accepted_event_ids?.includes(event.event_id))throw Error('Could not confirm your choice. Please try again.');
+  acknowledgeUsage([event.event_id]);
+}
+
+// A reaction assesses one option; it is separate from choosing the best option.
+async function submitRouteReaction(option_index,reaction,requestId=activeProductRequestId){
+  const event=trackProductEvent('route_reaction_submitted',{option_index,reaction},requestId);
+  const response=await fetch('/api/product-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:[event]}),credentials:'same-origin'});
+  if(!response.ok)throw Error('Could not confirm your reaction. Please try again.');
+  const result=await response.json();
+  if(!result.accepted_event_ids?.includes(event.event_id))throw Error('Could not confirm your reaction. Please try again.');
   acknowledgeUsage([event.event_id]);
 }

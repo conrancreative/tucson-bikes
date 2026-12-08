@@ -51,7 +51,7 @@ create table if not exists product_events (
   event_id uuid primary key
   , anonymous_session_id uuid not null
   , received_at timestamptz not null default now()
-  , event_name text not null check (event_name in ('page_view','route_requested','route_result','route_option_selected','score_opened','feedback_opened','feedback_submitted','layer_changed'))
+  , event_name text not null check(event_name in ('page_view','route_requested','map_point_selected','trip_swapped','trip_cleared','infrastructure_mix_opened','map_layers_opened','route_panel_changed','route_result','route_option_selected','route_preference_submitted','route_reaction_submitted','score_opened','feedback_opened','feedback_submitted','layer_changed'))
   , environment text not null check (environment in ('local','beta','production'))
   , app_version text not null
   , properties jsonb not null default '{}'::jsonb check(jsonb_typeof(properties)='object')
@@ -74,7 +74,7 @@ create index if not exists product_events_visitor_time_idx on product_events(ano
 
 -- Source: sql/28_product_event_interactions.sql
 alter table product_events drop constraint if exists product_events_event_name_check;
-alter table product_events add constraint product_events_event_name_check check(event_name in ('page_view','route_requested','map_point_selected','trip_swapped','trip_cleared','infrastructure_mix_opened','map_layers_opened','route_panel_changed','route_result','route_option_selected','score_opened','feedback_opened','feedback_submitted','layer_changed'));
+alter table product_events add constraint product_events_event_name_check check(event_name in ('page_view','route_requested','map_point_selected','trip_swapped','trip_cleared','infrastructure_mix_opened','map_layers_opened','route_panel_changed','route_result','route_option_selected','route_preference_submitted','route_reaction_submitted','score_opened','feedback_opened','feedback_submitted','layer_changed'));
 
 -- Source: sql/29_route_research_links.sql
 alter table product_events add column if not exists route_request_id uuid;
@@ -211,5 +211,5 @@ end $$;
 -- Explicit stated preferences use existing private event storage and retention.
 
 alter table product_events drop constraint if exists product_events_event_name_check;
-alter table product_events add constraint product_events_event_name_check check(event_name in ('page_view','route_requested','map_point_selected','trip_swapped','trip_cleared','infrastructure_mix_opened','map_layers_opened','route_panel_changed','route_result','route_option_selected','route_preference_submitted','score_opened','feedback_opened','feedback_submitted','layer_changed'));
+alter table product_events add constraint product_events_event_name_check check(event_name in ('page_view','route_requested','map_point_selected','trip_swapped','trip_cleared','infrastructure_mix_opened','map_layers_opened','route_panel_changed','route_result','route_option_selected','route_preference_submitted','route_reaction_submitted','score_opened','feedback_opened','feedback_submitted','layer_changed'));
 commit;

@@ -44,6 +44,14 @@ def summary(days=7,visitor_id=None):
      (select distinct on(route_request_id) route_request_id,(properties->>'option_index')::integer as option_index
       from product_events where route_request_id is not null and event_name='route_option_selected'
       and received_at>=now()-(%s*interval '1 day') order by route_request_id,received_at desc) x group by 1 order by 1''')
+   reactions=rows("""with latest as (
+     select distinct on(route_request_id,anonymous_visitor_id,properties->>'option_index') route_request_id,
+       properties->>'option_index' as option_index,properties->>'reaction' as reaction
+     from product_events where event_name='route_reaction_submitted'
+       order by route_request_id,anonymous_visitor_id,properties->>'option_index',session_sequence desc nulls last,received_at desc,event_id desc
+     ) select l.option_index,l.reaction,r.model_snapshot->>'version' as model_version,count(*) as responses
+     from latest l join route_research_requests r on r.request_id=l.route_request_id
+     where r.requested_at>=now()-(%s*interval '1 day') group by 1,2,3 order by 1,2""")
    preferences=rows("""with latest as (
      select distinct on(route_request_id,anonymous_visitor_id) route_request_id,
        (properties->>'option_index')::integer as option_index,properties->>'reason' as reason
@@ -92,5 +100,5 @@ def summary(days=7,visitor_id=None):
       order by requested_at desc limit 30''')
    return {'days':days,'environment':research_database.environment(),'totals':totals,'routes':routes,'returning_browsers':returning['browsers'],
            'selected_visitor':visitor_id,'testers':testers,'recent_feedback':recent_feedback,'recent_trips':recent_trips,
-           'events':events,'funnel':funnel,'choices':choices,'preferences':preferences,'preference_metrics':preference_metrics,'feedback':feedback,'models':models,
+           'reactions':reactions,'events':events,'funnel':funnel,'choices':choices,'preferences':preferences,'preference_metrics':preference_metrics,'feedback':feedback,'models':models,
            'note':'Browser IDs identify browser storage, not verified people. Active days use Arizona time. Selections are inspection clicks. Preferences are stated choices, not proof of completed rides. Times use server receipt; client occurrence/sequence are available in raw events.'}

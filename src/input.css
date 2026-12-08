@@ -1157,3 +1157,13 @@ html.methodology-root body.methodology-page { height:auto; min-height:100dvh; ov
 .routes-vector-map .leaflet-tile-pane { filter:none; }
 .routes-vector-map { background:#eeeeec; }
 .routes-vector-map .maplibregl-canvas { outline:none; }
+
+.route-preference-actions { justify-content:flex-start; flex-wrap:wrap; }
+.route-preference-actions button { border:1px solid #c7d9dd; border-radius:7px; padding:8px 12px; }
+.route-preference-actions button[aria-pressed="true"] { background:#e5f0ef; border-color:#145b68; color:#145b68; }
+.reaction-followup { font-size:12px; margin-top:8px; }
+.reaction-followup summary { cursor:pointer; min-height:36px; padding:8px 0; }
+.reaction-form { display:grid; gap:10px; }
+.reaction-form label { margin:0; }
+.reaction-form select,.reaction-form textarea { display:block; width:100%; margin-top:5px; border:1px solid #c7d9dd; border-radius:6px; padding:8px 30px 8px 8px; font-size:16px; background:#fff; color:#213e46; }
+.reaction-form textarea { padding:8px; }

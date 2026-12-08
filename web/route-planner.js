@@ -5,7 +5,7 @@ function initRoutePlanner(map,onFocus) {
   document.querySelectorAll('.ride-footnote a[target="_blank"]').forEach(markExternalTabLink);
   let points=[null,null],result=null,active=0,busy=false,target=null,routeLayer,selectedGeometry;
   let feedbackToken=null,feedbackRequestId=null,preference=null,preferenceBusy=false;
-  const tripStorageKey='tucson-bikes-active-trip-v1';
+  const tripStorageKey='tucson-bikes-active-trip-osrm-v1';
   function rememberTrip(){
     try{
       if(!points.some(Boolean)){sessionStorage.removeItem(tripStorageKey);return;}
@@ -82,36 +82,62 @@ function initRoutePlanner(map,onFocus) {
       const score=document.createElement('details');score.className='route-score';score.addEventListener('toggle',()=>{if(score.open)trackProductEvent('score_opened',{option_index:i});});
       const summary=document.createElement('summary');summary.innerHTML='Route Score <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';score.append(summary);
       const explanation=document.createElement('p');explanation.textContent=`Main-route ordinary road: ${r.ranking_cost.ordinary_distance_meters.toFixed(1)} m. Cost score: ${r.score_breakdown.total_minutes.toFixed(2)} preference minutes (lower is better when ordinary-road distance ties).`;
-      const formula=document.createElement('p');formula.textContent=`${r.score_breakdown.segment_minutes.toFixed(2)} weighted riding + ${r.score_breakdown.crossing_minutes.toFixed(2)} crossing penalties = ${r.score_breakdown.total_minutes.toFixed(2)}. This is not an ETA or a safety rating.`;score.append(explanation,formula);
+      if(r.infrastructure_tier!==undefined)explanation.textContent=`Infrastructure tier ${r.infrastructure_tier+1}: ${r.tier_name.replaceAll('_',' ')}. Weighted exposure: ${r.osrm_weight.toFixed(1)}. Lower required tier wins regardless of ETA.`;
+      const formula=document.createElement('p');formula.textContent=`${r.score_breakdown.segment_minutes.toFixed(2)} weighted riding + ${r.score_breakdown.crossing_minutes.toFixed(2)} crossing penalties = ${r.score_breakdown.total_minutes.toFixed(2)}. This is not an ETA or a safety rating.`;if(r.infrastructure_tier!==undefined)formula.textContent='First minimize the highest required infrastructure tier; then minimize distance × stress multiplier plus crossing costs. Journey time does not rank routes.';score.append(explanation,formula);
       const streets=document.createElement('details'),heading=document.createElement('summary');heading.textContent='Street-by-street calculation';streets.append(heading);
       const list=document.createElement('ol');r.calculations.forEach(c=>{const li=document.createElement('li');li.textContent=`${c.street} (${c.category.replaceAll('_',' ')}, ${c.route_role.replaceAll('_',' ')}; ${c.speed_mph??'unknown'} mph; ${c.lanes??'unknown'} lanes): ${(c.riding_seconds/60).toFixed(3)} riding min × ${c.factor.toFixed(2)} + ${(c.crossing_penalty_seconds/60).toFixed(2)} crossing = ${((c.segment_preference_seconds+c.crossing_penalty_seconds)/60).toFixed(3)}.`;list.append(li);});streets.append(list);score.append(streets);
       const link=document.createElement('a');link.href=result.methodology_url||'/routes/methodology/';link.target='_blank';link.rel='noopener';link.textContent='Full methodology and weight matrix';markExternalTabLink(link);score.append(link);card.append(score);el('plan-options').append(card);
     });
     const preferenceBox=document.createElement('section');preferenceBox.className='route-preference';
-    const question=document.createElement('h2');question.textContent='Which route would you choose?';
-    const guidance=document.createElement('p');guidance.textContent='Viewing a route does not submit a choice. You can change your answer.';
-    const reasonLabel=document.createElement('label');reasonLabel.textContent='Why? (optional)';reasonLabel.htmlFor='route-preference-reason';
-    const reason=document.createElement('select');reason.id='route-preference-reason';
-    [['unspecified','Choose a reason'],['bike_infrastructure','Better bike infrastructure'],['easier_crossings','Easier crossings'],['shorter_faster','Shorter or faster'],['familiar_route','A route I know'],['other','Other']].forEach(([value,label])=>reason.add(new Option(label,value)));
-    reason.value=preference?.reason||'unspecified';
+    const question=document.createElement('h2');question.textContent='Would you ride this route?';
+    const routeCaption=document.createElement('p');routeCaption.textContent=routeOptionLabel(active)+' · Based on what you see on the map.';
     const actions=document.createElement('div');actions.className='route-preference-actions';
-    const choose=document.createElement('button');choose.type='button';choose.className='text-button';choose.textContent='I’d choose this route';
-    const none=document.createElement('button');none.type='button';none.className='quiet-button';none.textContent='None of these';
     const confirmation=document.createElement('p');confirmation.className='subtle';confirmation.setAttribute('role','status');
-    if(preference?.requestId===result.request_id)confirmation.textContent=preference.option===-1?'Choice saved ✓ None of these':'Choice saved ✓ '+routeOptionLabel(preference.option);
-    async function confirmPreference(option){
-      if(preferenceBusy)return;
-      preferenceBusy=true;choose.disabled=none.disabled=reason.disabled=true;confirmation.textContent='Saving your choice…';
-      const requestId=result.request_id,why=reason.value;
-      try{
-        await submitRoutePreference(option,why);
-        if(result?.request_id===requestId){preference={requestId,option,reason:why};rememberTrip();confirmation.textContent=option===-1?'Choice saved ✓ None of these':'Choice saved ✓ '+routeOptionLabel(option);}
-      }catch(error){confirmation.textContent=error.message;}
-      finally{preferenceBusy=false;choose.disabled=none.disabled=reason.disabled=false;if(!preferenceBox.isConnected&&result?.request_id===requestId)render();}
+    const requestId=result.request_id,option=active,key=String(option);
+    if(preference?.requestId!==requestId)preference={requestId,reactions:{}};
+    preference.reactions ||= {};
+    const saved=preference.reactions[key];
+    const followup=document.createElement('details');followup.className='reaction-followup';
+    const detailHeading=document.createElement('summary');detailHeading.textContent=saved?.reaction==='needs_work'?'Help improve this route (optional)':'What worked well? (optional)';followup.append(detailHeading);
+    followup.hidden=!saved;followup.open=saved?.reaction==='needs_work';
+    const form=document.createElement('form');form.className='reaction-form';
+    function selectField(labelText,items){const label=document.createElement('label'),select=document.createElement('select');label.append(document.createTextNode(labelText),select);items.forEach(([value,text])=>select.add(new Option(text,value)));form.append(label);return select;}
+    const issue=selectField('What’s the main issue?',[['','Choose an issue'],['missed_infrastructure','Missing bike infrastructure'],['busy_road','Uncomfortable road'],['uncontrolled_crossing','Uncomfortable crossing or turn'],['detour','Unnecessary detour'],['wrong_direction','Incorrect direction or access'],['other','Other']]);
+    const impact=selectField('How much does it affect the ride?',[['','Choose the impact'],['minor','A small inconvenience'],['workaround','I would need a different way'],['blocked','I could not use this route']]);
+    const best=selectField('Is another option better? (optional)',[['','Haven’t compared / no preference'],...result.routes.map((r,i)=>[String(i),routeOptionLabel(i)]),['-1','None of these']]);
+    const experience=selectField('How familiar are you with this ride?',[['map_review','Only reviewing the map'],['know_area','I know these roads'],['ridden_part','I rode part of this route'],['ridden_all','I rode the whole route']]);
+    const commentLabel=document.createElement('label');commentLabel.textContent='Anything else? (optional)';const comment=document.createElement('textarea');comment.maxLength=4000;comment.rows=3;commentLabel.append(comment);form.append(commentLabel);
+    const send=document.createElement('button');send.type='submit';send.className='text-button';send.textContent='Send details';form.append(send);followup.append(form);
+    preference.drafts ||= {};
+    const draft=preference.drafts[key] ||= {submission:randomSessionId()};
+    for(const [name,control] of Object.entries({issue,impact,best,experience,comment}))if(draft[name]!==undefined)control.value=draft[name];
+    form.addEventListener('input',()=>{for(const [name,control] of Object.entries({issue,impact,best,experience,comment}))draft[name]=control.value;rememberTrip();});
+    let submission=draft.submission;
+    function updateReaction(){const current=preference.reactions[key];const negative=current?.reaction==='needs_work';issue.parentElement.hidden=impact.parentElement.hidden=!negative;issue.required=impact.required=negative;followup.hidden=!current;detailHeading.textContent=negative?'Help improve this route (optional)':'What worked well? (optional)';actions.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reaction===current?.reaction)));}
+    for(const [reaction,label] of [['would_ride','👍 Would ride'],['needs_work','👎 Needs work']]){
+      const button=document.createElement('button');button.type='button';button.className='quiet-button';button.dataset.reaction=reaction;button.textContent=label;
+      button.onclick=async()=>{
+        if(preferenceBusy)return;preferenceBusy=true;actions.querySelectorAll('button').forEach(b=>b.disabled=true);confirmation.textContent='Saving your reaction…';
+        try{await submitRouteReaction(option,reaction,requestId);if(result?.request_id===requestId){preference.reactions[key]={reaction};rememberTrip();confirmation.textContent='Reaction saved ✓ You can change your answer.';updateReaction();followup.open=reaction==='needs_work';}}
+        catch(error){confirmation.textContent=error.message;}
+        finally{preferenceBusy=false;actions.querySelectorAll('button').forEach(b=>b.disabled=false);if(!preferenceBox.isConnected&&result?.request_id===requestId)render();}
+      };actions.append(button);
     }
-    choose.onclick=()=>confirmPreference(active);none.onclick=()=>confirmPreference(-1);
-    choose.disabled=none.disabled=reason.disabled=preferenceBusy;
-    actions.append(choose,none);preferenceBox.append(question,guidance,reasonLabel,reason,actions,confirmation);el('plan-options').append(preferenceBox);
+    form.onsubmit=async event=>{
+      event.preventDefault();if(preferenceBusy)return;const negative=preference.reactions[key]?.reaction==='needs_work';
+      if(negative&&issue.value==='other'&&comment.value.trim().length<10){confirmation.textContent='Add a short comment describing the issue.';comment.focus();return;}
+      preferenceBusy=true;send.disabled=true;confirmation.textContent='Sending your details…';
+      try{
+        const crossing=negative&&issue.value==='uncontrolled_crossing';
+        const response=await fetch('/api/product-feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({submission_id:submission,anonymous_visitor_id:productVisitorId(),anonymous_session_id:productSessionId(),route_request_id:requestId,selected_option:option,category:crossing?'crossing':'route',issue_code:negative?issue.value:'worked_well',impact:negative?impact.value:'no_problem',ride_experience:experience.value,message:comment.value})});
+        const body=await response.json();if(!response.ok)throw Error(body.error||'Could not save your details. Please try again.');
+        if(best.value!=='')await submitRoutePreference(Number(best.value),'unspecified',requestId);
+        confirmation.textContent='Thank you. Your details are saved.';submission=randomSessionId();draft.submission=submission;rememberTrip();followup.open=false;
+      }catch(error){confirmation.textContent=error.message;}
+      finally{preferenceBusy=false;send.disabled=false;}
+    };
+    if(saved)confirmation.textContent='Reaction saved ✓ You can change your answer.';
+    updateReaction();preferenceBox.append(question,routeCaption,actions,confirmation,followup);el('plan-options').append(preferenceBox);
     routeLayer=L.layerGroup().addTo(map);let chosen;
     result.routes.forEach((r,i)=>{
       const selected=i===active, layer=L.geoJSON(r.geojson,{pane:'planned-route',style:f=>({color:selected?(f.properties.last_resort?'#b54728':'#145b68'):'#7f9da8',weight:5,opacity:selected ? 0.68 : 0.48,dashArray:selected&&f.properties.category.startsWith('ordinary_')?'9 5':null}),onEachFeature:(f,l)=>{

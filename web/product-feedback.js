@@ -16,7 +16,7 @@ async function initProductFeedback(getTrip) {
   el('open-feedback').disabled=false;
   el('open-feedback').onclick=()=>{
     trackProductEvent('feedback_opened');trip=getTrip();edit();setAppNotice(el('feedback-status'),'');
-    el('feedback-trip-note').textContent=(trip?.token||trip?.requestId)?'Submitting feedback includes exact trip points, all route options and calculations. These help us test and improve routing.':'No trip is available. General feedback includes your answers only.';
+    el('feedback-trip-note').textContent=(trip?.token||trip?.requestId)?'Submitting feedback includes exact trip points, all route options and calculations. These help me test and improve routing.':'No trip is available. General feedback includes your answers only.';
     const routes=trip?.routes||[];el('feedback-option-field').hidden=!routes.length;el('feedback-option').replaceChildren();routes.forEach((r,i)=>el('feedback-option').add(new Option(`${routeOptionLabel(i)} · ${r.miles.toFixed(1)} mi`,String(i))));el('feedback-option').value=String(trip?.selected??0);
     dialog.showModal();
   };
@@ -29,7 +29,7 @@ async function initProductFeedback(getTrip) {
     ...((trip?.token||trip?.requestId)?{route_token:trip?.token,route_request_id:trip?.requestId,selected_option:trip?.routes?.length?Number(el('feedback-option').value):null}: {})};}
   form.onsubmit=async event=>{
     event.preventDefault();if(busy)return;const data=payload();
-    if(['other','feature_request','routing_criterion'].includes(data.issue_code)&&(data.message+data.expected_outcome).trim().length<10){setAppNotice(el('feedback-status'),'Add a short description so we understand what you mean.','warning');el('feedback-message').focus();return;}
+    if(['other','feature_request','routing_criterion'].includes(data.issue_code)&&(data.message+data.expected_outcome).trim().length<10){setAppNotice(el('feedback-status'),'Add a short description so I understand what you mean.','warning');el('feedback-message').focus();return;}
     if(data.issue_code!=='routing_criterion'&&(data.issue_code==='worked_well')!==(data.impact==='no_problem')){setAppNotice(el('feedback-status'),'Choose a matching description and impact.','warning');return;}
     if(!reviewed){
       const answers=[
@@ -38,7 +38,7 @@ async function initProductFeedback(getTrip) {
         ['How did this affect you?',q.impacts[data.impact]],
         ['How familiar are you with this ride?',['route','crossing'].includes(data.category)?q.experience[data.ride_experience]:''],
         ['Which route option?',data.share_trip&&trip?.routes?.length?el('feedback-option').selectedOptions[0]?.textContent:''],
-        ['Anything else we should know?',redact(data.message)],
+        ['Anything else to add?',redact(data.message)],
         [el('feedback-expected-label').textContent,redact(data.expected_outcome)],
         ['Road or crossing',redact(data.road_context)]
       ];

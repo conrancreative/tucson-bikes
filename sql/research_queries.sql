@@ -51,3 +51,21 @@ from latest l
 join route_research_requests r on r.request_id = l.route_request_id
 order by l.received_at desc;
 -- preferred_option: 0 = suggested, 1/2 = alternatives, -1 = none acceptable.
+
+-- Latest assessment per browser/trip/option. A positive assessment is not a best-route choice.
+with latest as (
+  select distinct on (route_request_id, anonymous_visitor_id, properties->>'option_index')
+    route_request_id, anonymous_visitor_id, properties, received_at
+  from product_events
+  where event_name = 'route_reaction_submitted'
+  order by route_request_id, anonymous_visitor_id, properties->>'option_index',
+    session_sequence desc nulls last, received_at desc, event_id desc
+)
+select r.model_snapshot->>'version' as model_version
+  , (l.properties->>'option_index')::integer as option_index
+  , l.properties->>'reaction' as reaction
+  , count(*) as responses
+from latest l
+join route_research_requests r on r.request_id = l.route_request_id
+group by 1, 2, 3
+order by 1, 2, 3;
