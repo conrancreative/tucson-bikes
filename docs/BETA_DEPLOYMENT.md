@@ -1,3 +1,43 @@
+## Source-control checkpoint — December 8, 2026
+
+Reviewed and saved the accumulated source work on `bicycle-access-rules` using Tom Conran <tom@thomaspconran.com>, authenticated as conrancreative. Code commits have been pushed; this documentation checkpoint is the final commit in the same batch. No main merge, deployment, runtime rebuild, database migration or user-record change was performed in this checkpoint task.
+
+GitHub reports the repository has moved to https://github.com/conrancreative/tucson-bikes. The existing origin URL redirects successfully; the checkout remains /Users/tom/tucson-crime-pipeline. No resource/remote rename was performed.
+
+Validation:166Python tests passed (2hosted skipped),5frontend and22Worker tests passed, frontend build and shell/JS checks passed. Candidate-file scan found no private.env values, credential URIs, private keys or GitHub tokens. Secrets, local AGENTS.md, generated CSS, build/native data and private backups remain ignored. Private pending research identifiers are kept only in local instructions. Planner HTML formatting was verified to preserve semantic content and committed separately.
+
+Code commits:
+- `7d1db73` Preserve Tucson city bikeway coverage and boulevard continuity
+- `884d4e9` Add infrastructure-first OSRM export and local comparison tools
+- `57d6299` Package native OSRM for beta routing and research provenance
+- `fe215d5` Reduce mobile map renderer memory and recover basemap failures
+- `7ec091b` Collect per-route reactions and optional structured feedback
+- `ee139f0` Preserve route planner HTML formatting
+- `0897a40` Refine methodology release notes and first-person site copy
+
+All source files are accounted for; historical “uncommitted” statements below describe earlier sessions. Exact original diff/untracked contents and local instructions were preserved in a private checkpoint backup before commits. Next task remains diagnosis of the latest one-option route feedback, not automatic policy changes or deployment.
+
+## Wheat cruiser release label and changelog — December 7, 2026
+
+User selected `12 wheat cruiser` for the OSRM release. This corrects the release label, not routing behavior. Backend result metadata, packaged research model/config, public methodology, exporter and repository references now use that name. Prior model11 records are unchanged. Every subsequent actual model release gets a new number and a new lowercase Catan/bicycle nickname, without dashes.
+
+Deployed Worker `06f722fb-9de8-4a7c-90c1-af6d226575c2`, backend build `e618cbdb4c082259057d21c32f8f5ea42865bb7fe538bcd625c47d557cd2cb19`, image digest `sha256:6b9fc4f48599b129bc5816b6e465b16dd79484a741f3a23230be0dfcbf22575e`. Methodology /routes/methodology/#changelog has a nontechnical OSRM release note with change, reason, benefits and deployed date December7,2026. Verified at390px, no horizontal overflow. Screenshot ~/.cache/tucson-bikes/wheat-cruiser-release/changelog-mobile.jpg.
+
+Updated3 existing beta route requests: both model_snapshot and result_snapshot labels. No matching feedback/event/retention records. Exact-value recursive metadata replacement only; no geometry, calculations, identity, payload dedupe hashes or original execution fingerprints changed. Private mode600 before-values backup at ~/.cache/tucson-bikes/model12-rename/. No schema/grant changes. Live route/event/feedback integration verified correct model12/policy4 and cleaned its exact synthetic QA rows; example cold4.57s, repeat0.84s (not latency guarantees). Six focused native tests passed. Source changes remain uncommitted.
+
+## OSRM beta deployed — December 7, 2026
+
+Supersedes the December 3 pause and older live-status notes below. User resumed rollout. Live beta now uses the custom infrastructure-first OSRM engine, model `12 wheat cruiser`, policy 4, city-only graph `graph-20261130T203959Z`. Native runtime build `bd4607c6915c2a154ecce49320112576de6b5f2732c6209ca9a8ba1e934a164a`; container image digest `sha256:6c91857321b537a4880c8a2bb0f3f2a897e0896147faa8fa0551456f285b9c71`. Initial Worker version `2d858327-79da-498d-a22f-b92378203246`; a subsequent methodology-only release preserves that container build Final Worker version `56e56051-9b31-4fba-8b1f-19e56a2c02d1`; only methodology HTML/JS changed in the follow-up.
+
+- Progressive infrastructure tiers, weighted exposure, >35mph receiving-road left-turn prohibition, unknown-speed warnings and separately labelled endpoint approaches are deployed. ETA at 9mph does not rank routes. This is custom OSRM, not stock bicycle duration ranking.
+- All 165 Python tests passed (2 hosted tests skipped); 5 basemap and 22 Worker tests passed. Real Linux/amd64 container starts and stays around149MiB in the local idle sample; no Python graph construction at request time.
+- Packaged runtime config now matches public model12/policy4, including native profile hash. Research provenance records OSRM engine and manifest fingerprint. Real HTTP route/event/feedback writes passed against approved beta Supabase project, then exact synthetic QA records were removed. No schema/grant changes.
+- Live Hop Shop sample returned3 options: cold HTTP10.02s (readiness7588ms, graph47ms, route298ms, engine363ms), repeat1.83s with identical routes. Actual latency depends on startup/network; not a guarantee. Suggested route uses Dodge/Glenn and no ordinary main-road metres.
+- Three shared infrastructure canvases, smaller display payload and bounded raster phone basemap are deployed. Tested live390x844: zeroWebGL, no width overflow, repeated zoom and score expansion remained stable without console errors. Route overlay adds its own canvas. Physical iPhone confirmation is STILL REQUIRED; do not claim browser viewport tests prove the real-phone crash resolved.
+- Browser planner example also tested; those are ordinary QA interactions. API smoke-test synthetic rows were removed. Tester password and owner Access remain unchanged. No email/GitHub comments sent.
+- Previous Python build/context retained at ~/.cache/tucson-bikes/rollback-before-osrm-20261203/{beta,wrangler.jsonc}. Full rollback must restore old image/build, not just an arbitrary Worker revision.
+- Local comparison ports5001/5002 remain available. PackagedQA8081 and temporary staticQA8015 were stopped after verification. Current source edits remain on bicycle-access-rules, uncommitted (including pre-existing user HTML formatting). Do not merge main without a deliberate source review. Local npm preview remains the legacy comparison unless explicitly configured; live beta is OSRM.
+
 # Tucson Bikes beta deployment
 
 Deployed and verified November 29, 2026 at https://beta.thomaspconran.com/routes/. Owner dashboard sign-in is the remaining manual access check.
@@ -80,3 +120,5 @@ Anonymous requests to /research/ and /api/research-summary both redirect to bill
 November 29 updates: OSM tiles use the canonical HTTPS host and strict-origin-when-cross-origin policy, sending only site origin on cross-site requests. A live browser check confirms real map imagery renders. Backend response/research JSON now includes graph-load, route-calculation, annotation, engine-total, cache-hit and container-readiness timings. Each immutable backend build gets its own named singleton so code updates take effect; older instances idle out.
 
 Latest cold timing check: 51.45s HTTP, 7.122s container readiness, 31.374s graph load, 9.533s route calculation, 1.285s annotation; repeated request 1.90s. Five-minute keepwarm mitigates frequency; it does not remove cold starts or guarantee short calculation times for every journey. Backend build identity is calculated by export_beta_bundle.py and pins the named singleton per release.
+
+December3 mobile stability hotfix: Worker cb08fdfd-c556-4ada-af7f-0fb1c45c0fa2, only quiet-basemap.js changed; --containers-rollout none preserved backend image/build. Phones use bounded raster tiles, desktop vector is bounded and recovers after context loss. Five frontend regression tests and22Worker tests passed; live narrow-screen zoom verified. Physical-phone confirmation pending.

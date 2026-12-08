@@ -1,3 +1,73 @@
+## Source-control checkpoint — December 8, 2026
+
+Reviewed and saved the accumulated source work on `bicycle-access-rules` using Tom Conran <tom@thomaspconran.com>, authenticated as conrancreative. Code commits have been pushed; this documentation checkpoint is the final commit in the same batch. No main merge, deployment, runtime rebuild, database migration or user-record change was performed in this checkpoint task.
+
+GitHub reports the repository has moved to https://github.com/conrancreative/tucson-bikes. The existing origin URL redirects successfully; the checkout remains /Users/tom/tucson-crime-pipeline. No resource/remote rename was performed.
+
+Validation:166Python tests passed (2hosted skipped),5frontend and22Worker tests passed, frontend build and shell/JS checks passed. Candidate-file scan found no private.env values, credential URIs, private keys or GitHub tokens. Secrets, local AGENTS.md, generated CSS, build/native data and private backups remain ignored. Private pending research identifiers are kept only in local instructions. Planner HTML formatting was verified to preserve semantic content and committed separately.
+
+Code commits:
+- `7d1db73` Preserve Tucson city bikeway coverage and boulevard continuity
+- `884d4e9` Add infrastructure-first OSRM export and local comparison tools
+- `57d6299` Package native OSRM for beta routing and research provenance
+- `fe215d5` Reduce mobile map renderer memory and recover basemap failures
+- `7ec091b` Collect per-route reactions and optional structured feedback
+- `ee139f0` Preserve route planner HTML formatting
+- `0897a40` Refine methodology release notes and first-person site copy
+
+All source files are accounted for; historical “uncommitted” statements below describe earlier sessions. Exact original diff/untracked contents and local instructions were preserved in a private checkpoint backup before commits. Next task remains diagnosis of the latest one-option route feedback, not automatic policy changes or deployment.
+
+## Route reactions ready — December 7, 2026
+
+Simplified Would ride / Needs work reactions and optional structured follow-up are live. Dashboard separates latest per-option reactions from best-route preferences. Existing feedback/usage tables remain private. Next: review specific journeys for routing-policy decisions and map coverage; no new routing weights were applied with this UX release. Full verification and release details: docs/SESSION_HANDOFF.md.
+
+## Current beta model — December 7, 2026
+
+`12 wheat cruiser` is deployed. Methodology now includes a dated OSRM changelog. Three existing beta research requests were relabelled, verified along with new live route/feedback/event writes. See docs/SESSION_HANDOFF.md for deployment IDs and private rollback backup. Routing rules are unchanged by the rename.
+
+## Model release naming — December 7, 2026
+
+Every model release increments the number AND receives a new lowercase Catan/bicycle name, without dashes. Current beta release is `12 wheat cruiser`. The name corrects this release label; it is not a new routing model. This is a naming-only release; routing rules and weights are unchanged. Preserve historical research snapshots and release history. Future releases must not reuse the prior nickname.
+
+## Beta rollout complete — December 7, 2026
+
+Supersedes older paused/live-status entries below. Beta now runs infrastructure-first OSRM model12 (`12 wheat cruiser`), city-only, with >35mph left-turn exclusions and unknown-speed warnings. Runtime build bd4607c6915c2a154ecce49320112576de6b5f2732c6209ca9a8ba1e934a164a. Live route/feedback/event research linkage verified; 165 Python,5frontend and22Worker tests passed. Cold sample10.02s; repeat1.83s. Mobile shared-renderer changes are deployed and narrow-screen zoom tested; physical iPhone confirmation remains next. Full details, rollback and limitations: docs/SESSION_HANDOFF.md.
+
+## Paused beta rollout — December 3, 2026
+
+OSRM infrastructure-first candidate built locally; beta NOT switched. User requested pause. Candidate policies/tests/artifacts, rollback and exact next steps are recorded at the top of docs/SESSION_HANDOFF.md. Resume only when requested. Current live beta is still Python with the earlier mobile basemap hotfix.
+
+## Approved routing rules — December 3, 2026
+
+- Exclude left turns onto streets posted ABOVE 35 mph, even with a verified protected bicycle crossing, dedicated bicycle turn phase or traffic signal. No exception for now. Exactly 35 mph does not trigger this exclusion. Unknown receiving-road speed needs a separate decision; do not silently assume it is below threshold.
+- Split painted bicycle lanes into below 35 mph and 35 mph or above, with the slower group preferred. Preserve bike infrastructure priority over ordinary roads.
+- Bike infrastructure and lowest stress take precedence over journey time. Facility hierarchy remains under review.
+- Mobile reload/crash issue persists after the December 3 renderer hotfix. Track separately from routing performance and verify on a real phone before the planned OSRM/new-logic rollout. Do not claim OSRM alone fixes map rendering.
+
+These are approved decisions, NOT implemented or deployed routing behavior yet. Live beta remains on Python; OSRM remains a local comparison.
+
+## Current priority — December 3, 2026
+
+Mobile zoom/reload stability hotfix deployed to beta (frontend-only; Python backend unchanged). See latest docs/SESSION_HANDOFF.md entry. Next agreed discussion: routing must prioritize bicycle infrastructure and lowest stress even when longer; time is informational. Stock OSRM remains local baseline, not the approved product ranking.
+
+## OSRM local baseline ready — December 1, 2026
+
+Standard OSRM bicycle routing on the curated city network is ready for local review at http://localhost:8013/osrm/. Live beta unchanged. No custom stress/infrastructure-first weights applied. Benchmark and product tradeoffs, commands and remaining checks: docs/OSRM_LOCAL.md. See the latest checkpoint at the top of docs/SESSION_HANDOFF.md.
+
+## Boulevard coverage repair — November 30, 2026
+
+Local city-only graph `graph-20261130T200608Z` replaces the legacy buffered graph for local testing; live beta is unchanged. General fixes handle boulevard corridors across street names, multiple contiguous PAG records per OSM edge, explicit shared-use physical types within boulevard corridors, bicycle barriers/bollards on supported bicycle connections, and small geometric traffic circles missing roundabout tags. Access and turn restrictions remain enforced; no synthetic links or commute-specific routing overrides were added.
+
+All 175 in-city PAG boulevard source sections are retained. Measured source-length coverage improved from 92.895% to 99.734%; fully covered source sections increased from 144 to 166. This includes corrected audit accounting as well as graph tagging repairs, and is not a claim of real-world completeness. Nine geometric flags remain, mostly small alignment discrepancies. Treat has 9.35m of remaining geometric discrepancy at Christmas/Fort Lowell.
+
+`verify_boulevard_connectivity.py` verifies restriction-aware travel along the northern Treat corridor from Rillito to Broadway, both directions: 4.549/4.546 miles, zero ordinary-road meters, seven matched controlled crossings. This is a diagnostic bicycle-only subgraph check, not a guarantee the full production search always chooses that corridor. Separate southern Treat source components remain separate; no connection is invented.
+
+Audit and witness artifacts: ~/.cache/tucson-bikes/infra-audit/tucson-city/. Review at http://localhost:8012/ using “Treat: checked connected path”. Local planner runs at http://localhost:8000/routes/. The 35m corridor window is diagnostic matching scope, not a geographic routing buffer.
+
+Pending policy decision: PAG 8186 near Michigan/I-19 overlaps OSM sidewalks with bicycle=yes (ways 825294779 and 643175009). Earlier policy requires explicit shared-use status for sidewalks; it remains excluded until Tom answers whether PAG boulevard designation plus explicit bicycle permission qualifies. No answer means no policy change. Retain this remaining gap honestly.
+
+Do not deploy before local review. Two unrelated modified files, web/routes/index.html and web/routes/methodology/index.html, were present during this work; do not stage or overwrite them as part of this repair.
+
 ## Approved city-only infrastructure gate — November 30, 2026
 
 Tucson city only; remove the three-mile buffer from future builds. Before OSRM, account for every PAG bikeway section inside the city, every bike boulevard corridor, and Tom’s reviewed 6th Avenue protected lane coordinates (Speedway to 7th Street). No unmatched records may be silently dropped or declared complete. `config/infrastructure_requirements.json` records this acceptance target. `audit_bike_infrastructure.py` audits city-only source/tag coverage against the existing graph without modifying it. Existing buffer-scoped graph artifacts are legacy inputs, not the new approved geography.
@@ -621,3 +691,33 @@ standard-1 (4GiB,0.5vCPU) is a benchmark candidate, not an approved performance
 result or fixed monthly quote. config/beta_hosting_plan.json records the prepared
 configuration/cost rates; no paid service or beta project created. Production
 is unchanged. Actual Cloudflare deployment files/runtime still require work.
+
+## PAG connection policy approved — November 30, 2026
+
+Tom explicitly approved PAG-designated bicycle connections with or without OSM bicycle permission. Actual aligned agency matches now qualify on OSM footways/sidewalks, including conflicting bicycle=no/dismount tags. Unmatched sidewalks remain excluded/reviewed. Preserve private access, construction, node barriers, travel directions and turn restrictions. Preserve original physical/source classifications instead of inventing shared-use labels. This supersedes the earlier pending Michigan/I-19 decision.
+
+Verification: local graph graph-20261130T201928Z rebuilt under the approved PAG connection policy. Boulevard measured source-length coverage is now 99.921% (175 source sections, 166 fully covered; residual geometric flags remain). Treat remains 4.549/4.546 miles bidirectional with zero ordinary meters; this rebuilt diagnostic matches six controlled crossings, superseding the earlier count of seven. 152 Python tests pass, two hosted checks skipped. Audit refreshed; live beta unchanged.
+
+## Consistent boulevard scoring — November 30
+
+Tom requires crossings, roundabouts and incomplete-tag sections on a verified bike boulevard to retain the same boulevard score. Named OSM bicycle relation membership can now bridge PAG geometry offsets when the specific corridor name agrees and at least two distinct member ways have actual PAG boulevard matches. No proximity-only inheritance or new links. Existing access, direction and restriction checks remain. Physical source classifications stay intact; routing category is bike_boulevard for confirmed corridor members, multiplier exactly 1.25 without speed/lane/unknown-attribute surcharges. Unverified crossing movements within the same identified boulevard have zero extra preference penalty, but are explicitly marked unverified and never counted as verified signals. Different-corridor crossings retain existing penalties. Reviewed completed-project precedence remains first. Methodology text updated.
+
+Verified graph graph-20261130T202634Z: Fort Lowell side-street OSM ways 1222331041 / 1443949517 and crossing 1443949516 all classify bike_boulevard with factor exactly 1.25, including both directions. Treat diagnostic remains connected both ways, 4.544/4.542 miles and zero ordinary-road meters. Different paths yield four/five matched controlled crossings; no unknown crossing counted as verified. 154 Python tests pass (two hosted checks skipped), methodology JS syntax check and git diff whitespace check pass. Local preview restarted with current code; live beta unchanged.
+
+## PAG 8168 bridge connection repaired — November 30
+
+Tom supplied start 32.1559997,-110.9349418 and destination 32.1548416,-110.9350973. Inspection found OSM bridge 340582356 (bicycle=designated, bridge=yes) already present. Missing traversability was an 8.913m footway segment 670967865:0 between two existing PAG 8168-matched arms, not an absent signal. Added general short existing path connector continuity: <=30m, both endpoints independently match the same PAG boulevard section, path/footway/cycleway only, retain private/barrier/direction controls. Both directed connector edges now boulevard x1.25. No synthetic edges, source-specific way-ID overrides or invented signals.
+
+Graph graph-20261130T203959Z: route across actual bridge access points (-110.9347486,32.1559268) to Bantam (-110.935359,32.1548272) is 271.1m BOTH ways, zero ordinary distance, uses bridge 340582356 and connector 670967865 (previous ~2888m detour). Exact user points lie on main-road carriageways and must not override one-way restrictions. QA artifacts pag-8168-review.json and pag-8168-bridge-check.json in city audit cache. Review CSV marked routing_connection_verified_geometry_offset_remains; raw geometric mismatch remains distinct. 155 tests pass, two hosted checks skipped. Live beta unchanged.
+
+## Boulevard manual review complete — November 30
+
+Tom confirmed PAG 8206 roundabout, both flagged PAG 8157 points, and PAG 1476 are bicycle-allowed boulevard infrastructure. Verified respective 98/228/168 source-matched directed edges all bike_boulevard x1.25; inherited Liberty circles also x1.25. Marked connected_geometry_offset; dropdown now zero unresolved boulevard reviews. All nine flags reviewed; raw geometric coverage remains 99.921%, not fabricated 100%. This completes the manual boulevard flag review only, not full all-facility readiness, full-corridor connectivity proof or live deployment.
+
+## Site voice
+
+Use first-person singular (I/my) or neutral product language throughout all user-facing website copy. Never use we/our/us or their contractions to describe this solo project. Apply this to methodology, release notes, feedback, alerts and future pages.
+
+## Changelog presentation — December 7, 2026
+
+Local review draft: date → change title → primary category → description; model name is supporting metadata. Categories: Routing Logic, Core Infrastructure, UI/UX. Feedback Driven is an additional tag when rider feedback prompted a change. Use a simple release feed with thin dividers rather than enclosing cards. The OSRM entry is Core Infrastructure. Reviewed styling and first-person copy cleanup published December 7, 2026; Worker adf77f9d-9213-4657-b752-4e5be8c5b9d1.

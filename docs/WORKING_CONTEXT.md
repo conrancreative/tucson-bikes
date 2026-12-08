@@ -1,3 +1,18 @@
+## CURRENT CHECKPOINT — December 8, 2026
+
+Read this section first; older notes below are historical and can conflict. Read only files relevant to the current task, not the entire history.
+
+- Repo /Users/tom/tucson-crime-pipeline, current branch bicycle-access-rules. December8 source checkpoint: all62 changed/new files reviewed and preserved across8 logical commits, pushed as Tom Conran <tom@thomaspconran.com>; working tree clean after final delivery. No merge/deployment. GitHub redirects the existing origin to conrancreative/tucson-bikes; local checkout path and origin configuration are unchanged. See the latest docs/SESSION_HANDOFF.md section for commit groups and verification.
+- Live beta https://beta.thomaspconran.com/routes/ uses custom infrastructure-first OSRM, model12 wheat cruiser. Worker a586ed6b-8e5f-4642-b73e-5e81696210f9; backend build5d5fd569a8a5594fc83366542dc76424666ccba7147dbda7e4ea37f1e6d733a7. Latest simplified feedback is deployed and verified.
+- City-only, zero buffer. Source precedence: reviewed completed projects/confirmed facilities > PAG > OSM. Lowest required infrastructure tier wins before weighted exposure; ETA9mph is display-only. Painted lanes split at35mph. Left turns onto roads above35mph prohibited; unknown speed allowed with warning.
+- Local GIS database tucson_bikes_local. Separate approved beta research Supabase connection in gitignored.env. Never repoint GIS DATABASE_URL to research. Private exacttrip/event/feedback data180days. Browser ID is pseudonymous, not verified identity.
+- Reactions Would ride / Needs work save immediately per option; optional structured follow-up uses product_feedback; best alternative uses separate route_preference_submitted. Latest-per-option reactions, latest-per-trip choices; do not conflate either with actual riding.
+- Tom reports Dec8 mobile is much faster and crashes less. This is improvement, NOT confirmation crashes are eliminated.
+- Site copy uses I/my or neutral language, never we/our/us. Release names are lowercase Catan+bike terms, no dashes, new number/name for actual model releases. Current12 wheat cruiser. Changelog hierarchy date,title,category,description; Routing Logic/Core Infrastructure/UI/UX primary, Feedback Driven supplementary.
+- Latest pending investigation: the December 8 one-option feedback submission. Its exact request identifier and lookup details are kept in local AGENTS.md, not published here. Query its private saved snapshots to reproduce; distinguish native candidate generation, fixed anchors/tier exclusions, restrictions, frontend filtering and saved snapshots/cache. Explain the evidence before proposing policy changes; diagnosis alone does not authorize implementation/deployment.
+- Next workflow: reviewed source checkpoint first, then one routing/coverage case at a time. Investigate the one-option request before returning to older HopShop/Treat examples. Preserve general rules; no commute-specific overrides without a deliberate reviewed reason.
+- Checkpoint reran166Python (2hostedskipped),5frontend and22Worker passed. Live reaction/feedback/preference persistence and UI drafts tested; synthetic test records removed. More detail/rollback in docs/SESSION_HANDOFF.md; product direction PROJECT_PLAN.md. Historical local preview can still use Python/model11, so verify runtime rather than assuming localhost matches beta.
+
 # Tucson Bikes: compact working context
 
 November29 owner confirms dashboard email one-time PIN login works as
