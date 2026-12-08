@@ -48,7 +48,7 @@ class RouteCacheTests(unittest.TestCase):
   from unittest.mock import Mock
   from collections import OrderedDict
   router=PackagedRouter.__new__(PackagedRouter)
-  router.lock=threading.Lock();router.results=OrderedDict();router.area=Mock();router.version='test'
+  router.lock=threading.Lock();router.results=OrderedDict();router.area=Mock();router.version='test';router.release={}
   router.router=Mock();router.router.plan.return_value={'routes':[{'miles':1.0}]}
   return router
  def request(self,offset=0):

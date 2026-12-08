@@ -30,7 +30,7 @@ class PackagedRouter:
   started=time.monotonic();graph_ms=0;search_ms=0;annotation_ms=0
   request=preview_server.route_research.identify(payload)
   points=[request['start'],request['finish']]
-  if not all(self.area.covers(Point(p)) for p in points):raise ValueError('Choose both points within Tucson and the three-mile routing buffer.')
+  if self.release.get('engine')!='osrm' and not all(self.area.covers(Point(p)) for p in points):raise ValueError('Choose both points within Tucson city limits.')
   if not self.lock.acquire(blocking=False):raise ValueError('A route is already being calculated. Try again shortly.')
   try:
    key=tuple(tuple(point) for point in points)
@@ -42,21 +42,25 @@ class PackagedRouter:
    else:
     if self.router is None:
      graph_started=time.monotonic()
-     artifact=BUNDLE/self.version/'graph.pickle'
-     if hashlib.sha256(artifact.read_bytes()).hexdigest()!=self.release['graph_sha256']:raise ValueError('Graph integrity check failed.')
-     # Trusted build artifact only, never browser-provided.
-     with artifact.open('rb') as stream:data=pickle.load(stream)
-     model=json.loads((ROOT/'config/routing_model.json').read_text())
-     policy=json.loads((ROOT/'config/routing_policy.json').read_text())
-     if data['metadata']['engine_sha256']!=local_router.ENGINE_SHA256:raise ValueError('Graph engine mismatch.')
-     if data['metadata']['model_sha256']!=hashlib.sha256((ROOT/'config/routing_model.json').read_bytes()).hexdigest():raise ValueError('Graph model mismatch.')
-     self.router=local_router.Router(data,policy,model)
+     if self.release.get('engine')=='osrm':
+      from native_router import NativeRouter
+      self.router=NativeRouter(BUNDLE/'osrm')
+     if self.release.get('engine')!='osrm':
+      artifact=BUNDLE/self.version/'graph.pickle'
+      if hashlib.sha256(artifact.read_bytes()).hexdigest()!=self.release['graph_sha256']:raise ValueError('Graph integrity check failed.')
+      # Trusted build artifact only, never browser-provided.
+      with artifact.open('rb') as stream:data=pickle.load(stream)
+      model=json.loads((ROOT/'config/routing_model.json').read_text())
+      policy=json.loads((ROOT/'config/routing_policy.json').read_text())
+      if data['metadata']['engine_sha256']!=local_router.ENGINE_SHA256:raise ValueError('Graph engine mismatch.')
+      if data['metadata']['model_sha256']!=hashlib.sha256((ROOT/'config/routing_model.json').read_bytes()).hexdigest():raise ValueError('Graph model mismatch.')
+      self.router=local_router.Router(data,policy,model)
      graph_ms=(time.monotonic()-graph_started)*1000
     search_started=time.monotonic()
-    result=self.router.plan(*[{'metric':list(PROJECT.transform(*p))} for p in points])
+    result=self.router.plan(*points) if self.release.get('engine')=='osrm' else self.router.plan(*[{'metric':list(PROJECT.transform(*p))} for p in points])
     search_ms=(time.monotonic()-search_started)*1000
     annotation_started=time.monotonic()
-    annotate(result,self.router)
+    if self.release.get('engine')!='osrm':annotate(result,self.router)
     annotation_ms=(time.monotonic()-annotation_started)*1000
     # Cache only the reusable calculation, never a browser ID, request ID or token.
     result.pop('request_id',None);result.pop('feedback_token',None);result.pop('performance',None)
@@ -103,6 +107,11 @@ class BetaHandler(preview_server.PreviewHandler):
  def do_GET(self):
   if not self.permitted('GET'):return
   if urlsplit(self.path).path=='/health':
+   if (BUNDLE/'osrm').exists():
+    try:
+     from urllib.request import urlopen
+     urlopen('http://127.0.0.1:5000/nearest/v1/bike/-110.955,32.221',timeout=1).close()
+    except OSError:self.send_error(503);return
    body=b'{"ready":true}';self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body);return
   super().do_GET()
  def do_HEAD(self):

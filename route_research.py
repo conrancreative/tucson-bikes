@@ -33,7 +33,7 @@ def begin(connection,data,model,policy,graph_version,environment="local"):
 def finish(connection,identifier,result,duration_ms,graph_version,error_code=None):
  snapshot={k:v for k,v in result.items() if k not in ('data','feedback_token')}
  meta=result.get('data',{})
- provenance={k:meta.get(k) for k in ('built_at','engine_sha256','model_sha256','database_fingerprint','classification_precedence')}
+ provenance={k:meta.get(k) for k in ('built_at','engine','engine_sha256','model_sha256','database_fingerprint','classification_precedence','native_manifest_sha256')}
  with connection.cursor() as c:
   c.execute('''update route_research_requests set completed_at=now(),outcome=%s,duration_ms=%s,error_code=%s,
    graph_version=coalesce(%s,graph_version),provenance=%s,result_snapshot=%s where request_id=%s and outcome='pending' ''',
