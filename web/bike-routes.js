@@ -5,7 +5,8 @@
   const colors=BIKE_INFRA_COLORS;
   // Source precedence must survive category toggles and Leaflet redraw order.
   const sourcePanes={osm:'infra-osm',pag:'infra-pag',project_override:'infra-reviewed'};
-  Object.entries(sourcePanes).forEach(([source,name],i)=>{map.createPane(name);map.getPane(name).style.zIndex=410+i*10;});
+  const sourceRenderers={};
+  Object.entries(sourcePanes).forEach(([source,name],i)=>{map.createPane(name);map.getPane(name).style.zIndex=410+i*10;sourceRenderers[source]=L.canvas({pane:name,padding:.15});});
   const aliases={'Bike Lane - Frontage Road':'Bike Lane','OSM cycleway':'Shared-Use Path','OSM cycle track':'Separated Bike Lane','OSM bicycle street':'Bike Boulevard','OSM bicycle lane':'Bike Lane','OSM shared-lane markings':'Bike Route','OSM bicycle route':'Bike Route'};
   // Browser bars and the iOS keyboard can resize the visual viewport without
   // a window resize. Keep the map shell tied to the actually visible space.
@@ -62,14 +63,14 @@
       Object.entries(sourcePanes).forEach(([source,pane])=>{
         const records=features.filter(f=>(f.properties.source||'pag')===source);
         if(!records.length)return;
-        L.geoJSON(records,{pane,renderer:L.canvas({pane,padding:.5}),style:{color:colors[type],weight:source==='osm'?1.5:2.5,opacity:.5},onEachFeature:(f,l)=>l.bindPopup(bikewayPopup(f.properties.street||type,type,source==='project_override'?'Reviewed infrastructure update':source==='pag'?'PAG classification':'OSM fallback'),{className:'bikeway-popup-shell',maxWidth:240})}).addTo(layer);
+        L.geoJSON(records,{pane,renderer:sourceRenderers[source],style:{color:colors[type],weight:source==='osm'?1.5:2.5,opacity:.5},onEachFeature:(f,l)=>l.bindPopup(bikewayPopup(f.properties.street||type,type,source==='project_override'?'Reviewed infrastructure update':source==='pag'?'PAG classification':'OSM fallback'),{className:'bikeway-popup-shell',maxWidth:240})}).addTo(layer);
       });
       const label=document.createElement('label'),checkbox=document.createElement('input'),swatch=document.createElement('span');checkbox.type='checkbox';checkbox.checked=el('route-network').checked;swatch.className='layer-swatch';swatch.style.background=colors[type];label.append(checkbox,swatch,document.createTextNode(type));el('route-filters').append(label);groups.set(type,{layer,checkbox});checkbox.onchange=()=>{syncNetwork();trackProductEvent('layer_changed',{layer:'facility_type',enabled:checkbox.checked});};
     });
     crossings=L.geoJSON(data.crossings,{pointToLayer:(f,ll)=>L.marker(ll,{title:'Push-button crossing',icon:L.divIcon({className:'crossing-marker',html:'<span aria-hidden="true">🚦</span>',iconSize:[26,26],iconAnchor:[13,13]})}),onEachFeature:(f,l)=>l.bindPopup(`<strong>Push-button crossing</strong><p>${esc([f.properties.Street,f.properties.Intersecti].filter(Boolean).join(' / '))}</p>`)});
     renderStations(data.stations);
     refreshStations();
-    wards=drawWards(map,data.wards,undefined,false);refresh();el('route-data-status').textContent='Routes cover Tucson and the surrounding three-mile area.';
+    wards=drawWards(map,data.wards,undefined,false);refresh();el('route-data-status').textContent='Routes cover Tucson city limits.';
   }).catch(error=>el('route-data-status').textContent=error.message);
   window.addEventListener('resize',()=>map.invalidateSize());
 })();
