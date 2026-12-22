@@ -27,7 +27,7 @@ export function search(map,reset,notify){
     active=1-i
     markers[i]?.remove()
     if(p?.xy){
-      const marker=new Marker({color:i?'#C2410C':'#0E7490',draggable:true}).setLngLat(p.xy).addTo(map)
+      const marker=new Marker({color:i?'#E09F1F':'#2A7B76',draggable:true}).setLngLat(p.xy).addTo(map)
       marker.getElement().classList.add('endpoint')
       markers[i]=marker
       marker.on('dragend',()=>pin(i,marker.getLngLat().toArray()))

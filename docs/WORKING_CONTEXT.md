@@ -1,5 +1,7 @@
 ## CURRENT CHECKPOINT — December 22, 2026
 
+- ¡Vamos! frontend refresh: cotton/oatmeal cards, pine controls, gold route with pine casing, teal boulevards, slate dashed traffic, three pointer-draggable sheet detents (20/46/85%), estimated stress segments, compact search, and live ride HUD with Recenter/End. Live ride temporarily hides context overlays. Mobile Chrome smoke check passed with simulated GPS; Vite build passed with the existing MapLibre bundle-size warning.
+
 - Local branch `bicycle-access-rules`. Vite + Tailwind + MapLibre on the public theft dashboard at `/` and mobile planner at `/routes/`. No push or deployment.
 - Run `npm ci`, `./run_valhalla_local.sh`, then `npm run dev` or `npm run build && npm run preview`. Built preview at http://127.0.0.1:4173/routes/ and example at http://127.0.0.1:4173/routes/?plan=hop-shop. Vite starts its own local Python API. The old static Python preview cannot serve Vite modules.
 - Vite forces local research storage. Earlier browser smoke checks inherited the beta research environment and may have sent anonymous page-view and feedback-open events. No beta feedback submission. Hosted feedback uses the existing private research connection and server-owned trip tokens. Crime/ward reads use the public Supabase client.

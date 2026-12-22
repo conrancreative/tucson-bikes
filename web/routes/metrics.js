@@ -32,21 +32,22 @@ export function stress(p){
   if(['Bike Lane','Bike Lane - Frontage Road'].includes(p.facility_type))return 'lane'
   if(['Bike lane on busy road','Shared lane (mixed traffic)','Bike Route'].includes(p.facility_type))return 'traffic'
 }
-export function corridorIndex(features){
+export function corridorIndex(features,all=false){
   const segments=[]
   for(const {properties:p,geometry:g} of features){
-    if(p.facility_type!=='Bike Boulevard'&&!(p.source==='county_loop'&&stress(p)==='path'))continue
+    if(!all&&p.facility_type!=='Bike Boulevard'&&!(p.source==='county_loop'&&stress(p)==='path'))continue
     for(const line of g.type==='LineString'?[g.coordinates]:g.coordinates){
       for(let i=1;i<line.length;i++){
         const a=line[i-1],b=line[i],v=vector(a,b)
-        if(Math.hypot(...v))segments.push({a,v,minX:Math.min(a[0],b[0]),maxX:Math.max(a[0],b[0]),minY:Math.min(a[1],b[1]),maxY:Math.max(a[1],b[1])})
+        if(Math.hypot(...v))segments.push({a,v,kind:stress(p),minX:Math.min(a[0],b[0]),maxX:Math.max(a[0],b[0]),minY:Math.min(a[1],b[1]),maxY:Math.max(a[1],b[1])})
       }
     }
   }
   return new RBush().load(segments)
 }
-export function percentage(line,index){
-  let total=0,matched=0
+export function breakdown(line,index){
+  let total=0
+  const lengths={path:0,boulevard:0,lane:0,traffic:0}
   for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],len=meters(a,b),count=Math.ceil(len/15)
     const [dx,dy]=vector(a,b)
@@ -54,14 +55,17 @@ export function percentage(line,index){
     for(let j=0;j<count;j++){
       const f=(j+.5)/count,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f
       const near=index.search({minX:x-.00013,maxX:x+.00013,minY:y-.00011,maxY:y+.00011})
-      if(near.some(({a,v:[u,v]})=>{
+      const aligned=near.filter(({a,v:[u,v],kind})=>{
+        if(!kind)return false
         if(Math.abs(dx*u+dy*v)<.94*len*Math.hypot(u,v))return false
         const [px,py]=vector(a,[x,y]),t=Math.max(0,Math.min(1,(px*u+py*v)/(u*u+v*v)))
         return Math.hypot(px-u*t,py-v*t)<12
-      }))matched+=len/count
+      })
+      const kind=['path','boulevard','lane','traffic'].find(k=>aligned.some(s=>s.kind===k))||'traffic'
+      lengths[kind]+=len/count
     }
   }
-  return Math.round(100*matched/total)
+  return Object.fromEntries(Object.entries(lengths).map(([k,v])=>[k,total?100*v/total:0]))
 }
 
 const cache=new Map()

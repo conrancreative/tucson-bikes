@@ -1,10 +1,11 @@
 import {createIcons,MessageSquareText,MapPin,ArrowUpDown,Layers,LocateFixed,Plus,Minus,ChevronDown,Route,Navigation,X} from 'lucide'
 import polyline from '@mapbox/polyline'
 import {tucsonMap,LngLatBounds} from '../shared/map.js'
-import {gain,percentage,meters} from './metrics.js'
+import {gain,breakdown,meters} from './metrics.js'
 import {layers,collection} from './layers.js'
 import {search} from './search.js'
 import {rideMode} from './ride.js'
+import {sheetControls} from './sheet.js'
 import './sonoran.css'
 
 createIcons({icons:{MessageSquareText,MapPin,ArrowUpDown,Layers,LocateFixed,Plus,Minus,ChevronDown,Route,Navigation,X}})
@@ -20,11 +21,24 @@ function notify(message=''){
 const {index,thefts,drawn}=layers(map,ready,notify)
 const results=el('results'),go=el('go'),initial=go.innerHTML
 let routes=[],selected=0,token,preset='lowest',request
-function expand(show){
-  el('body').hidden=!show
-  el('handle').setAttribute('aria-expanded',show)
+const snap=sheetControls(el('sheet'),el('handle'))
+el('layers').onclick=()=>{snap('full');requestAnimationFrame(()=>el('options').scrollIntoView({block:'start',behavior:'smooth'}))}
+function collapseSearch(collapsed){
+  el('search').classList.toggle('collapsed',collapsed)
+  el('search-summary').hidden=!collapsed
+  el('search-summary').setAttribute('aria-expanded',String(!collapsed))
+  el('search-summary').querySelector('span').textContent=el('end').value||'Edit trip'
 }
-el('handle').onclick=()=>{expand(el('body').hidden);requestAnimationFrame(fit)}
+el('search-summary').onclick=()=>collapseSearch(false)
+function summary(){
+  const r=routes[selected]
+  el('summary-time').textContent=r?Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi':'Plan a ride'
+  el('summary-badges').hidden=!r
+  if(r){
+    el('low-stress').textContent=r.stress?'~'+Math.round(r.stress.path+r.stress.boulevard)+'% Low-Stress':'Low-Stress —'
+    el('risk').textContent=r.risk===undefined?'Theft reports…':r.risk===null?'Theft reports unavailable':r.risk+' thefts · ¼ mi / yr'
+  }
+}
 for(const id of ['sheet','search']){
   new ResizeObserver(()=>document.documentElement.style.setProperty(id==='sheet'?'--panel':'--search',el(id).offsetHeight+'px')).observe(el(id))
 }
@@ -46,6 +60,9 @@ function reset(){
   el('heading').textContent='Plan a ride'
   el('example').hidden=false
   notify()
+  collapseSearch(false)
+  summary()
+  snap('half')
   draw()
 }
 function fit(){
@@ -54,7 +71,7 @@ function fit(){
   for(const r of routes)for(const p of r.geometry.coordinates)bounds.extend(p)
   const mobile=innerWidth<760
   const padding=mobile?{top:el('search').offsetHeight+44,bottom:el('sheet').offsetHeight+80,left:34,right:78}:{left:440,top:75,right:98,bottom:104}
-  if(padding.top+padding.bottom>innerHeight-90){expand(false);padding.bottom=115}
+  if(padding.top+padding.bottom>innerHeight-90){padding.bottom=Math.round(innerHeight*.2)+40}
   map.fitBounds(bounds,{padding,maxZoom:17,duration:450})
 }
 const startRide=rideMode(map,notify,fit)
@@ -71,11 +88,12 @@ function select(i){
     li.textContent=s.instruction
     return li
   }))
+  summary()
   draw()
 }
 function render(destination){
   el('example').hidden=true
-  go.textContent='Start ride'
+  go.textContent='GO'
   const nearby=thefts().then(points=>points.filter(p=>meters(p,destination)<=402.336).length).catch(()=>null)
   const cards=document.createElement('div')
   cards.className='cards'
@@ -89,19 +107,36 @@ function render(destination){
     const button=document.createElement('button')
     button.innerHTML='<strong><span>'+r.miles.toFixed(1)+' mi</span><span>'+Math.max(1,Math.round(r.time/60))+' min</span></strong><div></div><small>Estimating climb and bikeway distance…</small><small>Checking nearby theft reports…</small>'
     button.querySelector('div').textContent=r.name
+    const bar=document.createElement('div')
+    bar.className='stress-bar'
+    button.append(bar)
     const [metrics,risk]=button.querySelectorAll('small')
     Promise.all([gain(r.geometry.coordinates).catch(()=>null),index]).then(([feet,tree])=>{
-      metrics.textContent=(feet==null?'Climb unavailable':'~'+feet+' ft gain')+' · '+(tree?'~'+percentage(r.geometry.coordinates,tree)+'%':'—')+' on Loop / boulevards'
+      r.stress=tree?breakdown(r.geometry.coordinates,tree):null
+      const low=r.stress?Math.round(r.stress.path+r.stress.boulevard):null
+      metrics.textContent=(feet==null?'Climb unavailable':'~'+feet+' ft gain')+' · '+(low==null?'—':low+'%')+' low-stress (est.)'
+      if(r.stress){
+        bar.replaceChildren(...Object.entries(r.stress).map(([kind,share])=>{
+          const segment=document.createElement('span')
+          segment.className=kind
+          segment.style.width=share+'%'
+          segment.title=kind+': '+Math.round(share)+'%'
+          return segment
+        }))
+        bar.setAttribute('aria-label',Object.entries(r.stress).map(([k,v])=>k+' '+Math.round(v)+'%').join(', '))
+      }
+      if(routes[selected]===r)summary()
     })
-    nearby.then(n=>risk.textContent=n==null?'Theft reports unavailable':n+' theft report'+(n===1?'':'s')+' near destination · ¼ mi, 1 yr')
+    nearby.then(n=>{r.risk=n; risk.textContent=n==null?'Theft reports unavailable':n+' theft reports · ¼ mi, 1 yr';if(routes[selected]===r)summary()})
     button.onclick=()=>{select(i);fit()}
     cards.append(button)
   }
-  results.insertAdjacentHTML('beforeend','<details><summary>Turn-by-turn directions</summary><ol></ol></details>')
+  results.insertAdjacentHTML('beforeend','<section class="full-only"><h2>Turn-by-turn directions</h2><ol></ol></section>')
   select(selected)
-  expand(true)
+  collapseSearch(true)
+  snap('peek')
   el('body').scrollTop=0
-  requestAnimationFrame(fit)
+  setTimeout(fit,300)
 }
 for(const b of document.querySelectorAll('[data-mode]')){
   b.onclick=()=>{

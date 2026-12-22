@@ -6,7 +6,7 @@ export const collection=features=>({type:'FeatureCollection',features})
 export function layers(map,ready,notify){
   let stationStatus=''
   const inventory=json('/api/bike-routes').catch(()=>{notify('Bikeways unavailable. Route search is still available.');return null})
-  const index=inventory.then(data=>data&&corridorIndex(data.routes.features))
+  const index=inventory.then(data=>data&&corridorIndex(data.routes.features,true))
   const note=el('layer-note')
   const line=(id,source,color,width,extra={})=>map.addLayer({id,source,type:'line',
     layout:{'line-join':'round','line-cap':id==='traffic'?'butt':'round'},
@@ -14,16 +14,16 @@ export function layers(map,ready,notify){
   const source=(id,data)=>map.addSource(id,{type:'geojson',data})
   const toggle=id=>map.setLayoutProperty(id,'visibility',el(id).checked?'visible':'none')
   const network=()=>{
-    for(const id of ['traffic','lane','boulevard','path'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',el('network').checked?'visible':'none')
+    for(const id of ['traffic','lane','boulevard','path','lane-halo','boulevard-halo','path-halo'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',el('network').checked?'visible':'none')
     el('legend').hidden=!el('network').checked
   }
   el('network').onchange=network
   const drawn=ready.then(()=>{
     source('choices',collection([]))
     source('selected',collection([]))
-    line('alternates','choices','#435e77',6,{'line-opacity':.8})
-    line('outline','selected','#fff',10)
-    line('active','selected','#C2410C',6)
+    line('alternates','choices','#7D8785',4,{'line-opacity':.85,'line-dasharray':[2,2]})
+    line('outline','selected','#0F3D34',10)
+    line('active','selected','#E09F1F',6)
   })
   Promise.all([drawn,inventory]).then(([,data])=>{
     if(!data)return
@@ -34,10 +34,15 @@ export function layers(map,ready,notify){
     }
     source('streets',collection(features))
     const before=map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
-    for(const [id,color,w] of [['traffic','#94A3B8',2],['lane','#D97706',2.6],['boulevard','#0E7490',3.6],['path','#15803D',5]]){
-      line(id,'streets',color,['interpolate',['linear'],['zoom'],10,w*.4,13,w,16,w*1.5],
-        id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.75}:{'line-opacity':.91})
-      map.setFilter(id,['==',['get','kind'],id])
+    for(const [id,color,w,halo] of [['traffic','#7D8785',2,0],['lane','#E09F1F',3,1],['boulevard','#2A7B76',4,1.5],['path','#0F3D34',5,1.5]]){
+      const filter=['==',['get','kind'],id]
+      if(halo){
+        line(id+'-halo','streets','#FFFFFF',w+2*halo)
+        map.setFilter(id+'-halo',filter)
+        map.moveLayer(id+'-halo',before)
+      }
+      line(id,'streets',color,w,id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.75}:{})
+      map.setFilter(id,filter)
       map.moveLayer(id,before)
     }
     network()
@@ -53,7 +58,7 @@ export function layers(map,ready,notify){
       if(id==='wards'){
         const rows=await publicRows('api_wards?select=ward,council_member,geometry')
         source(id,wardsToGeoJSON(rows))
-        line(id,id,'#14212B',2,{'line-dasharray':[4,3]})
+        line(id,id,'#0F3D34',2,{'line-dasharray':[4,3]})
       }else if(id==='thefts'){
         const points=await thefts()
         source(id,collection(points.map(coordinates=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates}}))))
@@ -67,7 +72,7 @@ export function layers(map,ready,notify){
         if(map.getSource(id))map.getSource(id).setData(data)
         else{
           source(id,data)
-          map.addLayer({id,type:'circle',source:id,paint:{'circle-radius':7,'circle-color':'#14212B','circle-stroke-color':'white','circle-stroke-width':2}})
+          map.addLayer({id,type:'circle',source:id,paint:{'circle-radius':7,'circle-color':'#0F3D34','circle-stroke-color':'white','circle-stroke-width':2}})
           map.on('click',id,e=>{
             const {properties:p,geometry:g}=e.features[0]
             new Popup().setLngLat(g.coordinates).setText(p.name+' · '+(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' docks').addTo(map)
@@ -80,8 +85,6 @@ export function layers(map,ready,notify){
   }
   for(const id of ['wards','thefts','stations'])el(id).onchange=()=>load(id)
   setInterval(()=>{if(el('stations').checked&&!document.hidden)load('stations')},300000)
-  el('layers').onclick=()=>el('options').showModal()
-  el('options').querySelector('button').onclick=()=>el('options').close()
   el('key').innerHTML=el('legend').innerHTML
   return {index,thefts,drawn}
 }
