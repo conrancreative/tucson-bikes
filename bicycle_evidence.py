@@ -34,6 +34,23 @@ def spatial_candidate(tags):
             and not any('conditional' in key for key in tags))
 
 
+def pag_path_exception(tags):
+    """Only a PAG shared-use match can activate these two way-level exceptions."""
+    if tags.get('highway') == 'footway' and 'bicycle' not in tags:
+        if spatial_candidate({**tags, 'bicycle': 'yes'}):
+            return 'pag_shared_use_footway'
+    if (tags.get('highway') == 'cycleway' and tags.get('cycleway') == 'crossing'
+            and tags.get('access') == 'no' and spatial_candidate({**tags, 'access': 'yes'})):
+        return 'agency_shared_use_crossing_over_osm_access_no'
+    return None
+
+
+def pag_path_proof(match):
+    identifier = match.get('objectid')
+    return (type(identifier) is int and 0 < identifier < 1000000000
+            and match.get('facility_type') == 'Shared-Use Path')
+
+
 AGENCY_FACILITIES = {
     "Bike Boulevard", "Bike Lane", "Bike Lane - Frontage Road", "Bike Route",
     "Enhanced Bike Route", "Separated Bike Lane", "Shared-Use Path",

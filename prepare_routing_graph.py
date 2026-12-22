@@ -126,6 +126,9 @@ def prepare(connection, raw_scope="tucson_3mi"):
             physical_context[physical] = context.match(edge, bundle["nodes"])
         edge["road_context"] = physical_context[physical]
         information = classify_edge(edge, model)
+        if edge['reason'] in ('pag_shared_use_footway','agency_shared_use_crossing_over_osm_access_no'):
+            information['pag_access_exception']=edge['reason']
+            information['warnings'].append('Bicycle access inferred from PAG shared-use mapping. Check posted signs.')
         if edge.get('city_record'):
             information['source']='city_project'
             information['city_record']=edge['city_record']

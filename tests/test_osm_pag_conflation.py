@@ -85,7 +85,7 @@ class DenverRegressionTests(unittest.TestCase):
         line=LineString([(0,0),(80,0)])
         record={'properties':{},'id':99,'metric':line,'buffer':line.buffer(8),
                 'facility_type':'Shared-Use Path','street':'','bikeway_name':''}
-        for tags in [{'highway':'steps'}, {'highway':'footway'}, {'access':'no','bicycle':'yes'},
+        for tags in [{'highway':'steps'}, {'highway':'footway','bicycle':'no'}, {'access':'no','bicycle':'yes'},
                      {'bridge':'viaduct'}, {'tunnel':'yes'}, {'layer':'-1'}, {'level':'1'}]:
             self.assertFalse(matched_sections(line,line,{'highway':'cycleway',**tags},[record]))
         self.assertTrue(matched_sections(line,line,{'highway':'cycleway','layer':'0'},[record]))
@@ -159,3 +159,61 @@ class DenverRegressionTests(unittest.TestCase):
                 count,buckets,matched=cur.fetchone()
                 self.assertGreater(count,0)
                 self.assertEqual((buckets,matched),(0,0))
+
+
+class SharedUseAccessTests(unittest.TestCase):
+    def test_only_aligned_existing_pag_shared_use_qualifies(self):
+        from validate_routing_network import matched_sections,edge_status
+        line=LineString([(0,0),(100,0)])
+        record={'properties':{},'id':6833,'metric':line,'buffer':line.buffer(8),
+                'facility_type':'Shared-Use Path','street':'','bikeway_name':''}
+        tags={'highway':'footway'}
+        matches=matched_sections(line,line,tags,[record])
+        self.assertEqual(edge_status(tags,matches),('supported','pag_shared_use_footway'))
+        # North Fremont (PAG 113) has a Bike Lane display and a shared-use description.
+        mixed={**record,'id':113,'facility_type':'Bike Lane','properties':{'BIKERTE_DS':'Shared-use Path'}}
+        proof=matched_sections(line,line,tags,[mixed])
+        self.assertEqual(proof[0]['facility_type'],'Shared-Use Path')
+        self.assertEqual(proof[0]['corridor_facility_type'],'Bike Lane')
+        for changes in [{'id':1000000001},{'facility_type':'Bike Lane'},{'availability':'access_review'},
+                        {'properties':{'STATUS':'Proposed'}}]:
+            self.assertFalse(matched_sections(line,line,tags,[{**record,**changes}]))
+        crossing=LineString([(50,-20),(50,20)])
+        self.assertFalse(matched_sections(crossing,crossing,tags,[record]))
+        for changes in [{'bridge':'yes'},{'tunnel':'yes'},{'access':'no'},{'bicycle':'no'},
+                        {'highway':'steps'},{'access:conditional':'no @ (Mo)'}]:
+            self.assertFalse(matched_sections(line,line,{**tags,**changes},[record]))
+
+    def test_pending_alignment_only_supports_listed_existing_crossing(self):
+        from validate_routing_network import matched_sections
+        line=LineString([(0,0),(100,0)])
+        record={'properties':{},'id':5948,'metric':line,'buffer':line.buffer(8),
+                'facility_type':'Shared-Use Path','street':'','bikeway_name':'',
+                'availability':'alignment_review','existing_cycle_crossings':[1248912533]}
+        tags={'highway':'cycleway','cycleway':'crossing','access':'no'}
+        self.assertTrue(matched_sections(line,line,tags,[record],way_id=1248912533))
+        self.assertFalse(matched_sections(line,line,tags,[record],way_id=123))
+        self.assertFalse(matched_sections(line,line,{'highway':'footway'},[record],way_id=1248912533))
+        closed={**record,'availability':'construction_closure'}
+        self.assertFalse(matched_sections(line,line,tags,[closed],way_id=1248912533))
+
+    def test_cycle_crossing_override_keeps_specific_restrictions(self):
+        from validate_routing_network import edge_status
+        from export_osrm_network import curated_tags
+        tags={'highway':'cycleway','cycleway':'crossing','access':'no'}
+        matches=[{'objectid':5948,'facility_type':'Shared-Use Path'}]
+        state,basis=edge_status(tags,matches)
+        self.assertEqual((state,basis),('supported','agency_shared_use_crossing_over_osm_access_no'))
+        for changes in [{'access':'private'},{'bicycle':'no'},{'bicycle':'dismount'},
+                        {'construction':'yes'},{'layer':'1'},{'cycleway':'lane'}]:
+            self.assertNotEqual(edge_status({**tags,**changes},matches)[0],'supported')
+        for node in [{'access':'no'},{'bicycle':'no'},{'barrier':'gate'}]:
+            self.assertNotEqual(edge_status(tags,matches,[node])[0],'supported')
+        edge={'pag_access_exception':basis,'agency_facilities':matches,'highway':'cycleway',
+              'name':'Aviation Bikeway','category':'shared_use_path','source':'pag'}
+        result=curated_tags(tags,edge,True)
+        self.assertEqual(result['access'],'no')
+        self.assertEqual(result['bicycle'],'designated')
+        self.assertEqual(result['cycleway'],'crossing')
+        with self.assertRaises(ValueError):
+            curated_tags(tags,{**edge,'agency_facilities':[]},True)

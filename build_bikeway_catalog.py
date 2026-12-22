@@ -137,13 +137,15 @@ def shared_use_description(agency):
 
 
 def geometry_match(agency, way, *, tolerance_override=None, allow_lane_offset=False,
-                   allow_path_offset=False, require_alignment=False):
+                   allow_path_offset=False, require_alignment=False, pag_path=False):
     a, w = agency["metric"], way["metric"]
     if w.is_empty or a.is_empty or not w.length or not a.length:
         return None
-    from bicycle_evidence import spatial_candidate, agency_status
+    from bicycle_evidence import spatial_candidate, agency_status, pag_path_exception
     tags = way["tags"]
-    if not spatial_candidate(tags) or agency_status(agency.get("properties",{}))!="existing_source_record":return None
+    if agency_status(agency.get("properties",{}))!="existing_source_record":return None
+    if not spatial_candidate(tags) and not (pag_path and pag_path_exception(tags) and shared_use_description(agency)):
+        return None
     on_street_connector=bool(agency.get("on_street_connector"))
     aw = normalized_street(agency["street"])
     ww = normalized_street(tags.get("name"))

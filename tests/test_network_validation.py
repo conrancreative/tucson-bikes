@@ -25,7 +25,7 @@ class NetworkValidationTests(unittest.TestCase):
         disconnected=[e for e in edges if e['id'] not in {'2-3','3-2'}]
         self.assertEqual(attach_controls([control],disconnected,nodes,{},set())[1],[])
 
-    def test_agency_shared_use_crossing_cannot_override_access(self):
+    def test_crossing_without_pag_source_id_cannot_override_access(self):
         tags={'highway':'cycleway','cycleway':'crossing','access':'no'}
         matches=[{'facility_type':'Shared-Use Path'}]
         self.assertEqual(edge_status(tags,matches),('blocked','restricted_access'))

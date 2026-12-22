@@ -20,13 +20,17 @@ from contextlib import ExitStack
 from xml.etree import ElementTree as ET
 import csv
 from infra_routing import tier, factor, left_turn_blocked
+from bicycle_evidence import pag_path_exception, pag_path_proof
 
 import osmium
 from local_router import CACHE, ROOT, ENGINE_SHA256
 
 
 def curated_tags(raw, edge, bidirectional):
-    if raw.get('access') in ('no','private') or raw.get('bicycle') in ('no','dismount','use_sidepath') or raw.get('highway')=='steps':
+    exception = edge.get('pag_access_exception')
+    if exception and (exception != pag_path_exception(raw) or not any(pag_path_proof(m) for m in edge['agency_facilities'])):
+        raise ValueError('Missing PAG shared-use evidence for access exception')
+    if (raw.get('access') in ('no','private') and not exception) or raw.get('bicycle') in ('no','dismount','use_sidepath') or raw.get('highway')=='steps':
         raise ValueError('Cannot turn a restricted way into a bicycle facility')
     tags={k:v for k,v in raw.items() if not (k.startswith('oneway') or k in ('bicycle:forward','bicycle:backward') or k.endswith(':oneway'))}
     tags.update(highway=edge['highway'], name=edge['name'], bicycle='yes',
@@ -50,6 +54,11 @@ def curated_tags(raw, edge, bidirectional):
             tags['cycleway']='shared_lane'
         else:
             tags['lcn']='yes'
+    if exception:
+        tags['tucson:access_basis']=exception
+        tags.update(highway='cycleway',bicycle='designated')
+        if exception=='agency_shared_use_crossing_over_osm_access_no':
+            tags['cycleway']='crossing'
     tags['tucson:facility']=category
     tags['tucson:source']=edge['source']
     if edge.get('surface'):tags['surface']=edge['surface']

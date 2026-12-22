@@ -317,6 +317,7 @@
       "availability": "alignment_conflict"
     },
     "5948": {
+      "existing_cycle_crossings": [1248912533],
       "reason": "County aerial shows the remaining Ironhorse Park source line running through a fenced landscaped area, offset from the existing Aviation Bikeway and park path. The county inventory also carries a nearby planned parkway alignment. Review the current source alignment before adding a new connection.",
       "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
       "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
@@ -619,8 +620,7 @@
       "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
     },
     "7380": {
-      "availability": "access_review",
-      "reason": "Charles Ford Park trail is open in the County inventory. Both candidate entrances (821621398 and 450894040) are footways without explicit bicycle permission. Keep pending until bike access is confirmed.",
+      "reason": "County trail is open for bikes. Use the reviewed Charles Ford Park entrances on ways 821621398 and 450894040 only where aligned PAG shared-use evidence supports the footways.",
       "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
     },
     "8211": {
