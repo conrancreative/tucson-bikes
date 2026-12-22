@@ -1,7 +1,8 @@
 import {readTugo} from './tugo.mjs';
 import {HOST,samePassword,session,tester,owner,cookie} from './auth.mjs';
 const reads=new Set(['/api/bike-routes','/api/route-methodology','/api/tugo-stations']);
-const writes=new Set(['/api/plan-route','/api/product-feedback','/api/product-events']);
+const routing=new Set(['/api/plan-route','/route']);
+const writes=new Set([...routing,'/api/product-feedback','/api/product-events']);
 const assets=new Set(['/routes/','/routes/index.html','/routes/methodology/','/routes/methodology/index.html','/routes/methodology/methodology.js','/styles.css','/shared/common.js','/route-planner.js','/product-usage.js','/analytics-config.js','/product-feedback.js','/feedback-questions.json','/bike-routes.js','/quiet-basemap.js']);
 export function privateResponse(response){
  const safe=new Response(response.body,response);safe.headers.set('Cache-Control','no-store');
@@ -37,14 +38,14 @@ export async function handle(request,env,services){
  }else{
   if(!assets.has(path)&&!reads.has(path)&&!writes.has(path)&&path!=='/')return new Response('Not found',{status:404});
   if(!await tester(request,env.SESSION_SECRET)){
-   return path.startsWith('/api/')?Response.json({error:'Please sign in again.'},{status:401}):new Response(null,{status:303,headers:{Location:'/login'}});
+   return (path.startsWith('/api/')||path==='/route')?Response.json({error:'Please sign in again.'},{status:401}):new Response(null,{status:303,headers:{Location:'/login'}});
   }
  }
  if(path==='/')return new Response(null,{status:302,headers:{Location:'/routes/'}});
  if(writes.has(path)){
   if(request.method!=='POST')return new Response('Method not allowed',{status:405});
   if(request.headers.get('Origin')!=='https://'+HOST)return new Response('Forbidden',{status:403});
-  const limit=path==='/api/plan-route'?4096:24576;
+  const limit=routing.has(path)?4096:24576;
   if(Number(request.headers.get('Content-Length')||0)>limit)return new Response('Too large',{status:413});
  }else if(request.method==='POST')return new Response('Method not allowed',{status:405});
  if(assets.has(path))return env.ASSETS.fetch(request);
@@ -60,7 +61,7 @@ export async function handle(request,env,services){
   }
   return response;
  }
- if(path==='/api/plan-route'){
+ if(routing.has(path)){
   if(!env.ROUTE_LIMITER)return new Response('Routing is not configured',{status:503});
   const {success}=await env.ROUTE_LIMITER.limit({key:request.headers.get('CF-Connecting-IP')||'unknown'});
   if(!success)return Response.json({error:'Too many route searches. Please wait a minute and try again.'},{status:429});

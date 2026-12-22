@@ -35,7 +35,7 @@ class BundleTests(unittest.TestCase):
   with patch('psycopg2.connect',side_effect=AssertionError('Packaged routing must not query GIS')):
    result=router.plan(payload)
   self.assertGreaterEqual(len(result['routes']),1)
-  self.assertEqual(result['model_version'],'11 sheep on wheels')
+  self.assertEqual(result['model_version'],'13 road builder')
   self.assertGreater(result['routes'][0]['miles'],0)
   self.assertEqual(result['request_id'],payload['request_id'])
  def test_projection_matches_source_coordinate_reference(self):
@@ -57,7 +57,7 @@ class RouteCacheTests(unittest.TestCase):
  def test_repeated_trip_reuses_calculation_but_never_identifiers_or_mutations(self):
   from unittest.mock import patch
   router=self.router();first=self.request();second=self.request()
-  with patch('beta_server.annotate'),patch('beta_server.EVIDENCE.remember',side_effect=['first','second','third']):
+  with patch('beta_server.EVIDENCE.remember',side_effect=['first','second','third']):
    a=router.plan(first);a['routes'][0]['miles']=999
    b=router.plan(second);c=router.plan(self.request())
   router.router.plan.assert_called_once()
@@ -70,7 +70,7 @@ class RouteCacheTests(unittest.TestCase):
  def test_cache_is_bounded_and_expired_entries_are_recalculated(self):
   from unittest.mock import patch
   router=self.router()
-  with patch('beta_server.annotate'),patch('beta_server.EVIDENCE.remember',return_value='test'):
+  with patch('beta_server.EVIDENCE.remember',return_value='test'):
    for i in range(20):router.plan(self.request(i/1000))
    self.assertEqual(len(router.results),16)
    key=next(reversed(router.results));at,body=router.results[key];router.results[key]=(at-301,body)

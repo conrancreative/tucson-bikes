@@ -5,7 +5,7 @@ function initRoutePlanner(map,onFocus) {
   document.querySelectorAll('.ride-footnote a[target="_blank"]').forEach(markExternalTabLink);
   let points=[null,null],result=null,active=0,busy=false,target=null,routeLayer,selectedGeometry;
   let feedbackToken=null,feedbackRequestId=null,preference=null,preferenceBusy=false;
-  const tripStorageKey='tucson-bikes-active-trip-osrm-v1';
+  const tripStorageKey='tucson-bikes-active-trip-valhalla-v1';
   function rememberTrip(){
     try{
       if(!points.some(Boolean)){sessionStorage.removeItem(tripStorageKey);return;}
@@ -81,12 +81,23 @@ function initRoutePlanner(map,onFocus) {
       b.onclick=()=>{trackProductEvent('route_option_selected',{option_index:i});active=i;render();};card.append(b);
       const score=document.createElement('details');score.className='route-score';score.addEventListener('toggle',()=>{if(score.open)trackProductEvent('score_opened',{option_index:i});});
       const summary=document.createElement('summary');summary.innerHTML='Route Score <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';score.append(summary);
+      if(r.maneuvers){
+        summary.textContent='Turn-by-turn directions';
+        const steps=document.createElement('ol');
+        for(const step of r.maneuvers){
+          const li=document.createElement('li');
+          li.textContent=step.instruction+(step.length?' · '+Math.round(step.length*1000)+' m':'');
+          steps.append(li);
+        }
+        score.append(steps);
+      }else{
       const explanation=document.createElement('p');explanation.textContent=`Main-route ordinary road: ${r.ranking_cost.ordinary_distance_meters.toFixed(1)} m. Cost score: ${r.score_breakdown.total_minutes.toFixed(2)} preference minutes (lower is better when ordinary-road distance ties).`;
       if(r.infrastructure_tier!==undefined)explanation.textContent=`Infrastructure tier ${r.infrastructure_tier+1}: ${r.tier_name.replaceAll('_',' ')}. Weighted exposure: ${r.osrm_weight.toFixed(1)}. Lower required tier wins regardless of ETA.`;
       const formula=document.createElement('p');formula.textContent=`${r.score_breakdown.segment_minutes.toFixed(2)} weighted riding + ${r.score_breakdown.crossing_minutes.toFixed(2)} crossing penalties = ${r.score_breakdown.total_minutes.toFixed(2)}. This is not an ETA or a safety rating.`;if(r.infrastructure_tier!==undefined)formula.textContent='First minimize the highest required infrastructure tier; then minimize distance × stress multiplier plus crossing costs. Journey time does not rank routes.';score.append(explanation,formula);
       const streets=document.createElement('details'),heading=document.createElement('summary');heading.textContent='Street-by-street calculation';streets.append(heading);
       const list=document.createElement('ol');r.calculations.forEach(c=>{const li=document.createElement('li');li.textContent=`${c.street} (${c.category.replaceAll('_',' ')}, ${c.route_role.replaceAll('_',' ')}; ${c.speed_mph??'unknown'} mph; ${c.lanes??'unknown'} lanes): ${(c.riding_seconds/60).toFixed(3)} riding min × ${c.factor.toFixed(2)} + ${(c.crossing_penalty_seconds/60).toFixed(2)} crossing = ${((c.segment_preference_seconds+c.crossing_penalty_seconds)/60).toFixed(3)}.`;list.append(li);});streets.append(list);score.append(streets);
-      const link=document.createElement('a');link.href=result.methodology_url||'/routes/methodology/';link.target='_blank';link.rel='noopener';link.textContent='Full methodology and weight matrix';markExternalTabLink(link);score.append(link);card.append(score);el('plan-options').append(card);
+      }
+      const link=document.createElement('a');link.href=result.methodology_url||'/routes/methodology/';link.target='_blank';link.rel='noopener';link.textContent='How routes are chosen';markExternalTabLink(link);score.append(link);card.append(score);el('plan-options').append(card);
     });
     const preferenceBox=document.createElement('section');preferenceBox.className='route-preference';
     const question=document.createElement('h2');question.textContent='Would you ride this route?';
@@ -146,7 +157,7 @@ function initRoutePlanner(map,onFocus) {
       }}).addTo(routeLayer);if(selected)chosen=layer;
     });
     chosen.bringToFront();selectedGeometry=chosen;const r=result.routes[active];
-    const note=document.createElement('p');note.className='ride-time-note';note.textContent='Riding time at 9 mph. Allow extra time for lights and stops.';el('plan-detail').append(note);
+    const note=document.createElement('p');note.className='ride-time-note';note.textContent=r.maneuvers?'Estimated by Valhalla. Check crossings, trail access and closures before riding.':'Riding time at 9 mph. Allow extra time for lights and stops.';el('plan-detail').append(note);
     const annotations=r.presentation||{verified_crossings:[],cautions:[]};
     annotations.verified_crossings.forEach(crossing=>L.marker([crossing.coordinates[1],crossing.coordinates[0]],{title:crossing.location,icon:L.divIcon({className:'route-signal',html:'<span aria-hidden="true">🚦</span>',iconSize:[26,26],iconAnchor:[13,13]})}).bindPopup(`<strong>${esc(crossing.kind==='Traffic Signal'?'Traffic signal':crossing.kind==='Push Button Crossings'?'Push-button crossing':'Verified controlled crossing')}</strong><p>${esc(crossing.location)}</p><small>Signal matched to this junction; bicycle turn protection may be unknown.</small>`).addTo(routeLayer));
     const visibleCautions=annotations.cautions.filter(c=>c.kind!=='entrance'||(c.location.startsWith('Start')?result.start_access_meters:result.finish_access_meters)>100);
@@ -154,7 +165,7 @@ function initRoutePlanner(map,onFocus) {
     const details=document.createElement('details');details.className='ride-road-list';details.addEventListener('toggle',()=>{if(details.open)trackProductEvent('infrastructure_mix_opened');});const summary=document.createElement('summary');summary.innerHTML='Infrastructure mix <svg class="mix-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';details.append(summary);
     const composition=new Map();r.geojson.features.forEach(f=>{const category=f.properties.category;composition.set(category,(composition.get(category)||0)+f.properties.meters);});
     const total=[...composition.values()].reduce((a,b)=>a+b,0),list=document.createElement('ul');
-    [...composition].sort((a,b)=>b[1]-a[1]).forEach(([category,meters])=>{const li=document.createElement('li');const name=ROUTE_INFRA_LABELS[category]||category.replaceAll('_',' '),swatch=document.createElement('span');swatch.className='layer-swatch';swatch.style.background=BIKE_INFRA_COLORS[name]||'#64748b';swatch.setAttribute('aria-hidden','true');li.append(swatch,document.createTextNode(`${name} · ${total?(100*meters/total).toFixed(1):'0.0'}%`));list.append(li);});details.append(list);el('plan-detail').append(details);
+    [...composition].sort((a,b)=>b[1]-a[1]).forEach(([category,meters])=>{const li=document.createElement('li');const name=ROUTE_INFRA_LABELS[category]||category.replaceAll('_',' '),swatch=document.createElement('span');swatch.className='layer-swatch';swatch.style.background=BIKE_INFRA_COLORS[name]||'#64748b';swatch.setAttribute('aria-hidden','true');li.append(swatch,document.createTextNode(`${name} · ${total?(100*meters/total).toFixed(1):'0.0'}%`));list.append(li);});details.append(list);if(!r.maneuvers)el('plan-detail').append(details);
     onFocus(true);fitRoute(chosen);rememberTrip();
   }
   map.on('resize',()=>{if(result&&selectedGeometry)fitRoute(selectedGeometry);});

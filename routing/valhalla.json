@@ -1,0 +1,14 @@
+{
+  "costing": "bicycle",
+  "costing_options": {
+    "bicycle": {
+      "use_roads": 0.2,
+      "use_tracks": 0.9,
+      "avoid_bad_surfaces": 0.7
+    }
+  },
+  "alternates": 2,
+  "units": "kilometers",
+  "directions_type": "instructions",
+  "shape_format": "polyline6"
+}

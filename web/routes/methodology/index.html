@@ -391,16 +391,14 @@
       Here’s how the options are compared. I’d love your feedback on the choices and the numbers behind them.</p>
     <section class="model-callout" aria-label="Routing model and testing status">
       <div class="model-callout-heading">
-        <div class="model-title"><strong>Routing model</strong><small id="deployment-date">Local preview updated <time
-              datetime="2026-11-26">Nov 26, 2026</time></small></div><span id="model-status" class="model-badge">In
+        <div class="model-title"><strong>Routing model</strong><small id="deployment-date">Local preview</small></div><span id="model-status" class="model-badge">In
           testing</span>
       </div>
       <p id="version" role="status">Loading the model…</p>
-      <p>I’m still testing these weights with riders and transportation professionals. They express my routing
-        preferences; they haven’t been calibrated against crash risk.</p>
+      <p>I’m testing these preferences with riders. They do not measure crash risk.</p>
       <details class="model-details">
         <summary>Show model details</summary>
-        <p>Copy the infrastructure weight table and full model configuration together to review or share.</p><button
+        <p>Review or copy the routing settings.</p><button
           id="copy-model" type="button" class="model-copy" disabled><svg viewBox="0 0 24 24" width="14" height="14"
             fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <rect x="8" y="8" width="12" height="13" rx="2" />
@@ -410,54 +408,16 @@
         <pre id="model-json"></pre>
       </details>
     </section>
-    <h2>1. Find the bike network</h2>
-    <p>The planner starts with my reviewed updates for completed projects, then uses PAG’s bike map, with OpenStreetMap filling
-      gaps. The mapped lines need to connect before the planner can use them in a route. It also checks travel direction, access
-      restrictions and barriers. Planned facilities are left out.</p>
-    <p>A route can use ordinary streets to reach bike infrastructure or connect a gap. The street access at the start
-      and end counts toward distance, riding time and cost, but is kept separate when comparing how much ordinary road
-      the main route uses. Any unmapped gap between your selected pin and the street network is outside the riding-time
-      estimate.</p>
-    <h2>2. Choose the lowest-stress connected infrastructure</h2>
-    <p>The planner tries shared-use paths and protected lanes first. If they cannot connect the trip, it progressively allows enhanced routes, boulevards, painted lanes below 35 mph, painted lanes at 35 mph or above (including unknown speeds), and signed routes. Ordinary roads are considered only when those bicycle networks cannot connect the trip.</p>
-    <div class="formula"><strong>First:</strong> minimize the highest infrastructure tier needed to connect the journey.<br><strong>Then:</strong> within that tier, minimize weighted exposure and crossing costs.</div>
-    <p>A lower-stress connected route wins even when it takes longer. There is no time-based promotion of an ordinary-road shortcut. The hierarchy describes the mapped network, not a certified safety rating.</p>
-    <h2>3. Compare exposure, not journey time</h2>
-    <div class="formula">Riding minutes = distance in miles ÷ <span id="speed">9</span> mph × 60<br>Exposure score = Σ (segment metres × stress weight) + Σ crossing costs</div>
-    <p>The score breaks ties within the lowest available infrastructure tier. ETA is shown separately and does not rank routes. Left turns onto streets above 35 mph are excluded, even at signals or protected crossings. When the receiving street's speed is unknown, the turn is allowed with a caution.</p>
-    <h2>Bike infrastructure weights</h2>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Facility</th>
-            <th>Base weight</th>
-          </tr>
-        </thead>
-        <tbody id="weights"></tbody>
-      </table>
-    </div>
-    <h3>Speed, lanes and missing information</h3>
-    <ul id="modifiers"></ul>
-    <p>Unknown-speed painted lanes use the higher painted-lane tier. Other missing road attributes remain visible for review; they are not treated as verified low-stress conditions.</p>
-    <h2>Crossings and turns</h2>
-    <p id="crossing"></p>
-    <p>A signal needs to match the intersection or crossing movement you actually use. Passing near a signal doesn’t
-      earn crossing credit. A signal can also serve several junctions on a divided road, while a left turn may still
-      have unknown bicycle protection.</p>
-    <p>The traffic-light icons show matched crossings and signalized turns along your route. Their positions represent
-      the crossing, rather than the exact signal pole. A missing icon can mean the source data or matching is incomplete. The
-      route cautions name major crossings and turns that need a closer look.</p>
-    <h2>A simple example</h2>
-    <p>Imagine one mile on a shared-use path, then half a mile in a painted bike lane on a 30 mph road with two vehicle
-      lanes, followed by one major crossing whose control is unverified.</p>
-    <div class="formula" id="worked-example">Loading the example calculation…</div>
-    <h2>Why you get different options</h2>
-    <p>The engine looks for up to three different corridors. They can share useful bike infrastructure. It uses
-      OSRM alternatives within the selected infrastructure tier, then compares their weighted exposure. It also
-      checks for unnecessary loops and whether shortcuts respect turn restrictions.</p>
-    <p>For a suggested ride under 10 minutes, the planner hides alternatives that take more than five extra riding minutes. The
-      search has a time limit, so it may not find every useful route.</p>
+    <h2>How the planner finds a ride</h2>
+    <p>Valhalla uses the Tucson bicycle network built from OpenStreetMap, PAG bikeways and reviewed local projects.
+      The map includes The Loop beyond the city limits. Some mapped trails have gaps or access restrictions.</p>
+    <p>The planner looks for a nearby bicycle connection within 150 meters of each pin.
+      Check the approach from your pin to the route. The estimate covers the routed portion only.</p>
+    <h2>Why routes differ</h2>
+    <p>The bicycle profile favors quieter roads and bike facilities and discourages rough surfaces.
+      A ride can still include busy streets or unprotected turns. Check posted restrictions and closures before riding.</p>
+    <p>Valhalla estimates travel time and looks for up to two alternatives. Where routes overlap heavily or few
+      connections exist, you may see only one option. Open a route’s directions to compare turns.</p>
     <section aria-labelledby="changelog-title" id="changelog">
       <h2 id="changelog-title">What’s changed</h2>
       <article class="release-note" aria-labelledby="release-feedback-title">
@@ -524,9 +484,7 @@
       start/end points and route calculations, under a random browser ID so I can investigate. Detailed research
       records are kept for 180 days; identifier-free summaries are retained afterward. No email or account is required.
     </p>
-    <div class="notice">This is a beta. Check conditions, construction and entrances before riding. The planner uses road
-      attributes from the source datasets, but the route score is my own model; it isn’t the published PAG stress
-      rating or federal road classification.</div>
+    <div class="notice">This is a beta. Check conditions, construction and entrances before riding. Route suggestions do not guarantee safe passage.</div>
 
   </main>
   <script src="../../shared/common.js"></script>

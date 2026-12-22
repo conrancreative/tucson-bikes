@@ -105,3 +105,21 @@ test('backend releases have distinct singleton instances',()=>{
  assert.notEqual(backendName({BACKEND_BUILD:'one'}),backendName({BACKEND_BUILD:'two'}));
  assert.throws(()=>backendName({}));
 });
+
+test('Valhalla uses the tester session, origin check, shared limiter and private backend',async()=>{
+ const path='/route',opts={method:'POST',headers:{Origin:origin},body:'{"locations":[]}'};
+ assert.equal((await handle(new Request(origin+path,opts),env,services)).status,401);
+ assert.equal((await handle(await request(path),env,services)).status,405);
+ assert.equal((await handle(await request(path,{...opts,headers:{}}),env,services)).status,403);
+ const limited={...env,ROUTE_LIMITER:{limit:async()=>({success:false})}};
+ assert.equal((await handle(await request(path,opts),limited,services)).status,429);
+ const response=await handle(await request(path,opts),env,{proxy:async req=>{
+   const privateReq=backendRequest(req);
+   assert.equal(privateReq.url,'http://container:8080/route');
+   assert.equal(privateReq.headers.get('Cookie'),null);
+   assert.equal(privateReq.headers.get('X-Backend-Token'),env.BACKEND_TOKEN);
+   assert.equal(await privateReq.text(),opts.body);
+   return new Response('ok');
+ }});
+ assert.equal(response.status,200);
+});

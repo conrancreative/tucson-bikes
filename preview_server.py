@@ -11,6 +11,7 @@ import research_database
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.request import urlopen
 from urllib.parse import urlsplit,parse_qs
 
 import psycopg2
@@ -19,12 +20,12 @@ from dotenv import load_dotenv
 from bikeway_inventory import inventory_data
 from import_osm_network import verify_local
 from local_router import RoutingService, CACHE
-from prepare_routing_graph import database_fingerprint
+import valhalla_router
 from bike_project_overrides import project_map_features,apply_map_overrides
 from journey_benchmark import read_summary,read_case,save_review
 from product_events import save_batch as save_product_event
 from product_feedback import EVIDENCE,start_evidence_cleanup,save as save_product_feedback
-from route_presentation import annotate,annotate_saved,methodology
+from route_presentation import annotate_saved,methodology
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
@@ -32,44 +33,16 @@ ROUTER = RoutingService()
 
 
 def _calculate_route_data(payload):
-    if not isinstance(payload, dict):
-        raise ValueError("Provide a start and destination.")
-    try:request_id=str(uuid.UUID(payload['request_id'])) if payload.get('request_id') is not None else str(uuid.uuid4())
-    except (ValueError,TypeError,AttributeError):raise ValueError('Invalid route request identifier.') from None
-    points = [payload.get("start"), payload.get("finish")]
-    for point in points:
-        if (not isinstance(point, list) or len(point) != 2 or
-                any(type(v) not in (int, float) or not math.isfinite(v) for v in point) or
-                not (-180 <= point[0] <= 180 and -90 <= point[1] <= 90)):
-            raise ValueError("Choose valid start and destination coordinates.")
-    projected = []
-    with psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=5) as connection:
-        connection.set_session(readonly=True)
-        with connection.cursor() as cursor:
-            verify_local(cursor)
-            raw_scope='tucson_3mi'
-            if (CACHE/'latest').exists():
-                version=(CACHE/'latest').read_text().strip()
-                if re.fullmatch(r'graph-[0-9TZ]+',version):
-                    manifest=CACHE/version/'manifest.json'
-                    if manifest.exists() and json.loads(manifest.read_text()).get('scope_key')=='tucson_loop':
-                        raw_scope='tucson_loop'
-            fingerprint = database_fingerprint(cursor, raw_scope)
-            for point in points:
-                boundary_query=("select study_area from osm_network_snapshots where scope_key='tucson_loop'" if raw_scope=='tucson_loop'
-                                else "select st_unaryunion(st_collect(geom)) as study_area from ref_wards")
-                cursor.execute(f"""select st_covers(study_area,p),st_x(st_transform(p,32612)),st_y(st_transform(p,32612))
-                    from ({boundary_query}) area cross join
-                    (select st_setsrid(st_point(%s,%s),4326) p) input""", point)
-                row = cursor.fetchone()
-                if not row or not row[0]:
-                    raise ValueError("Choose both points within the routing area.")
-                projected.append({"metric": [row[1],row[2]]})
-    result=ROUTER.plan(*projected, fingerprint=fingerprint)
-    result["request_id"]=request_id
-    annotate(result,ROUTER.router)
+    request = route_research.identify(payload)
+    points = [request['start'],request['finish']]
+    version = (CACHE/'latest').read_text().strip()
+    with urlopen('http://127.0.0.1:8002/status', timeout=2) as response:
+        if json.load(response).get('graph_version') != version:
+            raise OSError('Restart Valhalla with the current regional graph.')
+    result = valhalla_router.ValhallaRouter(version).plan(*points)
+    result['request_id'] = request['request_id']
     result['methodology_url']='/routes/methodology/'
-    result['feedback_token']=EVIDENCE.remember(points[0],points[1],result,ROUTER.version)
+    result['feedback_token']=EVIDENCE.remember(*points,result,version)
     return result
 
 
@@ -79,8 +52,7 @@ def research_connection():
 def plan_route_data(payload,calculate=None):
     request=route_research.identify(payload)
     payload={**payload,'request_id':request['request_id']}
-    graph=(ROOT/'config/routing_model.json')
-    model=json.loads(graph.read_text());policy=json.loads((ROOT/'config/routing_policy.json').read_text())
+    model,policy=valhalla_router.MODEL,valhalla_router.POLICY
     from local_router import CACHE
     graph_version=(CACHE/'latest').read_text().strip() if (CACHE/'latest').exists() else None
     connection=research_connection()
@@ -317,6 +289,7 @@ def bike_route_data():
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):
+    valhalla_port=8002
     calculate_route=staticmethod(plan_route_data)
     route_map_data=staticmethod(bike_route_data)
     allowed_origins=("http://localhost:8000","http://127.0.0.1:8000")
@@ -326,7 +299,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         endpoint=urlsplit(self.path).path
-        if endpoint not in ("/api/plan-route","/api/routing-benchmark/review","/api/product-feedback","/api/product-events"):
+        if endpoint not in ("/route","/api/plan-route","/api/routing-benchmark/review","/api/product-feedback","/api/product-events"):
             self.send_error(404)
             return
         payload=None
@@ -350,6 +323,8 @@ class PreviewHandler(SimpleHTTPRequestHandler):
                 if origin and origin not in self.allowed_origins:
                     raise ValueError('Reviews must originate from the local benchmark page')
                 data=save_review(payload)
+            elif endpoint=='/route':
+                data=valhalla_router.route(payload,self.valhalla_port)
             else:data = self.calculate_route(payload)
             status = 200
         except (ValueError, json.JSONDecodeError) as error:
@@ -357,7 +332,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             if endpoint=='/api/plan-route' and isinstance(payload,dict):
                 points=[payload.get('start'),payload.get('finish')]
                 if all(isinstance(p,list) and len(p)==2 and all(type(v) in (int,float) and math.isfinite(v) for v in p) for p in points):
-                    failed={'request_id':str(uuid.UUID(payload['request_id'])) if isinstance(payload.get('request_id'),str) and re.fullmatch(r'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',payload['request_id']) else str(uuid.uuid4()),'routes':[],'error':str(error),'model_version':json.loads((ROOT/'config/routing_model.json').read_text())['version']}
+                    failed={'request_id':str(uuid.UUID(payload['request_id'])) if isinstance(payload.get('request_id'),str) and re.fullmatch(r'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',payload['request_id']) else str(uuid.uuid4()),'routes':[],'error':str(error),'model_version':valhalla_router.MODEL['version']}
                     data['feedback_token']=EVIDENCE.remember(*points,failed,ROUTER.version)
         except (psycopg2.Error, KeyError, OSError):
             data, status = {"error": "Local routing data is unavailable. Check the database and prepared graph."}, 503
@@ -387,7 +362,9 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             self.send_response(status);self.send_header('Content-Type',content);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body);return
 
         if endpoint=='/api/route-methodology':
-            try:data,status=methodology(parse_qs(urlsplit(self.path).query).get('run',[None])[0]),200
+            try:
+                run=parse_qs(urlsplit(self.path).query).get('run',[None])[0]
+                data,status=methodology(run) if run else valhalla_router.METHODOLOGY,200
             except (ValueError,OSError):data,status={'error':'Methodology unavailable for this evaluation.'},404
             body=json.dumps(data).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body);return
         if endpoint=='/api/routing-benchmark' or endpoint.startswith('/api/routing-benchmark/case/'):
