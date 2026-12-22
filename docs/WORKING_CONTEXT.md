@@ -1,14 +1,13 @@
-## CURRENT CHECKPOINT — December 21, 2026
+## CURRENT CHECKPOINT — December 22, 2026
 
-- Local branch `bicycle-access-rules`. Rebuilt Tucson + Loop from the 194066a source pipeline after reviewing [Bike Streets’ Denver upgrade](https://bikestreets.com/blog/how-we-upgraded-openstreetmap-to-be-the-most-accurate-denver-bike-map). No push, live beta changes, public OSM edits or hosted database writes.
-- Valhalla 3.9.3, model 13 road builder, graph `graph-20261222T060222Z`. PBF SHA-256 `653138e0d35036b48c19731551841c4e4bb95653fd3e649c181dc969d9f45bf7` in `~/.local/share/tucson-bikes/osrm/tucson-loop-conflation/`. Preview on http://127.0.0.1:8127/routes/ and bicycle API on 8002.
-- Rebuild with `.venv/bin/python build_osm_pag_conflation.py` and `./run_valhalla_local.sh`. Re-export the beta bundle before any future deployment.
-- 7,638 PAG sections, 1,232 County Loop records, 5,705 strict SQL matched ways, 8,617 exported original ways and 612 synthetic segments. Planned and unbuilt records remain excluded. Strict SQL eligibility unchanged.
-- Python accepts existing aligned PAG shared-use evidence for 364 untagged footways and one cycleway crossing with generic access=no (Aviation Bikeway 1248912533). Only that crossing is allowed on pending PAG 5948. Keep the fenced Ironhorse extension out. Bicycle access is inferred, not field-verified.
-- Restored 12 park sections (614.9 m) across six parks. All 12 show 100% coverage and passed bidirectional local route checks, including an intermediate point on 7173. City PAG coverage rose from 95.66% to 96.66%. Paved Loop alignment 98.05%. Protected 6th Avenue remains 1,054.55 m.
-- Local reports in `~/.cache/tucson-bikes/infra-audit/tucson-loop-parks-city/` and `park-paths-graph-20261222T060222Z/` (rule-scope CSV, GeoJSON, classification CSV). Fremont PAG 113 maps as a shared-use path. The 20 Bike Lane records describing shared lane markings retain separate sharrow handling.
-- Three cross-town and two Rillito routes with maneuvers. Investigate Rillito detour, Julian Wash closure and Avra Valley gaps before rollout. Valhalla use_tracks has no independent effect here. Tile warnings include unsupported time conditions.
-- `RUN_CONFLATION_TESTS=1 RUN_VALHALLA_TESTS=1 .venv/bin/python -m unittest discover -s tests` ran 206 tests with 20 skipped. All 33 Worker/frontend tests passed.
+- Local branch `bicycle-access-rules`. Vite + Tailwind + MapLibre on the public theft dashboard at `/` and mobile planner at `/routes/`. No push or deployment.
+- Run `npm ci`, `./run_valhalla_local.sh`, then `npm run dev` or `npm run build && npm run preview`. Built preview at http://127.0.0.1:4173/routes/ and example at http://127.0.0.1:4173/routes/?plan=hop-shop. Vite starts its own local Python API. The old static Python preview cannot serve Vite modules.
+- Vite forces local research storage. Earlier browser smoke checks inherited the beta research environment and may have sent anonymous page-view and feedback-open events. No beta feedback submission. Hosted feedback uses the existing private research connection and server-owned trip tokens. Crime/ward reads use the public Supabase client.
+- Cloudflare Worker keeps the tester gate for Vite assets, /route and /tugo (hourly KV). Run npm run build before exporting a new beta bundle. GitHub Pages selects only theft dependencies via build_public_site.mjs.
+- Local Valhalla 3.9.3 on 8002, graph `graph-20261222T060222Z`, Tucson + Loop, 12 restored park sections, 1,054.55 m protected 6th Avenue. No graph changes. Three allowlisted presets. use_tracks has no independent effect here. Rillito detour, Julian Wash and Avra Valley gaps remain under review.
+- Sonoran map includes open Loop trails. Green N Dodge is a display exception for the reviewed project, source class Bike Lane. Photon handles search and pins. Cards estimate climb from Terrarium tiles and Loop/boulevard share from local alignment. Nearby theft counts cover ¼ mi and 365 days.
+- Chrome mobile and desktop checks passed. Example Hop Shop to Café Passe returned three rides. Simulated GPS tested next-turn display. Real iOS GPS and wake-lock behavior still need a field check.
+- Vite build passed with MapLibre size warning. npm run test:planner requires Chrome and preview on 4173. 39 JS tests passed, 207 Python tests ran with 20 skipped. Local feedback write verified and rolled back.
 
 ## Historical checkpoint — December 8–21, 2026
 

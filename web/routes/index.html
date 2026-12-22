@@ -1,112 +1,63 @@
 <!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Plan a bike ride · Tucson Bikes</title>
-  <meta name="description"
-    content="Find bicycle-focused routes around Tucson. Choose your start and destination, compare rides, and help improve the map.">
-  <meta name="robots" content="noindex, follow">
-  <meta name="theme-color" content="#145b68">
-  <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%F0%9F%9A%B2</text></svg>">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css"
-    integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="">
-  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"
-    integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin=""></script>
-  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"
-    integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin=""></script>
-  <link rel="stylesheet" href="../styles.css?v=routes-alpha-2">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14212B">
+<meta name="robots" content="noindex,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='27'%3E🌵%3C/text%3E%3C/svg%3E">
+<title>Tucson Bikes · Plan a ride</title>
 </head>
-
-<body class="routes-app">
-  <header class="ride-header">
-    <a class="ride-brand" href="./" aria-label="Tucson Bikes route planner"><span
-        aria-hidden="true">🚲</span><strong>Tucson Bikes</strong><span class="alpha-label">Beta</span></a>
-    <button type="button" class="feedback-button" id="open-feedback">Give feedback</button>
-  </header>
-  <main id="view-routes" class="ride-workspace" data-endpoint="/api/bike-routes">
-    <div id="routes-map" aria-label="Bike route map. Use the map selection buttons to choose trip points."></div>
-    <div class="map-pick-notice" id="map-pick-notice" hidden role="status"><span id="map-pick-text"></span><button
-        type="button" id="cancel-map-pick">Cancel</button></div>
-    <details class="map-layers" id="map-layers">
-      <summary><svg class="layers-icon" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor"
-          stroke-width="1.5" aria-hidden="true">
-          <path d="m10 2 8 4-8 4-8-4 8-4Zm-8 8 8 4 8-4M2 14l8 4 8-4" />
-        </svg><span class="layers-label-closed">Map layers</span><span class="layers-label-open">Hide layers</span><svg
-          class="layers-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
-          stroke-width="1.5" aria-hidden="true">
-          <path d="m4 6 4 4 4-4" />
-        </svg></summary>
-      <div class="map-layer-content">
-        <div class="network-layer-row"><label><input id="route-network" type="checkbox" checked> Bike
-            routes</label><button id="route-types-toggle" class="quiet-button" type="button"
-            aria-label="Bike route types" aria-expanded="false" aria-controls="route-filters"><svg viewBox="0 0 16 16"
-              width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-              <path d="m4 6 4 4 4-4" />
-            </svg></button></div>
-        <div id="route-filters" hidden></div>
-        <label><input id="route-crossings" type="checkbox"> Push-button crossings</label>
-        <label><input id="route-stations" type="checkbox"> TuGo stations</label>
-        <label><input id="route-wards" type="checkbox"> Ward boundaries</label>
-        <p class="subtle" id="route-data-status" role="status"></p>
-      </div>
-    </details>
-    <aside class="ride-panel" id="ride-panel" aria-label="Plan your ride">
-      <button id="planner-handle" class="sheet-handle" type="button" aria-label="Collapse route panel"
-        aria-expanded="true" aria-controls="planner-body"><span aria-hidden="true"></span></button>
-      <div class="ride-panel-top">
-        <h1 id="planner-title">Plan your ride</h1><button type="button" id="planner-toggle" class="quiet-button"
-          aria-expanded="true" aria-controls="planner-body">Show map</button>
-      </div>
-      <div id="planner-body">
-        <div id="trip-summary" hidden>
-          <div>
-            <div class="trip-summary-row"><span class="summary-pin summary-pin-a" aria-hidden="true">A</span><span
-                id="trip-summary-start" aria-label="Start"></span></div>
-            <div class="trip-summary-row"><span class="summary-pin summary-pin-b" aria-hidden="true">B</span><span
-                id="trip-summary-finish" aria-label="Destination"></span></div>
-          </div><button type="button" id="plan-edit" class="quiet-button">Edit trip</button>
-        </div>
-        <p class="ride-intro">A little more bike route. A little less traffic.</p>
-        <form id="route-plan-form" autocomplete="off">
-          <div class="map-point-row"><span class="point-letter">A</span>
-            <div><span class="point-caption">Start</span><strong id="plan-start-label">Not selected</strong></div>
-            <button type="button" id="plan-pick-start" class="pick-button">Choose on map</button>
-          </div>
-          <div class="swap-row"><button type="button" id="plan-swap" class="quiet-button"
-              aria-label="Swap start and destination">Swap</button></div>
-          <div class="map-point-row"><span class="point-letter destination-letter">B</span>
-            <div><span class="point-caption">Destination</span><strong id="plan-finish-label">Not selected</strong>
-            </div><button type="button" id="plan-pick-finish" class="pick-button">Choose on map</button>
-          </div>
-          <div class="map-picker-tools"><button id="plan-copy-coordinates" type="button"
-              class="quiet-button copy-trip-button" disabled><svg viewBox="0 0 24 24" width="14" height="14" fill="none"
-                stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                <rect x="8" y="8" width="12" height="13" rx="2" />
-                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" />
-              </svg><span>Copy trip coordinates</span></button><button id="plan-clear" type="button"
-              class="quiet-button"><span aria-hidden="true">×</span> Clear</button></div>
-          <button type="submit" id="plan-submit" class="ride-primary">Find bike routes</button>
-        </form>
-        <div class="ride-guide-row"><button id="plan-example" type="button" class="text-button">Try Hop Shop to Café
-            Passe</button></div>
-        <p id="plan-status" class="app-notice" data-tone="info" role="status" aria-live="polite"><span
-            class="app-notice-icon" aria-hidden="true">i</span><span>Choose your start and destination on the
-            map.</span></p>
-        <div id="plan-options" aria-label="Route options"></div>
-        <div id="plan-detail"></div>
-        <p class="ride-footnote"><a href="methodology/" target="_blank" rel="noopener">How routes are chosen</a><span
-            class="ride-disclaimer">An early version, shaped by Tucson riders. Check crossings and conditions before
-            riding. Times exclude stops.</span></p>
-      </div>
-    </aside>
-  </main>
+<body>
+<main>
+<div id="map" aria-label="Tucson bicycle network"></div>
+<section id="search" class="card">
+<header class="flex items-center gap-2">
+<svg viewBox="0 0 54 40" width="48" aria-hidden="true"><circle cx="31" cy="15" r="12" fill="#ee9136"/><path d="M1 32 19 12 32 25 41 17 53 32Z" fill="#0e7490"/><path d="M0 32 14 23 30 32 44 25 54 32V36H0" fill="#14212b"/><path d="M11 31V5m0 13q-7 0-7-6V9m7 5q6 0 6-6V6" stroke="#15803d" stroke-width="4" stroke-linecap="round" fill="none"/></svg>
+<h1>Tucson Bikes</h1><span class="badge">Beta</span>
+<button id="open-feedback" class="ml-auto" aria-label="Give feedback" title="Give feedback"><i data-lucide="message-square-text"></i></button>
+</header>
+<form id="trip" autocomplete="off">
+<div class="fields">
+<label><span class="dot"></span><input id="start" aria-label="Start" placeholder="Choose a start" value="Current Location"></label>
+<label><i data-lucide="map-pin"></i><input id="end" aria-label="Destination" placeholder="Where to?"></label>
+</div>
+<button id="swap" type="button" aria-label="Swap start and destination"><i data-lucide="arrow-up-down"></i></button>
+</form>
+<div id="suggest" hidden></div>
+<p id="notice" role="status" hidden></p>
+</section>
+<div id="tools">
+<button id="layers" aria-label="Map layers" title="Map layers"><i data-lucide="layers"></i></button>
+<button id="locate" aria-label="Use current location" title="Use current location"><i data-lucide="locate-fixed"></i></button>
+<div id="zoom"><button aria-label="Zoom in" id="plus"><i data-lucide="plus"></i></button><button aria-label="Zoom out" id="minus"><i data-lucide="minus"></i></button></div>
+</div>
+<aside id="sheet" class="card">
+<button id="handle" aria-expanded="true" aria-controls="body"><span id="heading">Plan a ride</span><i data-lucide="chevron-down"></i></button>
+<div id="body">
+<div id="prefs" class="flex" aria-label="Riding preference">
+<button data-mode="lowest" aria-pressed="true">Lowest Stress</button><button data-mode="balanced">Balanced</button><button data-mode="fastest">Fastest</button>
+</div>
+<div id="results"></div>
+<button id="go" class="cta" form="trip"><i data-lucide="route"></i> Find routes</button>
+<div class="flex justify-between items-center text-sm"><button id="example">Try an example</button><button id="clear">Clear</button><a href="./methodology/" target="_blank" rel="noopener">How it works</a></div>
+</div>
+</aside>
+<div id="legend" class="card"><span>Paths & protected</span><span>Bike boulevards</span><span>Bike lanes</span><span>More traffic</span></div>
+<section id="turn" hidden><i data-lucide="navigation"></i><div><strong></strong><p></p></div><button id="stop">End ride</button></section>
+</main>
+<dialog id="options" class="card">
+<header><h2>Map layers</h2><button aria-label="Close layers"><i data-lucide="x"></i></button></header>
+<label>Low-Stress Bikeways<input type="checkbox" checked id="network"></label>
+<div id="key"></div>
+<label>Bike Theft Hotspots<input type="checkbox" id="thefts"></label>
+<label>TuGo Stations<input type="checkbox" id="stations"></label>
+<label>Ward boundaries<input type="checkbox" id="wards"></label>
+<p id="layer-note" role="status"></p>
+<p>Green includes open soft-surface Loop trails. The reviewed N Dodge project is highlighted in green. Its source lists a bike lane without confirmed separation.</p>
+<p>Reported thefts within ¼ mile over the past year indicate nearby activity. Individual risk varies. Check signs and crossings before riding.</p>
+<p>Search by Photon · Terrain by Mapzen / AWS</p>
+</dialog>
   <dialog id="feedback-dialog" aria-labelledby="feedback-title">
     <form id="feedback-form">
       <div class="feedback-heading">
@@ -115,7 +66,7 @@
           <h2 id="feedback-title">How did it go?</h2>
         </div><button type="button" id="close-feedback" class="quiet-button" aria-label="Close feedback">Close</button>
       </div>
-      <p class="subtle">Tell us what worked, what got in the way, or what you’d change. No account needed.</p>
+      <p class="subtle">Describe what worked, what got in the way, or what you’d change. No account needed.</p>
       <div class="feedback-grid">
         <div><label for="feedback-category">What are you giving feedback on?</label><select id="feedback-category"
             required></select></div>
@@ -127,7 +78,7 @@
           ride?</label><select id="feedback-experience"></select></div>
       <div id="feedback-option-field" hidden><label for="feedback-option">Which route option?</label><select
           id="feedback-option"></select></div>
-      <label for="feedback-message">Anything else we should know? <span class="subtle">Optional</span></label><textarea
+      <label for="feedback-message">Anything else to add? <span class="subtle">Optional</span></label><textarea
         id="feedback-message" maxlength="4000" rows="3"
         placeholder="Be as specific as you can. Please leave out names and contact details."></textarea>
       <label for="feedback-expected"><span id="feedback-expected-label">What would you change or do instead?</span>
@@ -136,7 +87,7 @@
       <label for="feedback-road">Road or crossing <span class="subtle">Optional</span></label><input id="feedback-road"
         maxlength="160" placeholder="An intersection or road name">
       <p id="feedback-trip-note">When a trip is available, submitting feedback includes its exact start/end points,
-        route options and calculations so we can test and improve routing.</p>
+        route options and calculations to help improve routing.</p>
       <p class="feedback-privacy">Feedback uses random browser and session IDs, with no email or account attached. Email
         addresses and phone-number patterns in text are removed. Please don’t include other identifying details.</p>
       <div class="honey-field" aria-hidden="true"><label>Website<input id="feedback-website" tabindex="-1"
@@ -152,13 +103,4 @@
       </div>
     </form>
   </dialog>
-  <script src="../quiet-basemap.js"></script>
-  <script src="../shared/common.js"></script>
-  <script src="../analytics-config.js"></script>
-  <script src="../product-usage.js"></script>
-  <script src="../product-feedback.js"></script>
-  <script src="../route-planner.js"></script>
-  <script src="../bike-routes.js"></script>
-</body>
-
-</html>
+<script type="module" src="./main.js"></script></body></html>

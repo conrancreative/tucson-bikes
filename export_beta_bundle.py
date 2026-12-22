@@ -36,6 +36,8 @@ def main():
   if isinstance(value,dict):return {k:rounded(v) for k,v in value.items()}
   return value
  data=rounded(data)
+ if not (ROOT/'dist/routes/index.html').exists():
+  raise ValueError('Run npm run build before exporting the Vite site.')
  destination=ROOT/'build/beta'
  if destination.exists():shutil.rmtree(destination)
  destination.mkdir(parents=True)
@@ -43,7 +45,7 @@ def main():
   if 'osrm' not in file.name and file.name!='native_router.py':
    shutil.copy2(file,destination/file.name)
  shutil.copy2(ROOT/'requirements.txt',destination/'requirements.txt')
- shutil.copytree(ROOT/'web',destination/'web')
+ shutil.copytree(ROOT/'dist',destination/'web')
  shutil.copytree(ROOT/'research_dashboard',destination/'research_dashboard')
  (destination/'config').mkdir()
  for name in ('routing_model.json','routing_policy.json'):shutil.copy2(ROOT/'config'/name,destination/'config'/name)

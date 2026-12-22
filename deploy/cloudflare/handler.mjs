@@ -1,6 +1,6 @@
 import {readTugo} from './tugo.mjs';
 import {HOST,samePassword,session,tester,owner,cookie} from './auth.mjs';
-const reads=new Set(['/api/bike-routes','/api/route-methodology','/api/tugo-stations']);
+const reads=new Set(['/tugo','/api/bike-routes','/api/route-methodology','/api/tugo-stations']);
 const routing=new Set(['/api/plan-route','/route']);
 const writes=new Set([...routing,'/api/product-feedback','/api/product-events']);
 const assets=new Set(['/routes/','/routes/index.html','/routes/methodology/','/routes/methodology/index.html','/routes/methodology/methodology.js','/styles.css','/shared/common.js','/route-planner.js','/product-usage.js','/analytics-config.js','/product-feedback.js','/feedback-questions.json','/bike-routes.js','/quiet-basemap.js']);
@@ -29,6 +29,7 @@ export async function handle(request,env,services){
   if(!await samePassword(password,env.BETA_PASSWORD))return loginPage('That password did not match.');
   return new Response(null,{status:303,headers:{Location:'/routes/','Set-Cookie':cookie(await session(env.SESSION_SECRET))}});
  }
+ const isAsset=assets.has(path)||/^\/assets\/[\w.-]+\.(js|css|woff2)$/.test(path);
  const research=path==='/research/'||path==='/api/research-summary';
  if(!['GET','HEAD','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
  if(research){
@@ -36,7 +37,7 @@ export async function handle(request,env,services){
   // A tester cookie never grants research access.
   if(!await (services.owner||owner)(request,env))return new Response('Owner sign-in required',{status:403});
  }else{
-  if(!assets.has(path)&&!reads.has(path)&&!writes.has(path)&&path!=='/')return new Response('Not found',{status:404});
+  if(!isAsset&&!reads.has(path)&&!writes.has(path)&&path!=='/')return new Response('Not found',{status:404});
   if(!await tester(request,env.SESSION_SECRET)){
    return (path.startsWith('/api/')||path==='/route')?Response.json({error:'Please sign in again.'},{status:401}):new Response(null,{status:303,headers:{Location:'/login'}});
   }
@@ -48,8 +49,8 @@ export async function handle(request,env,services){
   const limit=routing.has(path)?4096:24576;
   if(Number(request.headers.get('Content-Length')||0)>limit)return new Response('Too large',{status:413});
  }else if(request.method==='POST')return new Response('Method not allowed',{status:405});
- if(assets.has(path))return env.ASSETS.fetch(request);
- if(path==='/api/tugo-stations')return readTugo(env);
+ if(isAsset)return env.ASSETS.fetch(request);
+ if(path==='/tugo'||path==='/api/tugo-stations')return readTugo(env);
  if(reads.has(path)){
   if(path==='/api/route-methodology'&&url.search)return new Response('Not found',{status:404});
   const assetURL=new URL(request.url);assetURL.search='';

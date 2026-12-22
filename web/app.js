@@ -1,7 +1,5 @@
-// Tucson bike-theft map. Reads the config constants (SUPABASE_URL,
-// SUPABASE_ANON_KEY, YEAR) defined in an inline <script> in index.html, which
-// loads before this file. Leaflet (global `L`) loads in the <head>.
-
+import {SUPABASE_URL,SUPABASE_ANON_KEY} from './shared/public-data.js'
+import {tucsonMap,Marker,Popup,LngLatBounds} from './shared/map.js'
 const apiHeaders = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
 
 // push a custom event to GTM's dataLayer (safe no-op if GTM is blocked/absent)
@@ -14,7 +12,8 @@ const DOT_RADIUS = IS_MOBILE ? 10 : 8;
 const DOT_FILL = IS_MOBILE ? 0.7 : 0.9;
 
 // Shared grayscale basemap and geographic defaults.
-const map = createTucsonMap("map");
+const map = tucsonMap("map");
+const mapReady=map.once("load");
 
 // dot colors by source: TPD (city) vs UAPD (University of Arizona PD)
 const TPD_COLOR = "#e8833a";   // existing orange accent
@@ -22,7 +21,11 @@ const UA_COLOR = "#AB0520";   // UA cardinal red
 const dotColor = src => (src === "UAPD" ? UA_COLOR : TPD_COLOR);
 
 // ---- ward selection: click a ward → zoom in + filter to its dots --------
-const crimesLayer = L.layerGroup().addTo(map);
+function fit(points){
+  const bounds=new LngLatBounds()
+  for(const xy of points) bounds.extend(xy)
+  map.fitBounds(bounds,{padding:40,maxZoom:17})
+}
 const crimeMarkers = [];      // { marker, ward }
 const wardMembers = {};       // ward -> council member name (filled by loadWards)
 let allPts = [];
@@ -30,8 +33,10 @@ let selectedWard = null;
 let currentView = "map";      // which tab is active (map starts active); set in show()
 
 function applyMapFilter(ward) {
-  crimesLayer.clearLayers();
-  crimeMarkers.forEach(m => { if (!ward || m.ward === ward) crimesLayer.addLayer(m.marker); });
+  for(const m of crimeMarkers){
+    if(!ward || m.ward===ward) m.marker.addTo(map)
+    else m.marker.remove()
+  }
 }
 function applyTableFilter(ward) {
   document.querySelectorAll("#rows tr").forEach(tr => {
@@ -80,8 +85,7 @@ function filterByWard(ward, source) {
 }
 function selectWard(ward, member, layer) {
   if (selectedWard === ward) { resetSelection(); return; }   // click again to deselect
-  const b = layer.getBounds();
-  map.setView(b.getCenter(), Math.min(map.getBoundsZoom(b) + 1, 18));   // fit, then a step closer
+  fit(layer.coordinates.flat(layer.type==='Polygon'?1:2))
   filterByWard(ward, "map");
 }
 function resetSelection() {
@@ -90,13 +94,13 @@ function resetSelection() {
   const dd = document.getElementById("ward-filter");
   if (dd) dd.value = "";                                                // clear dropdown
   renderEmptyState(null);
-  if (allPts.length) map.fitBounds(allPts, { padding: [40, 40] });
+  if (allPts.length) fit(allPts);
 }
 // Fit the map to a ward's dots. Used when arriving on the map with a ward filter
 // applied from the table (the table dropdown filters but doesn't zoom).
 function fitToWard(ward) {
-  const pts = crimeMarkers.filter(m => m.ward === ward).map(m => m.marker.getLatLng());
-  if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40] });
+  const pts = crimeMarkers.filter(m => m.ward === ward).map(m => m.marker.getLngLat());
+  if (pts.length) fit(pts);
 }
 document.getElementById("reset").onclick = resetSelection;
 
@@ -121,7 +125,7 @@ function show(view) {
   // the count/date subbar + latest banner only make sense for the map & table
   document.querySelector(".subbar").style.display = view === "sources" ? "none" : "";
   document.getElementById("latest").style.display = view === "sources" ? "none" : "";
-  if (view === "map") setTimeout(() => map.invalidateSize(), 0);
+  if (view === "map") setTimeout(() => map.resize(), 0);
 }
 document.querySelectorAll(".tab[data-view]").forEach(t => t.onclick = () => {
   track("tab_view", {                            // custom event: which tab was opened
@@ -146,14 +150,10 @@ function goToMarker(rec, event = "row_to_map") {
     filtered_ward: selectedWard || "none"                  // if so, which ward
   });
   show("map");
-  if (!crimesLayer.hasLayer(rec.marker)) crimesLayer.addLayer(rec.marker);
-  setTimeout(() => {                                   // after the map re-sizes
-    const p = rec.marker.getPopup();
-    if (p) p.options.autoPan = false;                 // don't let the popup shove the dot off-center
-    rec.marker.openPopup();
-    map.setView(rec.marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: true });
-    if (p) setTimeout(() => { p.options.autoPan = true; }, 400);  // restore for normal dot clicks
-  }, 60);
+  rec.marker.addTo(map)
+  map.resize()
+  map.jumpTo({center:rec.marker.getLngLat(),zoom:Math.max(map.getZoom(),16)})
+  if(!rec.marker.getPopup().isOpen()) rec.marker.togglePopup()
 }
 
 const statusEl = document.getElementById("status");
@@ -239,7 +239,15 @@ async function loadWards() {
     if (!res.ok) return;
     const wards = await res.json();
     wards.forEach(w => { if (w.council_member) wardMembers[w.ward] = w.council_member; });
-    drawWards(map, wards, selectWard);
+    await mapReady
+    map.addSource('wards',{type:'geojson',data:wardsToGeoJSON(wards)})
+    map.addLayer({id:'wards',type:'fill',source:'wards',paint:{
+      'fill-color':['match',['to-string',['get','ward']],...Object.entries(WARD_COLORS).flat(),'#aaa'],
+      'fill-opacity':0.25}})
+    map.on('click','wards',e=>{
+      const w=wards.find(w=>String(w.ward)===String(e.features[0].properties.ward))
+      if(w)selectWard(w.ward,w.council_member,w.geometry)
+    })
   } catch (_) { /* wards are optional decoration */ }
 }
 
@@ -272,21 +280,20 @@ async function loadCrimes() {
 
     let rec = null;
     if (r.lat != null && r.lon != null) {
-      const marker = L.circleMarker([r.lat, r.lon], {
-        radius: DOT_RADIUS, color: "#fff", weight: 1.5,
-        fillColor: dotColor(r.source), fillOpacity: DOT_FILL,
-        dashArray: approx ? "2 3" : null        // dashed ring = approximate location
-      }).bindPopup(
+      const element=document.createElement('button')
+      element.setAttribute('aria-label',fmtDate(r.occurred_at_az)+' theft report')
+      element.style.cssText=`width:${DOT_RADIUS*2}px;height:${DOT_RADIUS*2}px;border:1.5px ${approx?'dashed':'solid'} white;border-radius:50%;background:${dotColor(r.source)};opacity:${DOT_FILL}`
+      const marker=new Marker({element}).setLngLat([r.lon,r.lat]).setPopup(new Popup({offset:12}).setHTML(
         (isUA ? `<div class="src-ua">UAPD</div>` : "") +
         `<div class="d">${fmtDate(r.occurred_at_az)}</div>` +
         `<div>${esc(r.address) || "Address withheld"}</div>` +
         `<div class="s">Ward ${esc(r.ward) || "?"}${r.neighborhood ? " · " + esc(r.neighborhood) : ""}</div>` +
         (approx ? `<div class="approx">Approximate — placed at campus center</div>` : "") +
         `<div class="case">${esc(r.id)}</div>`
-      );
+      ));
       rec = { marker, ward: r.ward, source: r.source };
       crimeMarkers.push(rec);
-      pts.push([r.lat, r.lon]);
+      pts.push([r.lon,r.lat]);
     }
 
     const tr = document.createElement("tr");
@@ -311,7 +318,7 @@ async function loadCrimes() {
   document.getElementById("from").textContent = fmtDay(oldest, false);
   document.getElementById("through").textContent = fmtDay(newest, true);
   setDatasetModified(newestPull);  // keep the JSON-LD "last updated" date honest
-  if (pts.length) map.fitBounds(pts, { padding: [40, 40] });
+  if (pts.length) fit(pts);
   setStatus(null);
 }
 
@@ -475,6 +482,6 @@ loadCrimes();
 loadSources();
 
 // re-measure after load + a beat (iOS' toolbar settles late) and refresh the map
-const settle = () => { setAppHeight(); map.invalidateSize(); };
+const settle = () => { setAppHeight(); map.resize(); };
 window.addEventListener("load", settle);
 setTimeout(settle, 300);

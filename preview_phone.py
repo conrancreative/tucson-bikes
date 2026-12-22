@@ -1,5 +1,6 @@
 """Temporary private-Wi-Fi routes preview. Local development only."""
 import argparse
+import re
 from functools import partial
 from http.server import ThreadingHTTPServer
 from ipaddress import IPv4Address, ip_network
@@ -19,6 +20,8 @@ class PhonePreviewHandler(PreviewHandler):
             self.send_error(403);return False
         endpoint=urlsplit(self.path).path
         allowed=WRITE_APIS if method=='POST' else ASSETS|READ_APIS|{'/'}
+        if method=='POST' and endpoint=='/route':return True
+        if method!='POST' and re.fullmatch(r'/assets/[\w.-]+\.(js|css|woff2)',endpoint):return True
         if endpoint not in allowed:
             self.send_error(404);return False
         if endpoint=='/api/route-methodology' and urlsplit(self.path).query:
@@ -48,7 +51,7 @@ def main():
     PhonePreviewHandler.expected_host=f'{address}:{args.port}'
     PhonePreviewHandler.allowed_origins=(f'http://{address}:{args.port}',)
     start_evidence_cleanup()
-    handler=partial(PhonePreviewHandler,directory=str(ROOT/'web'))
+    handler=partial(PhonePreviewHandler,directory=str(ROOT/'dist'))
     with ThreadingHTTPServer((str(address),args.port),handler) as server:
         print(f'Phone preview: http://{address}:{args.port}/routes/ (Ctrl+C to stop)',flush=True)
         server.serve_forever()

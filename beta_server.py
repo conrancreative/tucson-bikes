@@ -122,6 +122,7 @@ def main():
  token=os.environ['BACKEND_TOKEN']
  if len(token)<32:raise ValueError('Backend token must contain at least 32 characters.')
  local_router.CACHE=BUNDLE
+ preview_server.CACHE=BUNDLE
  BetaHandler.internal_token=token;BetaHandler.router=PackagedRouter()
  preview_server.ROUTER=BetaHandler.router
  start_evidence_cleanup()

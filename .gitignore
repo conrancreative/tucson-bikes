@@ -25,3 +25,5 @@ web/styles.css
 build/
 .wrangler/
 .dev.vars*
+
+dist/

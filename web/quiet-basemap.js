@@ -1,3 +1,4 @@
+const POSITRON='https://tiles.openfreemap.org/styles/positron';
 // Leaflet owns interaction and overlays. Phones avoid a second WebGL renderer.
 function addQuietBasemap(map,attribution='') {
   if(attribution)map.attributionControl.addAttribution(attribution.replace(/^ · /,''));
@@ -26,7 +27,7 @@ function addQuietBasemap(map,attribution='') {
   try{
     container.classList.add('routes-vector-map');
     container.dataset.basemapRenderer='vector';
-    layer=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',interactive:false,
+    layer=L.maplibreGL({style:POSITRON,interactive:false,
       pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxTileCacheSize:64,maxTileCacheZoomLevels:2,
       attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> · &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     }).addTo(map);

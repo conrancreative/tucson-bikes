@@ -1,7 +1,6 @@
 /* ============================================================
    Tailwind entry / source of truth for the site's styling.
-   The compiled output is web/styles.css (generated — do NOT edit
-   that file by hand; run `npm run build` or `npm run dev`).
+   Vite compiles this entry for the theft map and methodology page.
 
    Design tokens live in the @theme block (they drive both the
    Tailwind utilities used in index.html AND the component CSS below).

@@ -62,7 +62,7 @@ def validate(payload):
     if not isinstance(issue,str) or issue not in QUESTIONS['topics'][category]['issues']:raise ValueError('Choose the type of issue.')
     if not isinstance(impact,str) or impact not in QUESTIONS['impacts']:raise ValueError('Choose how it affected you.')
     experience=payload.get('ride_experience','not_applicable') if category in ('route','crossing') else 'not_applicable'
-    if category in ('route','crossing') and (not isinstance(experience,str) or experience not in QUESTIONS['experience']):raise ValueError('Tell us how familiar you are with this ride.')
+    if category in ('route','crossing') and (not isinstance(experience,str) or experience not in QUESTIONS['experience']):raise ValueError('Indicate your familiarity with this ride.')
     if issue!='routing_criterion' and (issue=='worked_well') != (impact=='no_problem'):raise ValueError('Choose a matching issue and impact.')
     rating='good' if impact=='no_problem' else 'okay' if impact=='minor' else 'problem'
     share=payload.get('share_trip',False)
@@ -70,13 +70,13 @@ def validate(payload):
     if payload.get('route_token') or payload.get('route_request_id'):share=True
     if not isinstance(share,bool):raise ValueError('Confirm whether to share the trip.')
     message=clean(payload.get('message',''),4000);expected=clean(payload.get('expected_outcome',''),2000);road=clean(payload.get('road_context',''),160)
-    if issue=='routing_criterion' and len((message+expected).strip())<10:raise ValueError('Describe the routing criterion you would like us to consider.')
+    if issue=='routing_criterion' and len((message+expected).strip())<10:raise ValueError('Describe the routing criterion to consider.')
     data={'submission_id':submission,'anonymous_session_id':session,'category':category,'rating':rating,
           'message':message,'expected_outcome':expected,'road_context':road,'share_trip':share,'issue_code':issue,'impact':impact,'ride_experience':experience,'questionnaire_version':QUESTIONS['version']}
     if payload.get('anonymous_visitor_id') is not None:
         try:data['anonymous_visitor_id']=str(uuid.UUID(payload['anonymous_visitor_id']))
         except (ValueError,TypeError,AttributeError):raise ValueError('Invalid browser identifier.') from None
-    if issue in ('other','feature_request') and len(message+expected)<10:raise ValueError('Add a short description so we understand your feedback.')
+    if issue in ('other','feature_request') and len(message+expected)<10:raise ValueError('Add a short description to clarify your feedback.')
     if share:
         if payload.get('route_request_id') is not None:
             try:data['route_request_id']=str(uuid.UUID(payload['route_request_id']))

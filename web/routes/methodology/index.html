@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,follow">
-  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../../src/input.css">
   <meta name="theme-color" content="#145b68">
   <title>How routes are calculated · Tucson Bikes</title>
   <style>
@@ -413,6 +413,11 @@
       The map includes The Loop beyond the city limits. Some mapped trails have gaps or access restrictions.</p>
     <p>The planner looks for a nearby bicycle connection within 150 meters of each pin.
       Check the approach from your pin to the route. The estimate covers the routed portion only.</p>
+    <h2>Reading a ride card</h2>
+    <p>Lowest Stress favors quieter connections. Balanced gives roads more weight. Fastest favors direct travel and highlights the quickest returned option. These preferences cannot guarantee a specific travel time or traffic level.</p>
+    <p>Climb is estimated from Mapzen terrain tiles. The Loop and bike boulevard share estimates the distance alongside aligned mapped corridors within 12 meters. Nearby parallel roads can affect it.</p>
+    <p>Theft counts cover geocoded reports within a quarter mile of the destination over the previous 365 days. Reporting delays, missing coordinates and differences in bike parking affect these counts.</p>
+    <p>Search text and dropped pins go to Photon. Map and elevation providers receive tile requests. Ride tracking uses device location until the ride ends. Feedback can include exact trip points when shown in its review.</p>
     <h2>Why routes differ</h2>
     <p>The bicycle profile favors quieter roads and bike facilities and discourages rough surfaces.
       A ride can still include busy streets or unprotected turns. Check posted restrictions and closures before riding.</p>
@@ -487,10 +492,5 @@
     <div class="notice">This is a beta. Check conditions, construction and entrances before riding. Route suggestions do not guarantee safe passage.</div>
 
   </main>
-  <script src="../../shared/common.js"></script>
-  <script src="../../analytics-config.js"></script>
-  <script src="../../product-usage.js"></script>
-  <script src="methodology.js"></script>
-</body>
-
-</html>
+  <script type="module" src="methodology.js"></script>
+</body></html>

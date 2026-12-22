@@ -1,0 +1,127 @@
+import {json} from './metrics.js'
+import {Marker} from '../shared/map.js'
+
+const el=id=>document.getElementById(id)
+const photon='https://photon.komoot.io/'
+function place(feature){
+  const p=feature.properties
+  const street=[p.housenumber,p.street].filter(Boolean).join(' ')
+  const name=p.name||street||p.locality||p.city
+  const address=[name===street?'':street,p.city,p.state].filter(Boolean).join(', ')
+  return {name,address,xy:feature.geometry.coordinates}
+}
+export function search(map,reset,notify){
+  const fields=[el('start'),el('end')],list=el('suggest')
+  const points=[{name:'Current Location',gps:true},null],markers=[]
+  let active=1,timer,controller
+  function close(){
+    clearTimeout(timer)
+    controller?.abort()
+    list.hidden=true
+  }
+  function set(i,p){
+    reset()
+    close()
+    points[i]=p
+    if(fields[i].value!==(p?.name||''))fields[i].value=p?.name||''
+    active=1-i
+    markers[i]?.remove()
+    if(p?.xy){
+      const marker=new Marker({color:i?'#C2410C':'#0E7490',draggable:true}).setLngLat(p.xy).addTo(map)
+      marker.getElement().classList.add('endpoint')
+      markers[i]=marker
+      marker.on('dragend',()=>pin(i,marker.getLngLat().toArray()))
+    }
+  }
+  async function pin(i,xy){
+    const p={name:xy.slice().reverse().map(n=>n.toFixed(5)).join(', '),xy}
+    set(i,p)
+    try{
+      const r=await json(photon+'reverse?lon='+xy[0]+'&lat='+xy[1]+'&lang=en&limit=1')
+      if(points[i]!==p||!r.features.length)return
+      const label=place(r.features[0]).name
+      if(label)fields[i].value=p.name=label
+    }catch{/* Keep coordinates when offline. */}
+  }
+  function gps(i){
+    if(!navigator.geolocation)return Promise.reject(Error('Location unavailable. Enter a starting point.'))
+    return new Promise((resolve,reject)=>{
+      const target=points[i]
+      navigator.geolocation.getCurrentPosition(({coords:c})=>{
+        if(target!==points[i])return reject(Error('Location changed. Try again.'))
+        set(i,{gps:true,name:'Current Location',xy:[c.longitude,c.latitude]})
+        resolve(points[i].xy)
+      },()=>reject(Error('Location unavailable. Enter a place or choose a point on the map.')),{enableHighAccuracy:true,timeout:10000,maximumAge:30000})
+    })
+  }
+  function option(name,address,action){
+    const b=document.createElement('button')
+    b.textContent=name
+    if(address){const small=document.createElement('small');small.textContent=address;b.append(small)}
+    b.onclick=action
+    list.append(b)
+  }
+  function menu(i){
+    active=i
+    list.replaceChildren()
+    list.hidden=false
+    option('Current Location','',()=>{set(i,{name:'Current Location',gps:true});gps(i).then(center=>map.easeTo({center,zoom:15})).catch(e=>notify(e.message))})
+    option('Choose on map','',()=>{close();active=i;notify('Tap the map to set the '+(i?'destination.':'start.'))})
+  }
+  fields.forEach((field,i)=>{
+    field.onfocus=()=>{close();field.select();menu(i)}
+    field.onclick=()=>{if(list.hidden)menu(i)}
+    field.oninput=()=>{
+      set(i,field.value?{name:field.value}:null)
+      active=i
+      const q=field.value.trim()
+      if(q.length<2)return menu(i)
+      controller=new AbortController()
+      const signal=controller.signal
+      timer=setTimeout(async()=>{
+        try{
+          const data=await json(photon+'api/?'+new URLSearchParams({q,lang:'en',limit:6,lat:32.2226,lon:-110.9747,bbox:'-111.4,31.85,-110.55,32.65'}),{signal})
+          if(signal.aborted)return
+          list.replaceChildren()
+          for(const p of data.features.map(place))option(p.name,p.address,()=>{
+            set(i,p);map.easeTo({center:p.xy,zoom:14})
+          })
+          if(!list.children.length){menu(i);notify('No nearby results. Try another name or address.')}
+          list.hidden=false
+        }catch{if(!signal.aborted){menu(i);notify('Search unavailable. Choose a point on the map.')}}
+      },250)
+    }
+    field.onkeydown=e=>{
+      if(!list.hidden&&['Enter','ArrowDown'].includes(e.key)){
+        e.preventDefault()
+        if(e.key==='Enter')list.firstElementChild?.click()
+        else list.firstElementChild?.focus()
+      }
+    }
+  })
+  document.addEventListener('pointerdown',e=>{if(!el('search').contains(e.target))close()})
+  el('search').onkeydown=e=>{if(e.key==='Escape')close()}
+  map.on('click',e=>{
+    if(document.body.classList.contains('riding'))return
+    if(map.getLayer('stations')&&map.queryRenderedFeatures(e.point,{layers:['stations']}).length)return
+    fields.forEach(f=>f.blur())
+    pin(active,e.lngLat.toArray())
+  })
+  el('swap').onclick=()=>{const [a,b]=points;set(0,b);set(1,a);active=b?1:0}
+  el('clear').onclick=()=>{set(1,null);set(0,{name:'Current Location',gps:true})}
+  el('locate').onclick=()=>{set(0,{name:'Current Location',gps:true});gps(0).then(center=>map.easeTo({center,zoom:15})).catch(e=>notify(e.message))}
+  el('example').onclick=()=>{
+    set(0,{name:'Tucson Hop Shop',xy:[-110.9135474,32.2658946]})
+    set(1,{name:'Café Passe',xy:[-110.9656672,32.2266999]})
+    el('trip').requestSubmit()
+  }
+  return async()=>{
+    close()
+    for(const [i,p] of points.entries())if(!p?.xy&&!p?.gps){
+      active=i
+      throw Error('Select a '+(i?'destination':'start')+' from search or tap the map.')
+    }
+    for(const [i,p] of points.entries())if(p.gps&&!p.xy)await gps(i)
+    return points.map(p=>p.xy)
+  }
+}

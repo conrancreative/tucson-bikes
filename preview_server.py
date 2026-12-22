@@ -348,6 +348,11 @@ class PreviewHandler(SimpleHTTPRequestHandler):
                 data=save_review(payload)
             elif endpoint=='/route':
                 data=valhalla_router.route(payload,self.valhalla_port)
+                points=[[p['lon'],p['lat']] for p in payload['locations']]
+                graph=(CACHE/'latest').read_text().strip() if (CACHE/'latest').exists() else None
+                result=valhalla_router.describe(data,graph)
+                result['preset']=payload.get('preset','lowest')
+                data['feedback_token']=EVIDENCE.remember(*points,result,graph)
             else:data = self.calculate_route(payload)
             status = 200
         except (ValueError, json.JSONDecodeError) as error:
@@ -439,6 +444,8 @@ class PreviewHandler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     start_evidence_cleanup()
     handler = partial(PreviewHandler, directory=str(ROOT / "web"))
-    print("Local preview at http://localhost:8000", flush=True)
-    with ThreadingHTTPServer(("127.0.0.1", 8000), handler) as server:
+    import sys
+    vite = '--vite' in sys.argv
+    with ThreadingHTTPServer(("127.0.0.1", 0 if vite else 8000), handler) as server:
+        print(f"VITE_API={server.server_port}" if vite else "Local preview at http://localhost:8000", flush=True)
         server.serve_forever()

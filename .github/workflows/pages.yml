@@ -1,11 +1,11 @@
 name: Deploy site to GitHub Pages
 
-# Publishes the static site in web/ to GitHub Pages on every push to main.
+# Publishes the static Vite theft site to GitHub Pages on every push to main.
 # One-time: repo Settings → Pages → Source = "GitHub Actions".
 on:
   push:
     branches: [main]
-    paths: ["web/**", "src/**", "package.json", "package-lock.json", ".github/workflows/pages.yml"]
+    paths: ["web/**", "vite.config.mjs", "build_public_site.mjs", "src/**", "package.json", "package-lock.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -32,10 +32,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       # Keep the password-protected beta on Cloudflare, outside the public thefts site.
-      - run: |
-          mkdir -p build/pages
-          cp -R web/. build/pages/
-          rm -rf build/pages/routes
+      - run: node build_public_site.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -16,7 +16,7 @@ async function initProductFeedback(getTrip) {
   el('open-feedback').disabled=false;
   el('open-feedback').onclick=()=>{
     trackProductEvent('feedback_opened');trip=getTrip();edit();setAppNotice(el('feedback-status'),'');
-    el('feedback-trip-note').textContent=(trip?.token||trip?.requestId)?'Submitting feedback includes exact trip points, all route options and calculations. These help me test and improve routing.':'No trip is available. General feedback includes your answers only.';
+    el('feedback-trip-note').textContent=(trip?.token||trip?.requestId)?'Submitting feedback includes exact trip points, all route options and turn directions. These help me test and improve routing.':'No trip is available. General feedback includes your answers only.';
     const routes=trip?.routes||[];el('feedback-option-field').hidden=!routes.length;el('feedback-option').replaceChildren();routes.forEach((r,i)=>el('feedback-option').add(new Option(`${routeOptionLabel(i)} · ${r.miles.toFixed(1)} mi`,String(i))));el('feedback-option').value=String(trip?.selected??0);
     dialog.showModal();
   };
@@ -44,7 +44,7 @@ async function initProductFeedback(getTrip) {
       ];
       const preview=el('feedback-preview-text');preview.replaceChildren();
       answers.forEach(([question,answer])=>{if(!answer)return;const label=document.createElement('dt'),value=document.createElement('dd');label.textContent=question;value.textContent=answer;preview.append(label,value);});
-      el('feedback-preview-trip').textContent=data.share_trip?'You are sharing exact trip points, proposed routes and scoring calculations.':'No trip metadata will be attached. Your answers and comments will still be shared.';
+      el('feedback-preview-trip').textContent=data.share_trip?'You are sharing exact trip points, proposed routes and turn directions.':'No trip metadata will be attached. Your answers and comments will still be shared.';
       el('feedback-preview').hidden=false;el('feedback-edit').hidden=false;el('feedback-submit').textContent='Submit feedback';reviewed=true;el('feedback-submit').focus();return;
     }
     busy=true;el('feedback-submit').disabled=true;el('close-feedback').disabled=true;

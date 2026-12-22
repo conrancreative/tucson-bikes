@@ -20,6 +20,17 @@ class ValhallaTests(unittest.TestCase):
                          dict(use_roads=.2, use_tracks=.9, avoid_bad_surfaces=.7))
         self.assertEqual(body['locations'][0]['search_cutoff'], 150)
 
+    def test_only_named_rider_profiles_reach_valhalla(self):
+        points = [dict(lon=-110.95, lat=32.22), dict(lon=-110.91, lat=32.25)]
+        for name, roads in [('lowest', .2), ('balanced', .5), ('fastest', 1.)]:
+            with patch.object(router, 'urlopen', return_value=io.BytesIO(b'{}')) as send:
+                router.route(dict(locations=points, preset=name, costing_options={'auto': {}}))
+            options = json.loads(send.call_args.args[0].data)['costing_options']
+            self.assertEqual(list(options), ['bicycle'])
+            self.assertEqual(options['bicycle']['use_roads'], roads)
+        with self.assertRaises(ValueError):
+            router.route(dict(locations=points, preset='auto'))
+
     def test_invalid_locations_never_reach_the_engine(self):
         for locations in ([], [{}, {}], [{'lat': float('nan'), 'lon': 0}] * 2, [True, False]):
             with self.assertRaises(ValueError):
