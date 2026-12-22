@@ -30,7 +30,10 @@ class InventoryTests(unittest.TestCase):
                 'properties':{'BIKERTE_DS':'Bike Route with Striped Shoulder'}}
         sidewalk={'metric':line,'tags':{'highway':'footway','footway':'sidewalk'}}
         self.assertIsNone(geometry_match(source,sidewalk))
-        self.assertIsNotNone(geometry_match({**source,'properties':{'BIKERTE_DS':'Shared-use Path'}},sidewalk))
+        shared={**source,'properties':{'BIKERTE_DS':'Shared-use Path'}}
+        self.assertIsNone(geometry_match(shared,sidewalk))
+        sidewalk['tags']['bicycle']='yes'
+        self.assertIsNotNone(geometry_match(shared,sidewalk))
 
     def test_identity_survives_street_and_source_name_changes(self):
         names = Names(json.loads(Path("config/bikeway_aliases.json").read_text()))

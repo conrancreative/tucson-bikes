@@ -43,3 +43,21 @@ class ValhallaTests(unittest.TestCase):
                 self.assertAlmostEqual(start[0], line[0][0], delta=.002)
                 self.assertAlmostEqual(start[1], line[0][1], delta=.002)
         self.assertRegex(routes[0]['via'], 'Rillito River Path|The Loop')
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_open_county_spurs_reach_designated_cycleways_both_directions(self):
+        from valhalla_router import route, coordinates
+        from math import dist
+        for trail, tip, path in [
+            (1368, (-110.95278086, 32.40468530), (-110.9424682, 32.4112135)),
+            (2158, (-110.99578008, 32.14076282), (-110.9937216, 32.1358558)),
+            (3829, (-110.99119139, 32.17870910), (-110.9902209, 32.1794692)),
+        ]:
+            for start, finish in [(tip, path), (path, tip)]:
+                with self.subTest(trail=trail, start=start):
+                    payload={'locations':[dict(lon=x,lat=y) for x,y in (start,finish)]}
+                    leg=route(payload, port=8002)['trip']['legs'][0]
+                    points=coordinates(leg['shape'])
+                    # Snapping to the through trail would bypass the new spur.
+                    self.assertLess(dist(points[0] if start==tip else points[-1],tip)*111320,3)
+                    self.assertIn('access spur',str(leg['maneuvers']).lower())

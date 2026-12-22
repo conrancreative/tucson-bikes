@@ -116,6 +116,8 @@ def audit(connection,graph,graph_version,live_features=None,*,city_reference=Fal
     features=[];rows=[]
     for source in sources:
         p=source['properties'];identifier=str(source['id']);kind=p.get('Display')
+        if kind=='Bike Lane' and p.get('BIKERTE_DS')=='Shared Lane Markings':
+            kind='Bike Route'
         expected='Bike Lane' if kind=='Bike Lane - Frontage Road' else kind
         physical_shared_use=(p.get('BIKERTE_DS') or '').strip().casefold() in ('shared-use path','shared use path')
         offset_meters=DESIGNATED_PATH_MATCH_METERS if expected=='Shared-Use Path' else offset_by_source.get(identifier,NAMED_ROAD_MATCH_METERS)

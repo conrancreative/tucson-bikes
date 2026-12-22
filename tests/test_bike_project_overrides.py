@@ -173,7 +173,8 @@ class ShortBoulevardConnectorTests(unittest.TestCase):
             return {'id':str(i),'way_id':i,'from':a,'to':b,'meters':meters,'tags':tags or {'highway':'footway'},
                     'status':'supported' if matches else 'review','direction_resolved':True,'agency_matches':list(matches)}
         m={'objectid':8168,'facility_type':'Bike Boulevard','bikeway':None}
-        for tags,length,other,expected in [({'highway':'footway'},9,8168,True),
+        for tags,length,other,expected in [({'highway':'footway'},9,8168,False),
+                ({'highway':'footway','bicycle':'yes'},9,8168,True),
                 ({'highway':'footway'},31,8168,False),({'highway':'footway','access':'private'},9,8168,False),
                 ({'highway':'primary'},9,8168,False),({'highway':'footway'},9,8167,False)]:
             es=[edge(1,1,2,[m]),edge(2,2,3,tags=tags,meters=length),edge(3,3,4,[{**m,'objectid':other}])]

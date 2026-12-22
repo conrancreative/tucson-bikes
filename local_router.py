@@ -92,12 +92,23 @@ def classify_edge(edge, model):
     if project:
         speed=project['speed_mph'] if project.get('speed_mph') is not None else speed
         lanes=project['lanes'] if project.get('lanes') is not None else lanes
-    physical_facility = category in {"shared_use_path", "separated_bike_lane", "bike_lane"}
     warnings = []
     if edge.get('reason')=='reviewed_park_road_approach':
         warnings.append('Public park path entrance to local street; dismount if the curb transition requires it.')
-    if edge.get('reason') == 'agency_shared_use_crossing_over_osm_access_no':
-        warnings.append('PAG shared-use crossing designation takes precedence over the conflicting OSM way access=no tag; source conflict retained for review.')
+    sharrow = (bool(cycle & {'shared_lane','share_busway','opposite_share_busway'})
+               or any(m.get('facility_description')=='Shared Lane Markings' for m in edge.get('agency_matches', [])))
+    arterial = tags.get('highway') in ('trunk','primary','secondary','tertiary') or (speed or 0)>=35 or (lanes or 0)>=4
+    # An arterial can carry a named corridor briefly without becoming a bicycle street.
+    # Preserve physical markings independently of route or boulevard membership.
+    if arterial and not project and category in ('bike_boulevard','enhanced_bike_route','signed_bike_route'):
+        if cycle & {'track','opposite_track'}:
+            category='separated_bike_lane'
+        elif cycle & {'lane','opposite_lane'}:
+            category='bike_lane'
+        elif sharrow:
+            category='signed_bike_route'
+            warnings.append('Shared traffic lane on a busy road. No dedicated bicycle space.')
+    physical_facility = category in {"shared_use_path", "separated_bike_lane", "bike_lane"}
     last_resort = category is None and ((speed is not None and speed > 40) or (lanes is not None and lanes > 5))
     if last_resort:
         warnings.append("High-speed or wide road without a mapped bicycle lane/path; last resort")
@@ -126,7 +137,7 @@ def classify_edge(edge, model):
         factor += model["unknown_speed_penalty_multiplier"]
     if lanes is None and not physical_facility and category != "bike_boulevard":
         factor += model["unknown_lane_penalty_multiplier"]
-    return {"category": category, "source": source, "speed_mph": speed, "lanes": lanes,
+    return {"category": category, "source": source, "shared_lane": sharrow, "speed_mph": speed, "lanes": lanes,
             "factor": factor, "last_resort": last_resort, "warnings": warnings,
             "agency_ids": sorted(m["objectid"] for m in edge.get("agency_matches", [])),
             "project_override":project,

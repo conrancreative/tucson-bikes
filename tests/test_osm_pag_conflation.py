@@ -1,4 +1,5 @@
 import unittest
+import os
 from unittest.mock import MagicMock
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -68,3 +69,93 @@ class LoopMissingGeometryTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+
+class DenverRegressionTests(unittest.TestCase):
+    def test_unbuilt_status_in_any_source_field(self):
+        from bicycle_evidence import agency_status
+        for field,value in [('BIKERTE_DS','Planned Shared-use Path'),('Display','Proposed Bike Lane'),
+                            ('STATUS','UNBUILT'),('BUILD_STATUS','UNDER_CONSTRUCTION'),
+                            ('Verify','not built'),('PROJECT_STATUS','Future')]:
+            self.assertNotEqual(agency_status({field:value}), 'existing_source_record')
+        self.assertEqual(agency_status({'Display':'Bike Lane','BIKERTE_DS':None}), 'existing_source_record')
+
+    def test_exact_alignment_is_insufficient(self):
+        from validate_routing_network import matched_sections
+        line=LineString([(0,0),(80,0)])
+        record={'properties':{},'id':99,'metric':line,'buffer':line.buffer(8),
+                'facility_type':'Shared-Use Path','street':'','bikeway_name':''}
+        for tags in [{'highway':'steps'}, {'highway':'footway'}, {'access':'no','bicycle':'yes'},
+                     {'bridge':'viaduct'}, {'tunnel':'yes'}, {'layer':'-1'}, {'level':'1'}]:
+            self.assertFalse(matched_sections(line,line,{'highway':'cycleway',**tags},[record]))
+        self.assertTrue(matched_sections(line,line,{'highway':'cycleway','layer':'0'},[record]))
+
+    def test_arterial_sharrow_is_neither_a_lane_nor_a_boulevard(self):
+        import json
+        from local_router import classify_edge
+        from export_osrm_network import curated_tags
+        model=json.loads(Path('config/routing_model.json').read_text())
+        raw={'highway':'primary','name':'East Broadway Boulevard','maxspeed':'40 mph','cycleway':'shared_lane'}
+        edge=classify_edge({'tags':raw},model)
+        self.assertEqual(edge['category'],'signed_bike_route')
+        tags=curated_tags(raw,{**edge,'highway':'primary','name':raw['name']},True)
+        self.assertEqual(tags['cycleway'],'shared_lane')
+        self.assertNotIn('bicycle_road',tags)
+        self.assertNotIn('lcn',tags)
+        self.assertEqual(classify_edge({'tags':{**raw,'cycleway':'lane'}},model)['category'],'bike_lane')
+        self.assertGreater(edge['factor'],classify_edge({'tags':{'highway':'cycleway'}},model)['factor'])
+        boulevard={'tags':raw,'agency_matches':[{'objectid':9,'facility_type':'Bike Boulevard'}]}
+        self.assertEqual(classify_edge(boulevard,model)['category'],'signed_bike_route')
+        boulevard['tags']={**raw,'cycleway':'lane'}
+        self.assertEqual(classify_edge(boulevard,model)['category'],'bike_lane')
+
+    def test_final_graph_rejects_reviewed_unbuilt_sources(self):
+        from build_osm_pag_conflation import verify_open_sources
+        connection=MagicMock()
+        cursor=connection.cursor.return_value.__enter__.return_value
+        cursor.__iter__.return_value=[(4454,)]
+        for proof in [{'agency_facilities':[{'objectid':4454}]},
+                      {'agency_facilities':[], 'corridor_inheritance':{'pag_evidence_ids':[4454]}}]:
+            with self.assertRaisesRegex(ValueError,'Unavailable PAG'):
+                verify_open_sources(connection,{'edges':[{'id':'test',**proof}]})
+
+    def test_map_exports_only_osm_fallback_once_per_physical_segment(self):
+        import json
+        from build_osm_pag_conflation import write_osm_facilities
+        shared={'physical_id':'one','way_id':1,'source':'osm','name':'East Broadway Boulevard',
+                'category':'signed_bike_route','shared_lane':True,'from':1,'to':2}
+        lane={**shared,'physical_id':'two','way_id':2,'shared_lane':False,
+              'category':'bike_lane','speed_mph':40,'highway':'primary'}
+        graph={'edges':[shared,{**shared,'from':2,'to':1},lane,{**lane,'source':'pag','physical_id':'three'}],
+               'nodes':{1:{'coordinates':[-111,32]},2:{'coordinates':[-111,32.01]}}}
+        with TemporaryDirectory() as directory:
+            write_osm_facilities(Path(directory),graph)
+            features=json.loads((Path(directory)/'osm_facilities.geojson').read_text())['features']
+            self.assertEqual([f['properties']['facility_type'] for f in features],
+                             ['Shared lane (mixed traffic)','Bike lane on busy road'])
+
+    @unittest.skipUnless(os.getenv('RUN_CONFLATION_TESTS') == '1', 'Requires the local regional snapshot')
+    def test_private_snapshot_has_only_eligible_matches(self):
+        import psycopg2
+        from dotenv import dotenv_values
+        from import_osm_network import verify_local
+        from bicycle_evidence import spatial_candidate
+        from contextlib import closing
+        with closing(psycopg2.connect(dotenv_values('.env')['DATABASE_URL'])) as connection:
+            connection.set_session(readonly=True)
+            with connection.cursor() as cur:
+                verify_local(cur)
+                cur.execute('''select w.osm_id,w.tags,max(s.distance_m),max(s.bearing_degrees)
+                    from osm_pag_conflation.segments s join raw_osm_ways w
+                      on w.scope_key='tucson_loop' and w.osm_id=s.osm_way_id
+                    where s.bucket=1 group by w.osm_id,w.tags''')
+                self.assertGreater(cur.rowcount, 0)
+                for identifier,tags,distance,bearing in cur:
+                    self.assertTrue(spatial_candidate(tags), identifier)
+                    self.assertLess(distance,12)
+                    self.assertLess(bearing,20)
+                cur.execute('''select count(*),count(bucket),count(osm_way_id) from osm_pag_conflation.segments
+                    where source='pag' and availability in ('unbuilt_alignment','not_open')''')
+                count,buckets,matched=cur.fetchone()
+                self.assertGreater(count,0)
+                self.assertEqual((buckets,matched),(0,0))

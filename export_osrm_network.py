@@ -26,6 +26,8 @@ from local_router import CACHE, ROOT, ENGINE_SHA256
 
 
 def curated_tags(raw, edge, bidirectional):
+    if raw.get('access') in ('no','private') or raw.get('bicycle') in ('no','dismount','use_sidepath') or raw.get('highway')=='steps':
+        raise ValueError('Cannot turn a restricted way into a bicycle facility')
     tags={k:v for k,v in raw.items() if not (k.startswith('oneway') or k in ('bicycle:forward','bicycle:backward') or k.endswith(':oneway'))}
     tags.update(highway=edge['highway'], name=edge['name'], bicycle='yes',
                 oneway='no' if bidirectional else 'yes')
@@ -43,7 +45,11 @@ def curated_tags(raw, edge, bidirectional):
     elif category=='bike_lane':tags['cycleway']='lane'
     elif category in ('bike_boulevard','enhanced_bike_route'):
         tags.update(bicycle_road='yes',cycleway='shared_lane',lcn='yes')
-    elif category=='signed_bike_route':tags['lcn']='yes'
+    elif category=='signed_bike_route':
+        if edge.get('shared_lane') or any(k.startswith('cycleway') and v=='shared_lane' for k,v in raw.items()):
+            tags['cycleway']='shared_lane'
+        else:
+            tags['lcn']='yes'
     tags['tucson:facility']=category
     tags['tucson:source']=edge['source']
     if edge.get('surface'):tags['surface']=edge['surface']

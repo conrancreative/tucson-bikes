@@ -619,7 +619,8 @@
       "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
     },
     "7380": {
-      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "availability": "access_review",
+      "reason": "Charles Ford Park trail is open in the County inventory. Both candidate entrances (821621398 and 450894040) are footways without explicit bicycle permission. Keep pending until bike access is confirmed.",
       "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
     },
     "8211": {
@@ -744,6 +745,54 @@
     }
   },
   "county_loop_completed_paths": {
+    "1368": {
+      "name": "Canada Del Oro River Park access spur",
+      "geometry_sha256": "7970023c15380edb725c102ede4a21c28171b864ac60b8e991929b24c5e1c5e8",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        700090750,
+        null
+      ],
+      "unmapped_terminal": true,
+      "surface": "paved",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "evidence": "County trail 1368 is open to bicycles with a hard surface. One end meets designated cycleway 700090750 within 1.5 m. No competing mapped way or tagged barrier within 5 m of the spur. Stop at the surveyed terminal without extending to nearby roads."
+    },
+    "2158": {
+      "name": "Santa Cruz River Park access spur",
+      "geometry_sha256": "55cbc3c011fc10c4ede927c15c069bedb997286ece3f21e3f75479df6a6de627",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        null,
+        585727219
+      ],
+      "unmapped_terminal": true,
+      "surface": "paved",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "evidence": "County trail 2158 is open to bicycles with a hard surface. One end meets designated cycleway 585727219 within 1.5 m. No competing mapped way or tagged barrier within 5 m of the spur. Stop at the surveyed terminal without extending to nearby roads."
+    },
+    "3829": {
+      "name": "Santa Cruz River Park access spur",
+      "geometry_sha256": "3b5d675b9f46edba91b5d099176c4b371c6255c336c20e5e24897f3010f63525",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        null,
+        1056245255
+      ],
+      "unmapped_terminal": true,
+      "surface": "paved",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "evidence": "County trail 3829 is open to bicycles with a hard surface. One end meets designated cycleway 1056245255 within 1.5 m. No competing mapped way or tagged barrier within 5 m of the spur. Stop at the surveyed terminal without extending to nearby roads."
+    },
     "231": {
       "name": "Santa Cruz River Park soft-surface path",
       "geometry_sha256": "af8c11bc5d963a6456a6c70885f65ac15d573e1a14923b12b1fd11e72d1f2577",

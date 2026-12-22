@@ -117,7 +117,7 @@ function setAppNotice(element, message, tone = 'info') {
 }
 
 // One palette for the context map, layer legend and route composition.
-const BIKE_INFRA_COLORS = {'Shared-Use Path':'#7e22ce','Separated Bike Lane':'#2563eb','Enhanced Bike Route':'#16a34a','Bike Boulevard':'#65a30d','Bike Lane':'#3b82f6','Bike Route':'#ca8a04'};
+const BIKE_INFRA_COLORS = {'Shared-Use Path':'#7e22ce','Separated Bike Lane':'#2563eb','Enhanced Bike Route':'#16a34a','Bike Boulevard':'#65a30d','Bike Lane':'#3b82f6','Bike Route':'#ca8a04','Shared lane (mixed traffic)':'#b44419','Bike lane on busy road':'#b45309'};
 const ROUTE_INFRA_LABELS = {shared_use_path:'Shared-Use Path',separated_bike_lane:'Separated Bike Lane',enhanced_bike_route:'Enhanced Bike Route',bike_boulevard:'Bike Boulevard',bike_lane:'Bike Lane',signed_bike_route:'Bike Route'};
 function markExternalTabLink(link) {
   link.classList.add('new-tab-link');

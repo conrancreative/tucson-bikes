@@ -28,6 +28,7 @@ from import_osm_network import import_snapshot, read_provenance, sha256_file, ve
 from import_osm_bicycle_routes import import_routes
 from prepare_routing_graph import prepare, database_fingerprint
 from local_router import CACHE
+from bicycle_evidence import agency_status, UNAVAILABLE
 from export_osrm_network import export
 
 ROOT = Path(__file__).resolve().parent
@@ -106,7 +107,11 @@ def refresh_conflation(connection, trails, config):
                 [(f['properties']['OBJECTID'], json.dumps(f['properties']), json.dumps(f['geometry'])) for f in trails],
                 template='(%s,%s::jsonb,st_multi(st_setsrid(st_geomfromgeojson(%s),4326)))')
             cursor.execute('delete from osm_pag_conflation.source_policy')
-            reviews = config.get('pag_source_reviews', {})
+            reviews = dict(config.get('pag_source_reviews', {}))
+            cursor.execute("select objectid,payload->'properties' from raw_pag_bikeways")
+            for identifier, properties in cursor:
+                if agency_status(properties) != 'existing_source_record':
+                    reviews[str(identifier)] = {'availability':'not_open'}
             aliases = config.get('pag_osm_street_aliases', {})
             connectors = config.get('pag_on_street_connectors', {})
             execute_values(cursor, 'insert into osm_pag_conflation.source_policy values %s',
@@ -177,6 +182,7 @@ def main():
                 print(json.dumps(previous,indent=2));return
         connection.set_session(readonly=True,isolation_level="REPEATABLE READ")
         graph = prepare(connection,SCOPE)
+        verify_open_sources(connection,graph)
         CACHE.mkdir(parents=True,exist_ok=True)
         version='graph-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         graph_dir=CACHE/version
@@ -201,7 +207,43 @@ def main():
         pointer.replace(CACHE/'latest')
 
 
+def verify_open_sources(connection, graph):
+    """Check final provenance, including inherited and synthetic sections."""
+    with connection.cursor() as cursor:
+        cursor.execute("select objectid from osm_pag_conflation.source_policy where availability=any(%s)", (sorted(UNAVAILABLE),))
+        excluded={row[0] for row in cursor}
+    for edge in graph['edges']:
+        sources={f['objectid'] for f in edge['agency_facilities']}
+        sources.update((edge.get('corridor_inheritance') or {}).get('pag_evidence_ids', []))
+        if excluded & sources:
+            raise ValueError(f"Unavailable PAG source on {edge['id']}: {excluded & sources}")
+
+
+def write_osm_facilities(output, graph):
+    """Display only OSM fallback segments that actually passed the routing filters."""
+    kinds={'shared_use_path':'Shared-Use Path','separated_bike_lane':'Separated Bike Lane',
+           'bike_lane':'Bike Lane','bike_boulevard':'Bike Boulevard','signed_bike_route':'Bike Route'}
+    features=[]
+    seen=set()
+    for edge in graph['edges']:
+        if edge['source']!='osm' or edge['physical_id'] in seen:
+            continue
+        kind=kinds.get(edge['category'])
+        if not kind:
+            continue
+        seen.add(edge['physical_id'])
+        if edge['shared_lane'] and kind=='Bike Route':
+            kind='Shared lane (mixed traffic)'
+        elif kind=='Bike Lane' and ((edge['speed_mph'] or 0)>=35 or edge['highway'] in ('primary','secondary','trunk')):
+            kind='Bike lane on busy road'
+        features.append({'type':'Feature','id':'osm-'+edge['physical_id'],
+            'geometry':{'type':'LineString','coordinates':[graph['nodes'][edge[k]]['coordinates'] for k in ('from','to')]},
+            'properties':{'source':'osm','source_id':str(edge['way_id']),'street':edge['name'],'facility_type':kind}})
+    (output/'osm_facilities.geojson').write_text(json.dumps({'type':'FeatureCollection','features':features},separators=(',',':')))
+
+
 def write_summary(connection, output, graph, area, build_key, version):
+    write_osm_facilities(output,graph)
     with connection.cursor() as cursor:
         cursor.execute('select count(distinct source_id) from osm_pag_conflation.segments where source=\'pag\'')
         pag = cursor.fetchone()[0]

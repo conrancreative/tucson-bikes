@@ -18,6 +18,7 @@ import psycopg2
 from dotenv import load_dotenv
 
 from bikeway_inventory import inventory_data
+from bicycle_evidence import agency_status, UNAVAILABLE
 from import_osm_network import verify_local
 from local_router import RoutingService, CACHE
 import valhalla_router
@@ -119,6 +120,18 @@ def clip_map_to_city(data, boundary, scope_key="tucson_city"):
     return data
 
 
+def regional_osm_facilities():
+    """Use the same vetted OSM-only sections as the published local graph."""
+    root = Path.home()/'.local/share/tucson-bikes/osrm/tucson-loop-conflation'
+    facilities = root/'osm_facilities.geojson'
+    if not facilities.exists() or not (CACHE/'latest').exists():
+        return []
+    summary=json.loads((root/'conflation_summary.json').read_text())
+    if summary['graph_version'] != (CACHE/'latest').read_text().strip():
+        return []
+    return json.loads(facilities.read_text())['features']
+
+
 def bike_route_data():
     with psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=5) as connection:
         connection.set_session(readonly=True)
@@ -146,10 +159,13 @@ def bike_route_data():
                 }
                 for ward, council_member, geometry in cursor.fetchall()
             ]
+            requirements=json.loads((ROOT/'config/infrastructure_requirements.json').read_text())
+            reviews=requirements['pag_source_reviews']
             cursor.execute("""
                 select objectid, street, facility_type, facility_description
-                    , length_miles, geometry, pulled_at, bikeway_name
-                from preview_pag_bikeways
+                    , length_miles, geometry, preview_pag_bikeways.pulled_at, bikeway_name
+                    , raw.payload->'properties'
+                from preview_pag_bikeways join raw_pag_bikeways raw using(objectid)
                 order by objectid
             """)
             routes = []
@@ -163,7 +179,13 @@ def bike_route_data():
                 geometry,
                 pulled_at,
                 bikeway_name,
+                properties,
             ) in cursor:
+                if (agency_status(properties)!='existing_source_record'
+                        or reviews.get(str(objectid),{}).get('availability') in UNAVAILABLE):
+                    continue
+                if description=='Shared Lane Markings' and kind=='Bike Lane':
+                    kind='Shared lane (mixed traffic)'
                 routes.append(
                     {
                         "type": "Feature",
@@ -259,8 +281,9 @@ def bike_route_data():
                     scope_key='tucson_loop'
                     # The older city catalog cannot substitute for regional PAG inventory.
                     inventory=None
+                    routes.extend(regional_osm_facilities())
                     cursor.execute("select objectid,properties,st_asgeojson(geom)::json from osm_pag_conflation.loop_trails order by objectid")
-                    loop_reviews=json.loads((ROOT/'config/infrastructure_requirements.json').read_text()).get('county_loop_source_reviews',{})
+                    loop_reviews=requirements.get('county_loop_source_reviews',{})
                     for identifier,properties,geometry in cursor:
                         opened=properties.get('STATUS')=='OPEN' and properties.get('BIKE')=='Y'
                         county_routes.append({'type':'Feature','id':'loop-'+str(identifier),'geometry':geometry,

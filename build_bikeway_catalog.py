@@ -141,7 +141,9 @@ def geometry_match(agency, way, *, tolerance_override=None, allow_lane_offset=Fa
     a, w = agency["metric"], way["metric"]
     if w.is_empty or a.is_empty or not w.length or not a.length:
         return None
+    from bicycle_evidence import spatial_candidate, agency_status
     tags = way["tags"]
+    if not spatial_candidate(tags) or agency_status(agency.get("properties",{}))!="existing_source_record":return None
     on_street_connector=bool(agency.get("on_street_connector"))
     aw = normalized_street(agency["street"])
     ww = normalized_street(tags.get("name"))

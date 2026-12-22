@@ -4,6 +4,36 @@ Callers must supply agency matches for the actual edge, not nearby facilities.
 No location-specific overrides are applied here.
 """
 
+import re
+
+
+UNAVAILABLE = {'unbuilt_alignment','superseded_alignment','construction_closure',
+               'restricted_access','not_open','planned','proposed','unbuilt'}
+
+
+def agency_status(properties):
+    fields = ('BIKERTE_DS', 'Display', 'STATUS', 'BUILD_STATUS', 'PROJECT_STATUS',
+              'CONSTRUCTION_STATUS', 'Verify', 'NAME_BKWY')
+    text = ' '.join(str(properties.get(k) or '') for k in fields).lower().replace('_', ' ')
+    if re.search(r'\b(construction|closed|not open)\b', text):
+        return 'construction'
+    if re.search(r'\b(planned|proposed|unbuilt|future|not built|planning)\b', text):
+        return 'planned'
+    return 'existing_source_record'
+
+
+def spatial_candidate(tags):
+    """A 2D agency line supplies neither vertical alignment nor access rights."""
+    return (tags.get('highway') not in ('steps', 'construction', 'proposed')
+            and (tags.get('highway') not in ('footway','pedestrian') or tags.get('bicycle') == 'yes')
+            and tags.get('bicycle') not in ('no','private','dismount','use_sidepath','customers','destination','permit')
+            and tags.get('access') not in ('no','private','customers','destination','permit','delivery')
+            and tags.get('vehicle') not in ('no','private') and tags.get('motorroad') != 'yes'
+            and all(tags.get(k) in (None,'no') for k in ('bridge','tunnel','construction','proposed','abandoned','disused'))
+            and all(tags.get(k) in (None,'0') for k in ('level','layer'))
+            and not any('conditional' in key for key in tags))
+
+
 AGENCY_FACILITIES = {
     "Bike Boulevard", "Bike Lane", "Bike Lane - Frontage Road", "Bike Route",
     "Enhanced Bike Route", "Separated Bike Lane", "Shared-Use Path",
@@ -30,8 +60,7 @@ def pag_continuation_over_turn_restriction(arriving, leaving, tags, rule):
 def bicycle_evidence(tags, agency_matches, osm_routes=()):
     matches = [m for m in agency_matches if m.get("facility_type") in AGENCY_FACILITIES]
     sidewalk = tags.get("highway") == "footway" or tags.get("footway") == "sidewalk"
-    # Actual aligned PAG bicycle connections take precedence over OSM sidewalk
-    # labels and bicycle permission. Unmatched sidewalks still require review.
+    # Spatial eligibility and legal access are checked before graph admission.
     if matches:
         return {"source": "pag", "facility_types": sorted({m["facility_type"] for m in matches}),
                 "bicycle_candidate": True, "reason": "matched_agency_bicycle_facility"}

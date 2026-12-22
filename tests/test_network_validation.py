@@ -25,14 +25,14 @@ class NetworkValidationTests(unittest.TestCase):
         disconnected=[e for e in edges if e['id'] not in {'2-3','3-2'}]
         self.assertEqual(attach_controls([control],disconnected,nodes,{},set())[1],[])
 
-    def test_agency_shared_use_crossing_precedes_generic_osm_access_not_barriers(self):
+    def test_agency_shared_use_crossing_cannot_override_access(self):
         tags={'highway':'cycleway','cycleway':'crossing','access':'no'}
         matches=[{'facility_type':'Shared-Use Path'}]
-        self.assertEqual(edge_status(tags,matches),('supported','agency_shared_use_crossing_over_osm_access_no'))
+        self.assertEqual(edge_status(tags,matches),('blocked','restricted_access'))
         self.assertEqual(edge_status(tags,[])[0],'blocked')
         self.assertEqual(edge_status({**tags,'access':'private'},matches)[0],'blocked')
         self.assertEqual(edge_status(tags,matches,[{'access':'no'}])[0],'blocked')
-        self.assertEqual(edge_status(tags,matches,[{'barrier':'gate'}])[0],'review')
+        self.assertEqual(edge_status(tags,matches,[{'barrier':'gate'}])[0],'blocked')
         self.assertEqual(edge_status({**tags,'highway':'residential'},matches)[0],'blocked')
         self.assertEqual(edge_status({**tags,'construction':'cycleway'},matches)[0],'blocked')
 
@@ -69,19 +69,19 @@ class NetworkValidationTests(unittest.TestCase):
 
     def test_access_and_barriers_are_not_overridden_by_agency(self):
         matches = [{"facility_type": "Bike Lane"}]
-        self.assertEqual(edge_status({"highway": "residential", "bicycle": "no"}, matches)[0], "supported")
+        self.assertEqual(edge_status({"highway": "residential", "bicycle": "no"}, matches)[0], "blocked")
         self.assertEqual(edge_status({"highway": "residential", "bicycle": "no", "access": "private"}, matches)[0], "blocked")
         self.assertEqual(edge_status({"highway": "residential", "vehicle": "no"}, matches)[0], "blocked")
         self.assertEqual(edge_status({"highway": "cycleway"}, matches, [{"barrier": "gate"}])[0], "review")
         self.assertEqual(edge_status({"highway": "residential"}, [])[0], "ordinary_street_pending")
 
     def test_osm_named_route_is_secondary_infrastructure_evidence(self):
-        tags = {"highway": "pedestrian", "bicycle": "dismount"}
+        tags = {"highway": "pedestrian", "bicycle": "yes"}
         self.assertEqual(edge_status(tags, [], osm_routes=[123])[0], "supported")
         tags["bicycle"] = "no"
         self.assertEqual(edge_status(tags, [], osm_routes=[123])[0], "blocked")
         tags["highway"] = "footway"
-        self.assertEqual(edge_status(tags, [], osm_routes=[123])[0], "review")
+        self.assertEqual(edge_status(tags, [], osm_routes=[123])[0], "blocked")
 
     def test_coincident_positions_do_not_join_distinct_node_ids(self):
         result = components([self.edge("a", 1, 2, 10), self.edge("b", 3, 4, 11)], {"supported"})
@@ -286,11 +286,11 @@ class BoulevardMatchingTests(unittest.TestCase):
     def test_explicit_shared_use_description_preserves_physical_path_and_corridor(self):
         line=LineString([(0,0),(100,0)])
         record=self.record(1,line,street='',description='Shared-use Path')
-        matches=matched_sections(line,line,{'highway':'footway','footway':'sidewalk'},[record])
+        matches=matched_sections(line,line,{'highway':'footway','footway':'sidewalk','bicycle':'yes'},[record])
         self.assertEqual(matches[0]['facility_type'],'Shared-Use Path')
         self.assertEqual(matches[0]['corridor_facility_type'],'Bike Boulevard')
         record['properties']['BIKERTE_DS']='Bike Route'
-        self.assertTrue(matched_sections(line,line,{'highway':'footway','footway':'sidewalk'},[record]))
+        self.assertFalse(matched_sections(line,line,{'highway':'footway','footway':'sidewalk'},[record]))
     def test_distinct_corridors_cannot_collectively_tag_an_edge(self):
         line=LineString([(0,0),(100,0)])
         records=[self.record(1,LineString([(0,0),(40,0)]),name='First corridor'),self.record(2,LineString([(60,0),(100,0)]),name='Other corridor')]
@@ -409,11 +409,11 @@ class PartialCorridorTests(unittest.TestCase):
 
 
 class PagSidewalkPolicyTests(unittest.TestCase):
-    def test_matched_pag_connection_does_not_require_osm_permission(self):
+    def test_pag_footway_requires_explicit_bicycle_permission(self):
         for permission in (None, 'yes', 'no', 'dismount'):
             tags={'highway':'footway','footway':'sidewalk'}
             if permission is not None: tags['bicycle']=permission
-            self.assertEqual(edge_status(tags,[{'facility_type':'Bike Boulevard'}])[0],'supported')
+            self.assertEqual(edge_status(tags,[{'facility_type':'Bike Boulevard'}])[0]=='supported',permission=='yes')
             self.assertNotEqual(edge_status(tags,[])[0],'supported')
         self.assertEqual(edge_status({'highway':'footway','access':'private'},[{'facility_type':'Bike Boulevard'}])[0],'blocked')
 

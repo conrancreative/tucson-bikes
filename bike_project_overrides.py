@@ -7,6 +7,7 @@ from collections import defaultdict
 
 from shapely.geometry import shape, mapping,LineString,Point
 from build_bikeway_catalog import normalized_street
+from bicycle_evidence import spatial_candidate
 
 
 def road_key(name):
@@ -39,7 +40,7 @@ def inherit_boulevard_relations(edges, routes, tagged_nodes):
         ids=sorted({m['objectid'] for e,m in proof},key=str)
         corridor=proof[0][1]['bikeway']
         for edge in segments:
-            if edge.get('project_override') or not edge.get('direction_resolved'):continue
+            if edge.get('project_override') or not edge.get('direction_resolved') or not spatial_candidate(edge['tags']):continue
             effective=[{'objectid':'relation:'+str(rid),'facility_type':'Bike Boulevard'}]
             state,_=edge_status(edge['tags'],effective,[tagged_nodes.get(edge['from'],{}),tagged_nodes.get(edge['to'],{})])
             if state!='supported':continue
@@ -67,7 +68,7 @@ def inherit_short_boulevard_connectors(edges, tagged_nodes, nodes=None, agency=N
         if e.get('project_override') or not e.get('direction_resolved'):continue
         highway=e['tags'].get('highway')
         if highway not in ('footway','path','cycleway','residential','living_street','unclassified') or e['meters']>30:continue
-        if e['tags'].get('bicycle')=='no':continue
+        if not spatial_candidate(e['tags']):continue
         common=set(arms[e['from']]) & set(arms[e['to']])
         continuing=[]
         if nodes is not None:
@@ -183,7 +184,7 @@ def inherit_roundabout_facilities(edges,nodes,tagged_nodes):
         if not eligible:continue
         kind,source,identity,evidence=min(eligible,key=lambda x:(['project_override','pag','osm'].index(x[1]),order.index(x[0])))
         for edge in circle:
-            if edge.get('project_override'):continue
+            if edge.get('project_override') or not spatial_candidate(edge['tags']):continue
             proof={'facility_type':kind,'source':source,'corridor':identity,'evidence_edges':evidence,'kind':'roundabout_continuity'}
             effective=[{'objectid':'junction:'+str(way),'facility_type':kind}]
             state,reason=edge_status(edge['tags'],effective,[tagged_nodes.get(edge['from'],{}),tagged_nodes.get(edge['to'],{})])

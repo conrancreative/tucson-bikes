@@ -6,7 +6,7 @@ class OSRMExportTests(unittest.TestCase):
         return {'id':'a','highway':'residential','name':'Example','category':'bike_boulevard','source':'pag','speed_mph':None,'lanes':None,**changes}
 
     def test_agency_evidence_does_not_become_an_invented_physical_path(self):
-        raw={'highway':'residential','bicycle':'no','cycleway:left':'opposite_lane','oneway':'-1','bicycle:backward':'yes'}
+        raw={'highway':'residential','bicycle':'yes','cycleway:left':'opposite_lane','oneway':'-1','bicycle:backward':'yes'}
         tags=curated_tags(raw,self.edge(),False)
         self.assertEqual(tags['highway'],'residential')
         self.assertEqual(tags['bicycle'],'yes')
@@ -14,7 +14,7 @@ class OSRMExportTests(unittest.TestCase):
         self.assertEqual(tags['cycleway'],'shared_lane')
         self.assertNotIn('cycleway:left',tags)
         self.assertNotIn('bicycle:backward',tags)
-        self.assertEqual(raw['bicycle'],'no')
+        self.assertEqual(raw['bicycle'],'yes')
 
     def test_reviewed_protected_lane_replaces_stale_lane_tags(self):
         tags=curated_tags({'surface':'asphalt','cycleway:right':'lane'},self.edge(category='separated_bike_lane',source='project_override'),True)
@@ -23,19 +23,13 @@ class OSRMExportTests(unittest.TestCase):
         self.assertEqual(tags['surface'],'asphalt')
         self.assertEqual(tags['oneway'],'no')
 
-    def test_pag_facilities_export_as_rideable_over_osm_dismount(self):
+    def test_restricted_ways_fail_closed_even_if_supplied_to_export(self):
         from validate_routing_network import edge_status
-
-        for highway, facility, category, permission in (
-            ('footway', 'Shared-Use Path', 'shared_use_path', 'designated'),
-            ('residential', 'Bike Lane', 'bike_lane', 'yes'),
-        ):
-            with self.subTest(facility=facility):
-                raw={'highway':highway,'bicycle':'dismount'}
-                self.assertEqual(edge_status(raw,[{'facility_type':facility}])[0],'supported')
-                tags=curated_tags(raw,self.edge(highway=highway,category=category),True)
-                self.assertEqual(tags['bicycle'],permission)
-                self.assertEqual(raw['bicycle'],'dismount')
+        for conflict in ({'bicycle':'dismount'}, {'bicycle':'no'}, {'access':'no'}, {'highway':'steps'}):
+            raw={'highway':'residential',**conflict}
+            self.assertEqual(edge_status(raw,[{'facility_type':'Bike Lane'}])[0],'blocked')
+            with self.assertRaises(ValueError):
+                curated_tags(raw,self.edge(),True)
 
     def test_node_turn_and_ordered_via_chain_preserved(self):
         edges=[{'id':str(i),'way_id':w,'from':a,'to':b} for i,w,a,b in [(0,10,1,2),(1,20,2,3),(2,20,3,4),(3,30,4,5)]]

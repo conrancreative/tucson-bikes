@@ -23,7 +23,7 @@ from shapely.ops import linemerge, substring, unary_union
 from shapely.strtree import STRtree
 from shapely.prepared import prep
 
-from bicycle_evidence import bicycle_evidence, pag_continuation_over_turn_restriction
+from bicycle_evidence import UNAVAILABLE, agency_status, spatial_candidate, bicycle_evidence, pag_continuation_over_turn_restriction
 from build_bikeway_catalog import DESIGNATED_PATH_MATCH_METERS, MAX_REVIEWED_LANE_OFFSET_METERS, NAMED_ROAD_MATCH_METERS, clean, flatten_members, geometry_match, shared_use_description, normalized_name, normalized_street, status as osm_status
 from import_osm_network import verify_local
 from routing_crossings import crossing_cost_class
@@ -34,15 +34,6 @@ VERSION = 1
 ROADS = {"residential", "unclassified", "tertiary", "secondary", "primary",
          "tertiary_link", "secondary_link", "primary_link", "living_street", "service"}
 PATHS = {"cycleway", "path", "pedestrian", "footway"}
-
-
-def agency_status(properties):
-    description = (properties.get("BIKERTE_DS") or "").strip().casefold()
-    if "under construction" in description:
-        return "construction"
-    if "planned" in description or "proposed" in description:
-        return "planned"
-    return "existing_source_record"
 
 
 def directions(tags):
@@ -136,8 +127,10 @@ def facility_breakpoints(line, tags, agency):
 
 def edge_status(tags, matches, node_tags=(), osm_routes=()):
     """Do not decide ordinary-road speed/lane thresholds on Tom's behalf."""
-    agency_crossing = (tags.get('highway') == 'cycleway' and tags.get('cycleway') == 'crossing'
-                       and any(m.get('facility_type') == 'Shared-Use Path' for m in matches))
+    if tags.get('access') in ('no','private') or tags.get('bicycle') in ('no','dismount','use_sidepath'):
+        return 'blocked', 'restricted_access'
+    if tags.get('highway') in ('footway','pedestrian') and tags.get('bicycle') != 'yes':
+        return 'review', 'shared_use_evidence_required'
     if tags.get("highway") in ("construction", "proposed", "steps") or any(
         tags.get(k) not in (None, "no") for k in ("construction", "proposed", "disused", "abandoned")
     ):
@@ -145,11 +138,8 @@ def edge_status(tags, matches, node_tags=(), osm_routes=()):
     for record in (tags, *node_tags):
         bicycle = record.get("bicycle")
         access = record.get("bicycle", record.get("vehicle", record.get("access")))
-        # An agency-matched shared-use cycle crossing can supersede a generic
-        # OSM way access=no. It never supersedes private access or node barriers.
-        if record.get("access") in ("no", "private") and bicycle not in ("yes", "designated", "permissive"):
-            if not (record is tags and record.get('access') == 'no' and agency_crossing):
-                return "blocked", "restricted_access"
+        if record.get("access") in ("no", "private"):
+            return "blocked", "restricted_access"
         if record.get("vehicle") == "no" and bicycle not in ("yes", "designated", "permissive"):
             return "blocked", "vehicle_access_restricted"
         if access in ("private", "customers", "destination", "delivery", "agricultural", "forestry", "permit"):
@@ -172,8 +162,6 @@ def edge_status(tags, matches, node_tags=(), osm_routes=()):
             return "review", "conditional_access"
     evidence = bicycle_evidence(tags, matches, osm_routes)
     if evidence["bicycle_candidate"]:
-        if agency_crossing and tags.get('access') == 'no':
-            return 'supported', 'agency_shared_use_crossing_over_osm_access_no'
         return "supported", evidence["reason"]
     if evidence["reason"] == "shared_use_evidence_required":
         return "review", evidence["reason"]
@@ -190,6 +178,7 @@ def matched_sections(line, context, tags, agency):
     A corridor's source STREET can differ from the actual street at bends.
     No radius expansion, new connections or access relaxation is applied.
     """
+    if not spatial_candidate(tags):return []
     result=[];groups=defaultdict(list)
     for record in agency:
         if agency_status(record['properties'])!='existing_source_record':continue
@@ -245,6 +234,7 @@ def partial_boulevard_memberships(line,tags,agency,existing):
 
     Partial membership never changes eligibility, cost classification or direction.
     """
+    if not spatial_candidate(tags):return []
     ids={m['objectid'] for m in existing};result=[]
     kinds={m['facility_type'] for m in existing}
     way_kinds=set(kinds)
@@ -329,7 +319,7 @@ def inherit_short_source_continuity(edges,nodes,agency,tagged_nodes):
             incident[edge['to']].append(edge)
     for edge in edges:
         if (edge['meters']>30 or edge.get('project_override') or not edge.get('direction_resolved')
-                or edge['tags'].get('bicycle')=='no'):
+                or not spatial_candidate(edge['tags'])):
             continue
         name=normalized_street(edge['tags'].get('name'))
         def witnesses(node):
@@ -818,7 +808,12 @@ def build(connection, raw_scope=SCOPE):
                 continue
             agency_digest.update(json.dumps([identifier, properties, pulled.isoformat()], sort_keys=True).encode())
             agency_digest.update(bytes(wkb))
+            review=requirements.get('pag_source_reviews',{}).get(str(identifier),{})
+            if agency_status(properties)!='existing_source_record' or review.get('availability') in UNAVAILABLE:
+                continue
             facility_type=properties.get("Display")
+            if properties.get('BIKERTE_DS')=='Shared Lane Markings' and facility_type=='Bike Lane':
+                facility_type='Bike Route'
             offset_meters={"Bike Lane":NAMED_ROAD_MATCH_METERS,
                            "Bike Lane - Frontage Road":NAMED_ROAD_MATCH_METERS,
                            "Shared-Use Path":DESIGNATED_PATH_MATCH_METERS}.get(facility_type)
@@ -840,6 +835,7 @@ def build(connection, raw_scope=SCOPE):
                            "street": properties.get("STREET"), "bikeway_name": properties.get("NAME_BKWY"),
                            "facility_type": facility_type})
             agency_dates.append(pulled.isoformat())
+        descriptions={a['id']:a['properties'].get('BIKERTE_DS') for a in agency}
         strict_matches=defaultdict(list)
         if regional:
             cursor.execute("""select osm_way_id,osm_segment,source,source_id,facility,name,street,
@@ -847,6 +843,7 @@ def build(connection, raw_scope=SCOPE):
                 from osm_pag_conflation.segments where disposition='aligned_match' and source in ('pag','loop')""")
             for way,index,source,identifier,facility,name,street,distance,bearing,wkb,tags in cursor:
                 source_id=int(identifier)+(1000000000 if source=='loop' else 0)
+                if source_id not in descriptions:continue
                 if tags and tags.get('highway')!='cycleway' and facility=='Shared-Use Path':
                     facility='Bike Boulevard' if tags.get('bicycle_road')=='yes' else 'Bike Route'
                 strict_matches[(way,index-1)].append((source_id,facility,name,street,from_wkb(bytes(wkb)),distance,bearing))
@@ -898,7 +895,7 @@ def build(connection, raw_scope=SCOPE):
         if not prepared_area.intersects(way_line):
             excluded["way_outside_city"]+=1
             continue
-        candidates = [agency[i] for i in tree.query(way_line.buffer(MAX_REVIEWED_LANE_OFFSET_METERS))]
+        candidates = [agency[i] for i in tree.query(way_line.buffer(MAX_REVIEWED_LANE_OFFSET_METERS))] if spatial_candidate(tags) else []
         if kind in ROADS and tags.get('bicycle')!='no':
             candidates=[{**record,'on_street_connector':True,
                          'on_street_facility_type':on_street_connectors[str(record['id'])].get('facility_type','Bike Route')}
@@ -980,8 +977,8 @@ def build(connection, raw_scope=SCOPE):
                 line=LineString(metric_pair)
                 meters=line.length
             context = substring(way_line, max(0, position - 10), min(way_line.length, position + meters + 10))
-            matches = matched_sections(line, context, tags, candidates)
-            if regional:
+            matches = matched_sections(line, context, tags, candidates) if candidates else []
+            if regional and (identifier,int(index.split('.')[0])) in strict_matches and spatial_candidate(tags):
                 existing={m['objectid'] for m in matches}
                 source_groups=defaultdict(list)
                 for candidate in strict_matches.get((identifier,int(index.split('.')[0])),()):
@@ -994,7 +991,7 @@ def build(connection, raw_scope=SCOPE):
                     if fraction < .8:
                         continue
                     matches.append({'objectid':source_id,'facility_type':facility,'corridor_facility_type':facility,
-                                    'bikeway':name,'street':street,'method':'postgis_aligned_segment','match_meters':12,
+                                    'bikeway':name,'street':street,'facility_description':descriptions[source_id],'method':'postgis_aligned_segment','match_meters':12,
                                     'edge_coverage':round(fraction,4),'distance_m':max(item[5] for item in group),
                                     'bearing_degrees':max(item[6] for item in group)})
             completed_road=completed_roads.get(identifier)
@@ -1010,7 +1007,9 @@ def build(connection, raw_scope=SCOPE):
             project=project_overrides.get((identifier,min(a,b),max(a,b)))
             effective_matches=([{'objectid':project['id'],'facility_type':project['facility_type']}] if project else matches)
             agency_used.update(m["objectid"] for m in matches if m["objectid"]>0)
-            state, reason = edge_status(tags, effective_matches, [tagged_nodes.get(a, {}), tagged_nodes.get(b, {})], osm_routes[identifier])
+            # Field-reviewed projects are keyed to explicit edges, never proximity.
+            reviewed_tags = {**tags,'bicycle':'yes'} if project and kind=='footway' and 'bicycle' not in tags else tags
+            state, reason = edge_status(reviewed_tags, effective_matches, [tagged_nodes.get(a, {}), tagged_nodes.get(b, {})], osm_routes[identifier])
             if direction_review:
                 state, reason = "review", direction_review
             for node, point, metric in zip((a,b),coordinate_pair,metric_pair):
@@ -1042,7 +1041,31 @@ def build(connection, raw_scope=SCOPE):
         for source_id,record in requirements.get('county_loop_completed_paths',{}).items():
             reviewed_paths[str(1000000000+int(source_id))]=record
 
+    # Reject a whole reviewed group if its only entrances are now unrideable.
+    # A known node ID alone does not prove a connection to the bicycle graph.
+    usable_nodes=set()
+    usable_paths=set()
+    for edge in edges:
+        if not edge['direction_resolved'] or edge['status'] not in ('supported','ordinary_street_pending'):
+            continue
+        usable_nodes.update((edge['from'],edge['to']))
+        if edge['status']=='supported' and edge['tags'].get('highway') in PATHS and spatial_candidate(edge['tags']):
+            usable_paths.add(edge['way_id'])
+    groups=defaultdict(list)
+    for key,review in reviewed_paths.items():
+        groups[review.get('connected_group',key)].append(key)
     by_source={str(record['id']):record for record in agency}
+    for group,keys in groups.items():
+        group_reviews=[reviewed_paths[k] for k in keys]
+        valid_anchor=any(any(n in usable_nodes for n in r['endpoint_nodes'])
+                         or any(r.get('approach_ways',[]))
+                         or any(w in usable_paths for w in r.get('endpoint_ways',[])) for r in group_reviews)
+        invalid_way=any(w is not None and w not in usable_paths for r in group_reviews for w in r.get('endpoint_ways',[]))
+        if not valid_anchor or invalid_way or any(k not in by_source for k in keys):
+            print(f'Skipping unavailable source or inaccessible anchors for {group}: {keys}',flush=True)
+            for k in keys:
+                del reviewed_paths[k]
+                excluded['unavailable_reviewed_path']+=1
     city_paths=requirements.get('city_completed_paths',{})
     to_metric=Transformer.from_crs(4326,32612,always_xy=True).transform
     group_junctions={}

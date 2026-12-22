@@ -78,6 +78,10 @@ begin
     cross join lateral st_dumpsegments(st_transform(w.geom,32612)) d
     where w.scope_key=target_scope
       and w.tags->>'highway' in ('cycleway','path','footway','pedestrian','residential','living_street','unclassified','primary','secondary','tertiary','primary_link','secondary_link','tertiary_link','service','trunk')
+      and (w.tags->>'highway' not in ('footway','pedestrian') or w.tags->>'bicycle'='yes')
+      and not exists (select 1 from jsonb_each_text(w.tags) kv
+          where (kv.key in ('bridge','tunnel','construction','proposed','abandoned','disused') and kv.value <> 'no')
+             or (kv.key in ('layer','level') and kv.value <> '0'))
       and st_length(d.geom)>0.05;
     create index on conflation_osm_edges using gist (geom);
     analyze conflation_osm_edges;
@@ -90,8 +94,13 @@ begin
         select 'pag' source,p.objectid::text source_id, p.payload->'properties'->>'NAME_BKWY' name,
           p.payload->'properties'->>'STREET' street,
           case when lower(p.payload->'properties'->>'BIKERTE_DS') in ('shared-use path','shared use path') then 'Shared-Use Path'
+               when p.payload->'properties'->>'BIKERTE_DS'='Shared Lane Markings'
+                    and p.payload->'properties'->>'Display'='Bike Lane' then 'Bike Route'
                else p.payload->'properties'->>'Display' end facility,
-          case when lower(coalesce(p.payload->'properties'->>'BIKERTE_DS','')) ~ '(planned|proposed|under construction)' then 'not_open'
+          case when exists (select 1 from jsonb_each_text(p.payload->'properties') kv
+               where kv.key in ('BIKERTE_DS','Display','STATUS','BUILD_STATUS','PROJECT_STATUS','CONSTRUCTION_STATUS','Verify','NAME_BKWY')
+                 and replace(kv.value,'_',' ') ~* '\m(planned|proposed|unbuilt|future|not built|planning|construction|closed|not open)\M')
+               then 'not_open'
                else policy.availability end availability,
           policy.aliases,policy.connector_way_ids,policy.connector_facility,st_transform(p.geom,32612) geom
         from public.raw_pag_bikeways p left join osm_pag_conflation.source_policy policy using(objectid)
@@ -115,7 +124,8 @@ begin
     select s.segment_id,s.source,s.source_id,s.name,s.street,s.facility,s.availability,s.piece,
         m.osm_id,m.segment_index,m.distance_m,m.bearing_degrees,
         case when m.osm_id is not null then osm_pag_conflation.bike_tags(m.kind) end,
-        case when m.osm_id is not null then 1 else 2 end,
+        case when s.availability is not null and s.availability <> 'city_boundary_conflict' then null
+             when m.osm_id is not null then 1 else 2 end,
         case when s.availability is not null and s.availability <> 'city_boundary_conflict' then 'reviewed_exclusion'
              when m.osm_id is not null then 'aligned_match'
              else 'unmatched_review' end
