@@ -29,6 +29,9 @@ from import_osm_network import verify_local
 ROOT = Path(__file__).resolve().parent
 PAG_LAYER = "https://maps.pagregion.com/server/rest/services/TucsonMetroBikeMapVecLive/FeatureServer/4"
 MATCH_METERS = 8
+NAMED_ROAD_MATCH_METERS = 20
+MAX_REVIEWED_LANE_OFFSET_METERS = 26
+DESIGNATED_PATH_MATCH_METERS = 15
 CONTINUITY_METERS = 10
 
 
@@ -45,7 +48,15 @@ def normalized_street(value):
     abbreviations = {"north": "n", "south": "s", "east": "e", "west": "w",
                      "avenue": "av", "ave": "av", "street": "st", "road": "rd",
                      "boulevard": "bl", "blvd": "bl", "drive": "dr", "place": "pl"}
-    return " ".join(abbreviations.get(word, word) for word in re.findall(r"[a-z0-9]+", clean(value).lower()))
+    street = clean(value).lower().replace("'", "").replace("’", "")
+    words = [abbreviations.get(word, word) for word in re.findall(r"[a-z0-9]+", street)]
+    if words:
+        suffixes = {"way": "wy", "parkway": "pw", "pkwy": "pw", "highway": "hy",
+                    "hwy": "hy", "lane": "ln", "court": "ct", "trail": "tr",
+                    "circle": "cir", "loop": "lp", "terrace": "te", "ter": "te",
+                    "stravenue": "sv", "strav": "sv"}
+        words[-1] = suffixes.get(words[-1], words[-1])
+    return " ".join(words)
 
 
 class Names:
@@ -121,31 +132,87 @@ def status(tags):
 
 def shared_use_description(agency):
     description=(agency.get('properties',{}).get('BIKERTE_DS') or agency.get('facility_description') or '').strip().casefold()
-    return description in ('shared-use path','shared use path','shared-use pathway')
+    return agency.get('facility_type') == 'Shared-Use Path' or description in (
+        'shared-use path','shared use path','shared-use pathway')
 
 
-def geometry_match(agency, way, *, tolerance_override=None):
+def geometry_match(agency, way, *, tolerance_override=None, allow_lane_offset=False,
+                   allow_path_offset=False, require_alignment=False):
     a, w = agency["metric"], way["metric"]
     if w.is_empty or a.is_empty or not w.length or not a.length:
         return None
     tags = way["tags"]
+    on_street_connector=bool(agency.get("on_street_connector"))
     aw = normalized_street(agency["street"])
     ww = normalized_street(tags.get("name"))
-    same_name = bool(aw and ww and aw == ww)
-    different_names = bool(aw and ww and aw != ww)
-    if different_names and not (agency["facility_type"] == "Bike Boulevard"):
+    names = {normalized_street(name) for key in ("name","alt_name","name_1","official_name")
+             for name in tags.get(key,"").split(";") if name}
+    same_name = bool(aw and aw in names)
+    different_names = bool(aw and ww and not same_name)
+    lane = agency["facility_type"] in ("Bike Lane", "Bike Lane - Frontage Road")
+    highway = tags.get("highway")
+    # A striped or painted roadway lane does not establish bicycle access on
+    # a separate parallel sidewalk. Explicit shared-use descriptions remain
+    # valid on physically mapped paths.
+    if lane and highway in ("footway","path","pedestrian","cycleway") and not shared_use_description(agency):
         return None
-    tolerance = 6 if different_names else MATCH_METERS
+    # A shared-use path is a physical facility. An ordinary road beneath
+    # or alongside its mapped alignment does not become a protected path.
+    if shared_use_description(agency) and highway not in ("footway","path","pedestrian","cycleway") and not on_street_connector:
+        return None
+    # Tucson has surface arterials mapped as trunk. Preserve explicit bicycle
+    # prohibitions and controlled access. A frontage record can match a trunk
+    # surface road only with its own mapped lane and reviewed road identity.
+    mapped_lane = any(key.startswith("cycleway") and value in ("lane", "opposite_lane")
+                      for key,value in tags.items())
+    surface_trunk = (highway=="trunk" and lane and tags.get("bicycle")!="no"
+                     and tags.get("motorroad")!="yes"
+                     and (same_name or mapped_lane and ww in agency.get("street_aliases", ()))
+                     and (agency["facility_type"]!="Bike Lane - Frontage Road" or mapped_lane))
+    if lane and (highway in ("motorway","motorway_link","trunk_link")
+                 or highway=="trunk" and not surface_trunk):
+        return None
+    mapped_street = (ww in agency.get("street_aliases", ())
+                     and (highway in ("primary", "secondary", "tertiary", "residential", "unclassified")
+                          or highway=="primary_link" and mapped_lane and agency.get("allow_surface_connector")
+                          or surface_trunk)
+                     and not tags.get("service"))
+    # A named shared-use path can carry a different name from the road listed
+    # in PAG. Require independent bike-path evidence and tighter alignment.
+    rideable_path = (tags.get("highway") == "cycleway"
+                     or tags.get("highway") in ("path", "footway")
+                     and tags.get("bicycle") in ("designated", "yes", "permissive"))
+    if different_names and not (agency["facility_type"] == "Bike Boulevard"
+                                or on_street_connector
+                                or mapped_street
+                                or shared_use_description(agency) and rideable_path):
+        return None
+    # PAG sometimes draws a lane at the curb while OSM locates the road at
+    # its centerline. Allow that offset only on the same named public road.
+    reviewed_lane_alias = agency.get("allow_lane_alias_offset") and mapped_street and mapped_lane
+    road_lane = (allow_lane_offset and (same_name or reviewed_lane_alias) and lane
+                 and (highway in ("primary", "secondary", "tertiary", "residential", "unclassified")
+                      or surface_trunk)
+                 and not tags.get("service"))
+    road_route = (allow_lane_offset and same_name and agency.get("allow_named_route_offset")
+                  and agency["facility_type"]=="Bike Route"
+                  and highway in ("secondary","tertiary","residential")
+                  and tags.get("bicycle")!="no")
+    path_offset = (allow_path_offset and agency["facility_type"]=="Shared-Use Path"
+                   and (rideable_path or on_street_connector) and tags.get("bicycle")!="no")
+    tolerance = (agency.get("lane_offset_meters",NAMED_ROAD_MATCH_METERS) if road_lane or road_route else DESIGNATED_PATH_MATCH_METERS if path_offset
+                 else 6 if different_names and not mapped_street else MATCH_METERS)
     if tolerance_override is not None:
         if not 0<tolerance_override<=MATCH_METERS:raise ValueError("Geometry tolerance cannot exceed the existing matching radius.")
         tolerance=tolerance_override
-    covered_way = w.intersection(a.buffer(tolerance))
-    covered_agency = a.intersection(w.buffer(tolerance))
+    cap_style = "flat" if road_lane or road_route or path_offset else "round"
+    covered_way = w.intersection(a.buffer(tolerance, cap_style=cap_style))
+    covered_agency = a.intersection(w.buffer(tolerance, cap_style=cap_style))
     if max(covered_way.length / w.length, covered_agency.length / a.length) < (0.9 if different_names else 0.8):
         return None
     # Crossing lines can share a small buffer. Require a meaningful aligned
     # stretch whenever names do not establish the physical street identity.
-    if not same_name:
+    if not same_name or road_lane or road_route or path_offset or on_street_connector or require_alignment:
         parts = list(covered_way.geoms) if hasattr(covered_way, "geoms") else [covered_way]
         parts = [part for part in parts if part.geom_type == "LineString" and part.length >= 3]
         if not parts:
@@ -162,8 +229,14 @@ def geometry_match(agency, way, *, tolerance_override=None):
         "matched_meters": round(covered_agency.length, 2),
         "agency_coverage": round(covered_agency.length / a.length, 4),
         "osm_way_coverage": round(covered_way.length / w.length, 4),
-        "method": "street_and_geometry" if same_name else "aligned_geometry",
+        "method": ("reviewed_on_street_connector" if on_street_connector and path_offset else
+                   "reviewed_named_route_offset" if road_route else
+                   "named_road_lane_offset" if road_lane else
+                   "designated_path_offset" if path_offset else
+                   "aligned_source_street_alias" if different_names and mapped_street else
+                   "street_and_geometry" if same_name else "aligned_geometry"),
         "street_name_agrees": same_name,
+        "match_meters": tolerance,
         "status": "candidate_not_permission",
     }
 

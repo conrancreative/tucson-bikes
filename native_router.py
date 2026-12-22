@@ -33,7 +33,7 @@ class NativeRouter:
  def connect(self):return closing(sqlite3.connect(f'file:{self.artifact / "metadata.sqlite"}?mode=ro&immutable=1',uri=True))
  def point(self,p):
   if not isinstance(p,list) or len(p)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) for v in p):raise ValueError('Choose two valid map points')
-  if self.metric_area.distance(Point(self.project.transform(*p)))>150:raise ValueError('Choose points in Tucson, within 150m of the city routing area')
+  if self.metric_area.distance(Point(self.project.transform(*p)))>150:raise ValueError('Choose points within 150m of the routing area')
  def query(self,points,limit,radius=150):
   params={'geometries':'geojson','overview':'full','annotations':'nodes,distance','alternatives':'3','radiuses':f'{radius};{radius}'}
   if limit<6:params['exclude']=exclusions(limit)
@@ -76,7 +76,7 @@ class NativeRouter:
     'start':data['waypoints'][0]['location'],'finish':data['waypoints'][-1]['location'],
     'start_access_meters':round(data['waypoints'][0]['distance'],1),'finish_access_meters':round(data['waypoints'][-1]['distance'],1),
     'selection_reason':'Lowest required infrastructure tier first, then weighted exposure and crossing costs. Travel time never ranks routes.',
-    'tier_search':attempts,'data':{'engine':'osrm','scope_key':'tucson_city','graph_version':self.manifest['graph_version'],
+    'tier_search':attempts,'data':{'engine':'osrm','scope_key':self.manifest.get('scope','tucson_city'),'graph_version':self.manifest['graph_version'],
       **self.provenance},
     'performance':{'cache_hit':False,'graph_load_ms':0,'route_calculation_ms':round(1000*(time.monotonic()-began),2),'annotation_ms':0,'engine_total_ms':round(1000*(time.monotonic()-began),2)},
     'notice':'Infrastructure-first experimental routes. Left turns onto streets above 35 mph are excluded; unknown speeds are warned. Off-network approaches are not mapped rides.'}
@@ -91,7 +91,9 @@ class NativeRouter:
     e=json.loads(row[0]);segments.append(e)
     for n,p in zip((e['from'],e['to']),e['coordinates']):nodes[n]={'coordinates':p,'metric':self.project.transform(*p)}
     ordinary+=meters if e['category'].startswith('ordinary_') else 0
-    properties={'street':e['name'],'category':e['category'],'source':e['source'],'speed_mph':e.get('speed_mph'),'lanes':e.get('lanes'),'meters':meters,'last_resort':e.get('last_resort',False),'route_role':'main_route','osm_way_id':e['way_id']}
+    properties={'street':e['name'],'category':e['category'],'source':e['source'],'speed_mph':e.get('speed_mph'),'lanes':e.get('lanes'),'meters':meters,'last_resort':e.get('last_resort',False),'route_role':'main_route','osm_way_id':e['way_id'] if e['way_id']>0 else None}
+    if e.get('city_record'):properties['city_record']=e['city_record']
+    elif e['way_id']<0:properties['pag_source_id']=-e['way_id']
     features.append({'type':'Feature','geometry':{'type':'LineString','coordinates':e['coordinates']},'properties':properties})
     calculations.append({**properties,'factor':e['factor'],'riding_seconds':meters/4.02336,'segment_preference_seconds':meters*e['factor']/4.02336,'crossing_penalty_seconds':0})
   if not segments:raise ValueError('Choose distinct trip points')
@@ -117,6 +119,14 @@ class NativeRouter:
    if e['category']=='bike_lane' and e.get('speed_mph') is not None and e['speed_mph']>=35:
     cautions.append({'kind':'fast_road','location':e['name'],'message':e['name']+f": painted bike lane beside {e['speed_mph']:g} mph traffic."})
    if e.get('last_resort'):cautions.append({'kind':'ordinary_exposure','location':e['name'],'message':e['name']+': fast or wide road without bike infrastructure; last resort.'})
+   for warning in e.get('warnings',[]):
+    if warning.startswith('Public park path entrance'):
+     warnings.add(warning)
+     cautions.append({'kind':'entrance','location':e['name'],'message':e['name']+': '+warning})
+    elif warning.startswith(('Cattle guard','Lowered kerb')):
+     warnings.add(warning)
+     kind='cattle_guard' if warning.startswith('Cattle guard') else 'lowered_kerb'
+     cautions.append({'kind':kind,'location':e['name'],'message':e['name']+': '+warning})
   for i,w in enumerate(waypoints):
    if w['distance']>100:cautions.append({'kind':'entrance','location':'Start' if i==0 else 'Destination','message':('Start' if i==0 else 'Destination')+f": {w['distance']:.0f}m off-network approach is unverified."})
   cautions=list({(c['kind'],c['location']):c for c in cautions}.values())

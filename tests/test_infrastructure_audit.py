@@ -15,6 +15,14 @@ class CoverageTests(unittest.TestCase):
   covered,gap=coverage(source,[LineString([(0,20),(100,20)])])
   self.assertEqual(covered,0);self.assertEqual(gap.length,100)
 
+ def test_reviewed_local_lane_offset_accounts_only_the_aligned_extent(self):
+  source=LineString([(0,10),(100,10)])
+  edge=LineString([(20,0),(60,0)])
+  covered,gap=coverage(source,[],local_lane_edges=[edge])
+  self.assertAlmostEqual(covered,40)
+  self.assertAlmostEqual(gap.length,60)
+
+
 class CityMapTests(unittest.TestCase):
  def test_boundary_clips_sources_without_dropping_inside_fragments(self):
   from preview_server import clip_map_to_city

@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 
 from bikeway_inventory import inventory_data
 from import_osm_network import verify_local
-from local_router import RoutingService
+from local_router import RoutingService, CACHE
 from prepare_routing_graph import database_fingerprint
 from bike_project_overrides import project_map_features,apply_map_overrides
 from journey_benchmark import read_summary,read_case,save_review
@@ -47,14 +47,23 @@ def _calculate_route_data(payload):
         connection.set_session(readonly=True)
         with connection.cursor() as cursor:
             verify_local(cursor)
-            fingerprint = database_fingerprint(cursor)
+            raw_scope='tucson_3mi'
+            if (CACHE/'latest').exists():
+                version=(CACHE/'latest').read_text().strip()
+                if re.fullmatch(r'graph-[0-9TZ]+',version):
+                    manifest=CACHE/version/'manifest.json'
+                    if manifest.exists() and json.loads(manifest.read_text()).get('scope_key')=='tucson_loop':
+                        raw_scope='tucson_loop'
+            fingerprint = database_fingerprint(cursor, raw_scope)
             for point in points:
-                cursor.execute("""select st_covers(study_area,p),st_x(st_transform(p,32612)),st_y(st_transform(p,32612))
-                    from (select st_unaryunion(st_collect(geom)) as study_area from ref_wards) city cross join
+                boundary_query=("select study_area from osm_network_snapshots where scope_key='tucson_loop'" if raw_scope=='tucson_loop'
+                                else "select st_unaryunion(st_collect(geom)) as study_area from ref_wards")
+                cursor.execute(f"""select st_covers(study_area,p),st_x(st_transform(p,32612)),st_y(st_transform(p,32612))
+                    from ({boundary_query}) area cross join
                     (select st_setsrid(st_point(%s,%s),4326) p) input""", point)
                 row = cursor.fetchone()
                 if not row or not row[0]:
-                    raise ValueError("Choose both points within Tucson city limits.")
+                    raise ValueError("Choose both points within the routing area.")
                 projected.append({"metric": [row[1],row[2]]})
     result=ROUTER.plan(*projected, fingerprint=fingerprint)
     result["request_id"]=request_id
@@ -115,7 +124,7 @@ def station_name(name, address):
     return re.sub(r"(^|\s)([a-z])", lambda match: match[0].upper(), label)
 
 
-def clip_map_to_city(data, boundary):
+def clip_map_to_city(data, boundary, scope_key="tucson_city"):
     """Retain every in-city source fragment; exclude the retired buffer."""
     from shapely.geometry import shape,mapping
     from shapely.prepared import prep
@@ -133,7 +142,7 @@ def clip_map_to_city(data, boundary):
             if name=='routes' and 'length_miles' in properties:properties['length_miles']=geod.geometry_length(clipped)/1609.344
             retained.append({**feature,'geometry':mapping(clipped),'properties':properties})
         data[name]={'type':'FeatureCollection','features':retained}
-    data['scope']={'key':'tucson_city','buffer_miles':0}
+    data['scope']={'key':scope_key,'buffer_miles':0 if scope_key=='tucson_city' else None}
     data['area']=boundary
     return data
 
@@ -267,6 +276,27 @@ def bike_route_data():
             projects=project_map_features(cursor)
             cursor.execute("select st_asgeojson(st_unaryunion(st_collect(geom)))::json from ref_wards")
             city_boundary=cursor.fetchone()[0]
+            scope_key='tucson_city'
+            county_routes=[]
+            cursor.execute("select to_regclass('osm_pag_conflation.loop_trails')")
+            if cursor.fetchone()[0]:
+                cursor.execute("select st_asgeojson(study_area)::json from osm_network_snapshots where scope_key='tucson_loop' and exists(select 1 from osm_pag_conflation.loop_trails)")
+                regional=cursor.fetchone()
+                if regional:
+                    city_boundary=regional[0]
+                    scope_key='tucson_loop'
+                    # The older city catalog cannot substitute for regional PAG inventory.
+                    inventory=None
+                    cursor.execute("select objectid,properties,st_asgeojson(geom)::json from osm_pag_conflation.loop_trails order by objectid")
+                    loop_reviews=json.loads((ROOT/'config/infrastructure_requirements.json').read_text()).get('county_loop_source_reviews',{})
+                    for identifier,properties,geometry in cursor:
+                        opened=properties.get('STATUS')=='OPEN' and properties.get('BIKE')=='Y'
+                        county_routes.append({'type':'Feature','id':'loop-'+str(identifier),'geometry':geometry,
+                            'properties':{'source':'county_loop','source_id':identifier,'street':properties.get('NAME') or 'The Loop',
+                            'facility_type':('Loop soft-surface trail' if properties.get('SURFACE')=='SOFT' else 'Shared-Use Path') if opened else 'Loop access review',
+                            'surface':properties.get('SURFACE'),
+                            'availability':properties.get('STATUS'),'bike_allowed':properties.get('BIKE'),
+                            'source_review':loop_reviews.get(str(identifier),{}).get('reason')}})
             if inventory:
                 inventory=apply_map_overrides(inventory,projects,cursor)
             else:
@@ -282,7 +312,8 @@ def bike_route_data():
     }
     if inventory:
         result.update(inventory)
-    return clip_map_to_city(result,city_boundary)
+    result['routes']['features'].extend(county_routes)
+    return clip_map_to_city(result,city_boundary,scope_key)
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):

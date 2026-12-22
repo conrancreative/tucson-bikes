@@ -17,13 +17,14 @@ from pathlib import Path
 import psycopg2
 from dotenv import load_dotenv
 from shapely import from_wkb
+from pyproj import Transformer
 from shapely.geometry import LineString, Point
-from shapely.ops import substring, unary_union
+from shapely.ops import linemerge, substring, unary_union
 from shapely.strtree import STRtree
 from shapely.prepared import prep
 
 from bicycle_evidence import bicycle_evidence, pag_continuation_over_turn_restriction
-from build_bikeway_catalog import clean, flatten_members, geometry_match, shared_use_description, normalized_name, normalized_street, status as osm_status
+from build_bikeway_catalog import DESIGNATED_PATH_MATCH_METERS, MAX_REVIEWED_LANE_OFFSET_METERS, NAMED_ROAD_MATCH_METERS, clean, flatten_members, geometry_match, shared_use_description, normalized_name, normalized_street, status as osm_status
 from import_osm_network import verify_local
 from routing_crossings import crossing_cost_class
 
@@ -70,6 +71,69 @@ def directions(tags):
     return values, None
 
 
+def city_boundary_stub(line, area, inside_at_start):
+    """Retain the part attached to the existing in-city junction."""
+    inside = Point(line.coords[0 if inside_at_start else -1])
+    clipped = line.intersection(area)
+    parts = clipped.geoms if hasattr(clipped, 'geoms') else (clipped,)
+    for part in parts:
+        if part.geom_type != 'LineString' or part.length <= .06 or part.distance(inside) > 1e-7:
+            continue
+        if Point(part.coords[-1]).distance(inside) > Point(part.coords[0]).distance(inside):
+            tip=part.interpolate(part.length-.05)
+        else:
+            tip=part.interpolate(.05)
+        return (tip.x,tip.y)
+    return None
+
+
+def facility_breakpoints(line, tags, agency):
+    """Split a sparse centerline where an aligned PAG facility starts or ends."""
+    highway=tags.get("highway")
+    named_road=highway in ROADS|{"trunk"} and tags.get("name")
+    bicycle_path=highway=="cycleway" or highway in ("path","footway") and tags.get("bicycle") in (
+        "yes","designated","permissive")
+    if line.length<25 or not (named_road or bicycle_path):
+        return []
+    street=normalized_street(tags.get("name"))
+    positions=set()
+    for record in agency:
+        road_facility=record["facility_type"] in ("Bike Lane","Bike Lane - Frontage Road",
+                                                "Separated Bike Lane","Bike Route","Enhanced Bike Route","Bike Boulevard")
+        path=record["facility_type"]=="Shared-Use Path"
+        street_matches=normalized_street(record["street"])==street or street in record.get("street_aliases",())
+        if not (road_facility and named_road and street_matches
+                or path and (bicycle_path or record.get("on_street_connector"))):
+            continue
+        if agency_status(record["properties"])!="existing_source_record":
+            continue
+        aligned=record.get('alignment_buffer')
+        if aligned is None:
+            aligned=record['buffer']
+        overlap=line.intersection(aligned)
+        if not .01<overlap.length<.8*line.length:
+            continue
+        parts=overlap.geoms if hasattr(overlap,'geoms') else (overlap,)
+        for part in parts:
+            if part.geom_type!="LineString" or part.length<12:
+                continue
+            coordinates=(part.coords[0],part.coords[-1])
+            match=geometry_match(record,{'metric':LineString(coordinates),'tags':tags},
+                                 allow_lane_offset=True,allow_path_offset=True,require_alignment=True)
+            if match is None:
+                continue
+            for coordinate in coordinates:
+                position=line.project(Point(coordinate))
+                if 2<position<line.length-2:
+                    positions.add(round(position,3))
+    # Near-identical endpoints from adjacent PAG records need a single cut.
+    cuts=[]
+    for position in sorted(positions):
+        if not cuts or position-cuts[-1]>2:
+            cuts.append(position)
+    return cuts
+
+
 def edge_status(tags, matches, node_tags=(), osm_routes=()):
     """Do not decide ordinary-road speed/lane thresholds on Tom's behalf."""
     agency_crossing = (tags.get('highway') == 'cycleway' and tags.get('cycleway') == 'crossing'
@@ -92,7 +156,14 @@ def edge_status(tags, matches, node_tags=(), osm_routes=()):
             return "review", "limited_access"
         if record is not tags and bicycle == "no":
             return "blocked", "node_bicycle_restriction"
-        bicycle_filter=(record.get('barrier') in ('cycle_barrier','bollard')
+        designated_cycleway = (record is not tags and bicycle is None
+                               and tags.get('highway') == 'cycleway'
+                               and tags.get('bicycle') == 'designated')
+        passable_grid = (designated_cycleway and record.get('barrier') == 'cattle_grid'
+                         and record.get('cattle_grid') != 'electric')
+        passable_kerb = (designated_cycleway and record.get('barrier') == 'kerb'
+                         and record.get('kerb') in ('flush', 'lowered'))
+        bicycle_filter=((record.get('barrier') in ('cycle_barrier','bollard') or passable_grid or passable_kerb)
                         and record.get('locked')!='yes'
                         and bool(bicycle_evidence(tags,matches,osm_routes)['bicycle_candidate']))
         if record.get("barrier") not in (None, "no", "entrance") and bicycle not in ("yes", "designated", "permissive") and not bicycle_filter:
@@ -123,16 +194,35 @@ def matched_sections(line, context, tags, agency):
     for record in agency:
         if agency_status(record['properties'])!='existing_source_record':continue
         fraction=line.intersection(record['buffer']).length/line.length
-        if fraction<=0:continue
-        match=geometry_match(record,{'metric':context,'tags':tags})
-        if not match and line.length>=3:match=geometry_match(record,{'metric':line,'tags':tags})
+        match=geometry_match(record,{'metric':context,'tags':tags}) if fraction>0 else None
+        if not match and fraction>0 and line.length>=3:
+            match=geometry_match(record,{'metric':line,'tags':tags})
+        offset_buffer=record.get('alignment_buffer')
+        if offset_buffer is not None and (not match or fraction<.8):
+            offset_fraction=line.intersection(offset_buffer).length/line.length
+            if offset_fraction>=.8 and offset_fraction>fraction:
+                offset_match=geometry_match(record,{'metric':context,'tags':tags},allow_lane_offset=True,allow_path_offset=True)
+                if offset_match and offset_match['method'] in ('named_road_lane_offset','designated_path_offset','reviewed_on_street_connector','reviewed_named_route_offset'):
+                    match,fraction=offset_match,offset_fraction
+        elif offset_buffer is not None and match and fraction>=.8:
+            # Keep the strict match and separately verify the accepted lateral
+            # offset. A short source fragment may lie beyond the 8 m buffer
+            # even when its corresponding entire road segment matched it.
+            offset_match=geometry_match(record,{'metric':context,'tags':tags},
+                                        allow_lane_offset=True,allow_path_offset=True)
+            if offset_match and offset_match['method'] in (
+                    'named_road_lane_offset','designated_path_offset',
+                    'reviewed_on_street_connector','reviewed_named_route_offset'):
+                match=offset_match
         if not match:continue
         kind=('Shared-Use Path' if tags.get('highway') in ('footway','path','cycleway') and shared_use_description(record) else record['facility_type'])
+        if record.get('on_street_connector'):
+            kind=record.get('on_street_facility_type', 'Bike Route')
         proof={'objectid':record['id'],'facility_type':kind,
                'corridor_facility_type':record['facility_type'],
                'facility_description':record['properties'].get('BIKERTE_DS'),
                'bikeway':record['bikeway_name'],'street':record['street'],
-               'edge_coverage':round(fraction,4),'method':match['method']}
+               'edge_coverage':round(fraction,4),'method':match['method'],'match_meters':match['match_meters']}
         if fraction>=.8:result.append(proof)
         identity=normalized_name(record['bikeway_name']) or normalized_street(record['street'])
         # No grouping of unrelated unnamed fragments based solely on proximity.
@@ -156,18 +246,129 @@ def partial_boulevard_memberships(line,tags,agency,existing):
     Partial membership never changes eligibility, cost classification or direction.
     """
     ids={m['objectid'] for m in existing};result=[]
+    kinds={m['facility_type'] for m in existing}
+    way_kinds=set(kinds)
+    if tags.get('highway')=='cycleway':
+        way_kinds.add('Shared-Use Path')
+    if any(key.startswith('cycleway') and value in ('lane','opposite_lane')
+           for key,value in tags.items()) and tags.get('highway') in ROADS|{'trunk'}:
+        way_kinds.update(('Bike Lane','Bike Lane - Frontage Road'))
+    if tags.get('highway') in ROADS and any(key.startswith('cycleway') and value in ('shared_lane','share_busway')
+                                        for key,value in tags.items()):
+        way_kinds.add('Bike Route')
+    names={normalized_street(name) for key in ('name','alt_name','name_1','official_name')
+           for name in tags.get(key,'').split(';') if name}
     for record in agency:
-        if record['id'] in ids or record['facility_type']!='Bike Boulevard' or agency_status(record['properties'])!='existing_source_record':continue
+        kind=record['facility_type']
+        if record['id'] in ids or agency_status(record['properties'])!='existing_source_record':continue
+        # A partial lane/route match can only document the same facility
+        # already established on this edge, and the same named street.
+        if kind=='Shared-Use Path':
+            if kind not in way_kinds:continue
+            if tags.get('highway') not in PATHS:continue
+        elif kind!='Bike Boulevard':
+            reviewed_lane_alias = (kind in ('Bike Lane', 'Bike Lane - Frontage Road')
+                                   and record.get('allow_lane_alias_offset')
+                                   and names.intersection(record.get('street_aliases', ()))
+                                   and any(key.startswith('cycleway') and value in ('lane', 'opposite_lane')
+                                           for key, value in tags.items()))
+            if kind not in way_kinds or not (normalized_street(record['street']) in names or reviewed_lane_alias):
+                continue
         overlap=record['metric'].intersection(line.buffer(8))
-        if overlap.length<1:continue
         fraction=line.intersection(record['buffer']).length/line.length
-        if fraction<=0:continue
-        local={**record,'metric':overlap}
-        if not geometry_match(local,{'metric':line,'tags':tags},tolerance_override=8):continue
-        result.append({'objectid':record['id'],'facility_type':'Bike Boulevard','corridor_facility_type':'Bike Boulevard',
-                       'bikeway':record['bikeway_name'],'method':'partial_corridor_membership',
+        match=geometry_match({**record,'metric':overlap},{'metric':line,'tags':tags},
+                             tolerance_override=8,require_alignment=True) if overlap.length>=1 and fraction>0 else None
+        method='partial_corridor_membership'
+        match_meters=None
+        offset_buffer=record.get('alignment_buffer')
+        if offset_buffer is not None and kind in ('Bike Lane','Bike Lane - Frontage Road','Shared-Use Path'):
+            tolerance=DESIGNATED_PATH_MATCH_METERS if kind=='Shared-Use Path' else record.get('lane_offset_meters',NAMED_ROAD_MATCH_METERS)
+            offset_overlap=record['metric'].intersection(line.buffer(tolerance))
+            offset_fraction=line.intersection(offset_buffer).length/line.length
+            if offset_overlap.length>=3 and offset_fraction>0:
+                offset_match=geometry_match({**record,'metric':offset_overlap},{'metric':line,'tags':tags},
+                                            allow_lane_offset=True,allow_path_offset=True,require_alignment=True)
+                if offset_match and offset_match['method'] in ('named_road_lane_offset','designated_path_offset'):
+                    match,method,match_meters=offset_match,offset_match['method'],offset_match['match_meters']
+                    fraction=max(fraction,offset_fraction)
+        # Attach short fragments to an already established facility on the same
+        # named road. Use the local source bearing, since the full PAG feature
+        # can bend or extend beyond this individual OSM segment.
+        if not match and kind in ('Bike Lane','Bike Lane - Frontage Road') and normalized_street(record['street']) in names:
+            tolerance=12
+            local=record['metric'].intersection(line.buffer(tolerance,cap_style='flat'))
+            parts=local.geoms if hasattr(local,'geoms') else (local,)
+            dx=line.coords[-1][0]-line.coords[0][0]
+            dy=line.coords[-1][1]-line.coords[0][1]
+            for part in parts:
+                if part.geom_type!='LineString' or part.length<1 or part.distance(line)>=tolerance:
+                    continue
+                ax=part.coords[-1][0]-part.coords[0][0]
+                ay=part.coords[-1][1]-part.coords[0][1]
+                denominator=math.hypot(dx,dy)*math.hypot(ax,ay)
+                if denominator and abs(dx*ax+dy*ay)/denominator>math.cos(math.radians(20)):
+                    match=True
+                    method='local_aligned_lane_fragment'
+                    match_meters=tolerance
+                    fraction=line.intersection(record['metric'].buffer(tolerance,cap_style='flat')).length/line.length
+                    break
+        if not match:continue
+        result.append({'objectid':record['id'],'facility_type':kind,'corridor_facility_type':kind,
+                       'bikeway':record['bikeway_name'],'method':method,'match_meters':match_meters,
                        'edge_coverage':round(fraction,4),'partial':True})
     return result
+
+
+def inherit_short_source_continuity(edges,nodes,agency,tagged_nodes):
+    """Recover short source fragments through actual adjacent graph segments."""
+    by_source={record['id']:record for record in agency}
+    incident=defaultdict(list)
+    for edge in edges:
+        if edge['status']=='supported' and edge.get('agency_matches'):
+            incident[edge['from']].append(edge)
+            incident[edge['to']].append(edge)
+    for edge in edges:
+        if (edge['meters']>30 or edge.get('project_override') or not edge.get('direction_resolved')
+                or edge['tags'].get('bicycle')=='no'):
+            continue
+        name=normalized_street(edge['tags'].get('name'))
+        def witnesses(node):
+            result={}
+            for neighbor in incident[node]:
+                if {neighbor['from'],neighbor['to']}=={edge['from'],edge['to']}:
+                    continue
+                same_way=neighbor['way_id']==edge['way_id']
+                same_name=name and name==normalized_street(neighbor['tags'].get('name'))
+                if not (same_way or same_name):
+                    continue
+                for proof in neighbor['agency_matches']:
+                    identifier=proof['objectid']
+                    if identifier in by_source:result[identifier]=proof
+            return result
+        left,right=witnesses(edge['from']),witnesses(edge['to'])
+        if not left or not right:continue
+        existing={m['objectid'] for m in edge.get('agency_matches',[])}
+        missing=(left.keys() & right.keys())-existing
+        if not missing:continue
+        line=LineString([nodes[edge['from']]['metric'],nodes[edge['to']]['metric']])
+        for identifier in sorted(missing):
+            proof=left[identifier]
+            if proof['facility_type']!=right[identifier]['facility_type']:continue
+            if proof['facility_type'] in ('Bike Lane','Bike Lane - Frontage Road') and edge['tags'].get('highway') in PATHS:
+                continue
+            if proof['facility_type']=='Shared-Use Path' and edge['tags'].get('highway') not in PATHS:
+                continue
+            record=by_source[identifier]
+            if agency_status(record['properties'])!='existing_source_record':continue
+            covered=line.intersection(record['buffer']).length
+            if covered<.8*line.length:continue
+            if edge['agency_matches'] and any(m['facility_type']!=proof['facility_type'] for m in edge['agency_matches']):
+                continue
+            state,reason=edge_status(edge['tags'],[proof],[tagged_nodes.get(edge['from'],{}),tagged_nodes.get(edge['to'],{})],edge.get('osm_route_ids',[]))
+            if state!='supported':continue
+            match={**proof,'method':'same_source_short_way_continuity','edge_coverage':round(covered/line.length,4)}
+            edge['agency_matches'].append(match)
+            edge.update(status=state,reason=reason,evidence=bicycle_evidence(edge['tags'],edge['agency_matches'],edge.get('osm_route_ids',[])))
 
 
 def components(edges, statuses):
@@ -527,45 +728,138 @@ def attach_controls(controls, edges, nodes, tagged_nodes, forbidden):
     return project_crossing_controls(controls,edges,nodes,forbidden,matches,list(movements.values()),reviews)
 
 
-def build(connection):
+def attach_reviewed_path_endpoint(point, way_id, edges, nodes, next_node, to_wgs, *, road_approach=False):
+    """Attach a surveyed path junction to a reviewed existing path segment."""
+    candidates=[]
+    allowed_status=('supported','ordinary_street_pending') if road_approach else ('supported',)
+    allowed_highways=('residential','living_street','unclassified') if road_approach else ('cycleway','footway','path')
+    for edge in edges:
+        if (edge['way_id']!=way_id or edge['status'] not in allowed_status
+                or not edge['direction_resolved'] or edge.get('project_override')
+                or edge['tags'].get('highway') not in allowed_highways
+                or edge['tags'].get('bridge') not in (None,'no')
+                or edge['tags'].get('tunnel') not in (None,'no')):
+            continue
+        line=LineString([nodes[edge['from']]['metric'],nodes[edge['to']]['metric']])
+        candidates.append((Point(point).distance(line),edge,line))
+    if not candidates:raise ValueError(f"Reviewed path endpoint way {way_id} is missing")
+    distance,edge,line=min(candidates,key=lambda item:item[0])
+    if distance>(12 if road_approach else 3):raise ValueError(f"Reviewed path endpoint on way {way_id} moved")
+    projected=line.interpolate(line.project(Point(point)))
+    for node in (edge['from'],edge['to']):
+        if projected.distance(Point(nodes[node]['metric']))<0.05:
+            return node,next_node
+    node=next_node
+    metric=tuple(projected.coords[0])
+    nodes[node]={'metric':metric,'coordinates':to_wgs(*metric)}
+    physical=edge['id'].rsplit(':',1)[0]
+    replacements=[]
+    for original in edges:
+        if original['id'].rsplit(':',1)[0]!=physical:
+            continue
+        a,b=original['from'],original['to']
+        direction=original['id'].rsplit(':',1)[1]
+        pieces=((a,node),(node,b))
+        for index,(start,end) in enumerate(pieces):
+            physical_index=index if direction=='f' else 1-index
+            replacements.append({**original,'id':f"{physical}:junction{physical_index}:{direction}",
+                                 'from':start,'to':end,
+                                 'meters':round(math.dist(nodes[start]['metric'],nodes[end]['metric']),3)})
+    edges[:]=[e for e in edges if e['id'].rsplit(':',1)[0]!=physical]+replacements
+    return node,next_node-1
+
+
+def build(connection, raw_scope=SCOPE):
+    regional = raw_scope == "tucson_loop"
+    routing_scope = "tucson_loop" if regional else "tucson_city"
     from bike_project_overrides import load_edge_overrides,inherit_roundabout_facilities
+    requirements=json.loads((ROOT/'config/infrastructure_requirements.json').read_text())
+    street_aliases=requirements.get('pag_osm_street_aliases',{})
+    lane_offsets=requirements.get('pag_reviewed_lane_offsets_meters',{})
+    lane_alias_offsets=set(requirements.get('pag_reviewed_lane_alias_offsets',[]))
+    named_route_offsets=set(requirements.get('pag_reviewed_named_route_offsets',[]))
+    surface_connector_ids=set(requirements.get('pag_reviewed_surface_connectors',[]))
+    on_street_connectors=requirements.get('pag_on_street_connectors',{})
+    completed_roads={way_id:review for review in requirements.get('completed_road_facilities',[])
+                     for way_id in review['osm_way_ids']}
     with connection.cursor() as cursor:
         verify_local(cursor)
         project_overrides=load_edge_overrides(cursor)
-        cursor.execute("select source_sha256,extract_sha256,source_timestamp,st_asbinary(st_transform(study_area,32612)) from osm_network_snapshots where scope_key=%s", (SCOPE,))
+        cursor.execute("select source_sha256,extract_sha256,source_timestamp,st_asbinary(st_transform(study_area,32612)) from osm_network_snapshots where scope_key=%s", (raw_scope,))
         source_hash, extract_hash, timestamp, area_wkb = cursor.fetchone()
         # Raw extract scope is retained for provenance; approved routing geography
         # is the actual city boundary, with no three-mile buffer.
         cursor.execute("select st_asbinary(st_transform(st_unaryunion(st_collect(geom)),32612)) from ref_wards")
         city_wkb=cursor.fetchone()[0]
         if city_wkb is None:raise ValueError('City boundary is missing.')
-        area_wkb=bytes(city_wkb)
+        if not regional:
+            area_wkb=bytes(city_wkb)
+        else:
+            area_wkb=bytes(area_wkb)
         area = from_wkb(area_wkb)
         prepared_area=prep(area)
         cursor.execute("""select objectid,payload->'properties',st_asbinary(st_transform(geom,32612)),pulled_at
             from raw_pag_bikeways order by objectid""")
         agency, agency_dates = [], []
         agency_digest = hashlib.sha256()
-        for identifier, properties, wkb, pulled in cursor:
+        source_rows = cursor.fetchall()
+        if regional:
+            cursor.execute("""select 1000000000 + objectid,
+                jsonb_build_object('Display','Shared-Use Path','BIKERTE_DS','Shared-use Path',
+                    'NAME_BKWY',properties->>'NAME','STREET',''),
+                st_asbinary(st_transform(geom,32612)),now()
+                from osm_pag_conflation.loop_trails
+                where properties->>'STATUS'='OPEN' and properties->>'BIKE'='Y'
+                order by objectid""")
+            source_rows.extend(cursor.fetchall())
+        for identifier, properties, wkb, pulled in source_rows:
             metric = from_wkb(bytes(wkb))
             if not area.intersects(metric):
                 continue
             agency_digest.update(json.dumps([identifier, properties, pulled.isoformat()], sort_keys=True).encode())
             agency_digest.update(bytes(wkb))
+            facility_type=properties.get("Display")
+            offset_meters={"Bike Lane":NAMED_ROAD_MATCH_METERS,
+                           "Bike Lane - Frontage Road":NAMED_ROAD_MATCH_METERS,
+                           "Shared-Use Path":DESIGNATED_PATH_MATCH_METERS}.get(facility_type)
+            if identifier in named_route_offsets and facility_type=="Bike Route":
+                offset_meters=NAMED_ROAD_MATCH_METERS
+            lane_offset=lane_offsets.get(str(identifier))
+            if lane_offset is not None:
+                if (facility_type not in ("Bike Lane","Bike Lane - Frontage Road")
+                        or not NAMED_ROAD_MATCH_METERS<lane_offset<=MAX_REVIEWED_LANE_OFFSET_METERS):
+                    raise ValueError(f"Invalid reviewed lane offset for PAG feature {identifier}")
+                offset_meters=lane_offset
             agency.append({"id": identifier, "properties": properties, "metric": metric, "buffer": metric.buffer(8),
+                           "street_aliases": {normalized_street(name) for name in street_aliases.get(str(identifier),())},
+                           "allow_lane_alias_offset":identifier in lane_alias_offsets,
+                           "allow_named_route_offset":identifier in named_route_offsets,
+                           "allow_surface_connector":identifier in surface_connector_ids,
+                           **({"lane_offset_meters":lane_offset} if lane_offset is not None else {}),
+                           "alignment_buffer":metric.buffer(offset_meters,cap_style='flat') if offset_meters else None,
                            "street": properties.get("STREET"), "bikeway_name": properties.get("NAME_BKWY"),
-                           "facility_type": properties.get("Display")})
+                           "facility_type": facility_type})
             agency_dates.append(pulled.isoformat())
+        strict_matches=defaultdict(list)
+        if regional:
+            cursor.execute("""select osm_way_id,osm_segment,source,source_id,facility,name,street,
+                distance_m,bearing_degrees,st_asbinary(geom),tag_overrides
+                from osm_pag_conflation.segments where disposition='aligned_match' and source in ('pag','loop')""")
+            for way,index,source,identifier,facility,name,street,distance,bearing,wkb,tags in cursor:
+                source_id=int(identifier)+(1000000000 if source=='loop' else 0)
+                if tags and tags.get('highway')!='cycleway' and facility=='Shared-Use Path':
+                    facility='Bike Boulevard' if tags.get('bicycle_road')=='yes' else 'Bike Route'
+                strict_matches[(way,index-1)].append((source_id,facility,name,street,from_wkb(bytes(wkb)),distance,bearing))
         cursor.execute("""select osm_id,tags,st_asbinary(st_transform(geom,32612)) from raw_osm_nodes
-            where scope_key=%s and tags <> '{}'::jsonb""", (SCOPE,))
+            where scope_key=%s and tags <> '{}'::jsonb""", (raw_scope,))
         tagged_nodes = {identifier: tags for identifier, tags, _ in cursor}
         cursor.execute("""select osm_id,node_ids,tags,st_asgeojson(geom)::json,
             st_asgeojson(st_transform(geom,32612))::json from raw_osm_ways
-            where scope_key=%s order by osm_id""", (SCOPE,))
+            where scope_key=%s order by osm_id""", (raw_scope,))
         ways = cursor.fetchall()
-        cursor.execute("select osm_id,tags,members from raw_osm_restrictions where scope_key=%s order by osm_id", (SCOPE,))
+        cursor.execute("select osm_id,tags,members from raw_osm_restrictions where scope_key=%s order by osm_id", (raw_scope,))
         restrictions = cursor.fetchall()
-        cursor.execute("select osm_id,tags,members from raw_osm_bicycle_routes where scope_key=%s order by osm_id", (SCOPE,))
+        cursor.execute("select osm_id,tags,members from raw_osm_bicycle_routes where scope_key=%s order by osm_id", (raw_scope,))
         routes = {identifier: {"tags": tags, "members": members} for identifier, tags, members in cursor}
         osm_routes = defaultdict(list)
         for identifier, route in routes.items():
@@ -590,9 +884,11 @@ def build(connection):
     edges, nodes, excluded = [], {}, Counter()
     agency_used = set()
     boundary_nodes = set()
+    next_synthetic_node=-1
+    to_wgs=Transformer.from_crs(32612,4326,always_xy=True).transform
     for way_index, (identifier, ids, tags, geo, metric_geo) in enumerate(ways):
         kind = tags.get("highway")
-        if kind not in ROADS | PATHS:
+        if kind not in ROADS | PATHS and kind!="trunk":
             excluded["way_type:" + str(kind)] += 1
             continue
         points, metric_points = geo["coordinates"], metric_geo["coordinates"]
@@ -602,30 +898,122 @@ def build(connection):
         if not prepared_area.intersects(way_line):
             excluded["way_outside_city"]+=1
             continue
-        candidates = [agency[i] for i in tree.query(way_line.buffer(8))]
+        candidates = [agency[i] for i in tree.query(way_line.buffer(MAX_REVIEWED_LANE_OFFSET_METERS))]
+        if kind in ROADS and tags.get('bicycle')!='no':
+            candidates=[{**record,'on_street_connector':True,
+                         'on_street_facility_type':on_street_connectors[str(record['id'])].get('facility_type','Bike Route')}
+                        if identifier in on_street_connectors.get(str(record['id']),{}).get('osm_way_ids',[])
+                        else record for record in candidates]
         offset = 0
         orientations, direction_review = directions(tags)
+        segments=[]
         for index, (a, b) in enumerate(zip(ids, ids[1:])):
-            line = LineString(metric_points[index:index + 2])
+            metric_pair=metric_points[index:index + 2]
+            coordinate_pair=points[index:index + 2]
+            line = LineString(metric_pair)
+            if (not prepared_area.covers(line)
+                    and all(prepared_area.covers(Point(point)) for point in metric_pair)):
+                # Keep each in-city arm, with independent endpoints at the
+                # boundary. A trip must never cross the intervening city gap.
+                for side,(node,metric,coordinate) in enumerate(zip((a,b),metric_pair,coordinate_pair)):
+                    tip=city_boundary_stub(line,area,side==0)
+                    if tip is None:
+                        continue
+                    stub_nodes=[node,next_synthetic_node]
+                    stub_metric=[metric,tip]
+                    stub_coordinates=[coordinate,to_wgs(*tip)]
+                    boundary_nodes.add(next_synthetic_node)
+                    next_synthetic_node-=1
+                    position=offset if side==0 else offset+line.project(Point(tip))
+                    if side==1:
+                        stub_nodes.reverse()
+                        stub_metric.reverse()
+                        stub_coordinates.reverse()
+                    segments.append((f"{index}.city{side}",*stub_nodes,stub_metric,stub_coordinates,position))
+                offset+=line.length
+                continue
+            cuts=[]
+            if ((identifier,min(a,b),max(a,b)) not in project_overrides
+                    and prepared_area.covers(line)):
+                cuts=facility_breakpoints(line,tags,candidates)
+            if cuts:
+                segment_nodes=[a]; segment_positions=[0.0]
+                segment_metric=[metric_pair[0]]; segment_coordinates=[coordinate_pair[0]]
+                for cut in cuts:
+                    point=line.interpolate(cut)
+                    segment_nodes.append(next_synthetic_node)
+                    next_synthetic_node-=1
+                    segment_positions.append(cut)
+                    segment_metric.append((point.x,point.y))
+                    segment_coordinates.append(to_wgs(point.x,point.y))
+                segment_nodes.append(b)
+                segment_positions.append(line.length)
+                segment_metric.append(metric_pair[1])
+                segment_coordinates.append(coordinate_pair[1])
+                for part,(start,end) in enumerate(zip(segment_nodes,segment_nodes[1:])):
+                    segments.append((f"{index}.{part}",start,end,segment_metric[part:part+2],
+                                     segment_coordinates[part:part+2],offset+segment_positions[part]))
+            else:
+                segments.append((str(index),a,b,metric_pair,coordinate_pair,offset))
+            offset+=line.length
+        for index,a,b,metric_pair,coordinate_pair,position in segments:
+            line=LineString(metric_pair)
             meters = line.length
-            position = offset
-            offset += meters
             if a == b or meters < .01:
                 excluded["degenerate_edge"] += 1
                 continue
             if not prepared_area.covers(line):
-                excluded["boundary_edge"] += 1
-                boundary_nodes.update(n for n, point in ((a, metric_points[index]), (b, metric_points[index+1])) if area.covers(Point(point)))
-                continue
+                inside_a,inside_b=(prepared_area.covers(Point(point)) for point in metric_pair)
+                boundary_nodes.update(n for n,inside in ((a,inside_a),(b,inside_b)) if inside)
+                tip=city_boundary_stub(line,area,inside_a) if inside_a!=inside_b else None
+                if tip is None:
+                    excluded["boundary_edge"] += 1
+                    continue
+                if inside_a:
+                    b=next_synthetic_node
+                    metric_pair[1],coordinate_pair[1]=tip,to_wgs(*tip)
+                else:
+                    a=next_synthetic_node
+                    metric_pair[0],coordinate_pair[0]=tip,to_wgs(*tip)
+                boundary_nodes.add(next_synthetic_node)
+                next_synthetic_node-=1
+                line=LineString(metric_pair)
+                meters=line.length
             context = substring(way_line, max(0, position - 10), min(way_line.length, position + meters + 10))
             matches = matched_sections(line, context, tags, candidates)
+            if regional:
+                existing={m['objectid'] for m in matches}
+                source_groups=defaultdict(list)
+                for candidate in strict_matches.get((identifier,int(index.split('.')[0])),()):
+                    if candidate[0] not in existing:
+                        source_groups[candidate[0]].append(candidate)
+                for source_id,group in source_groups.items():
+                    _,facility,name,street,*_=group[0]
+                    alignment=unary_union([candidate[4].buffer(12,cap_style='flat') for candidate in group])
+                    fraction=line.intersection(alignment).length/line.length
+                    if fraction < .8:
+                        continue
+                    matches.append({'objectid':source_id,'facility_type':facility,'corridor_facility_type':facility,
+                                    'bikeway':name,'street':street,'method':'postgis_aligned_segment','match_meters':12,
+                                    'edge_coverage':round(fraction,4),'distance_m':max(item[5] for item in group),
+                                    'bearing_degrees':max(item[6] for item in group)})
+            completed_road=completed_roads.get(identifier)
+            if completed_road:
+                if (tags.get('name') not in completed_road['street_names'] or kind not in ROADS
+                        or tags.get('bicycle')=='no' or tags.get('motorroad')=='yes'):
+                    raise ValueError(f"Completed road {identifier} needs source review")
+                matches.append({'objectid':-completed_road['source_id'],'facility_type':completed_road['facility_type'],
+                                'method':'completed_road_facility','source_url':completed_road['source_url']})
+            if kind=="trunk" and not any(m['facility_type'] in ('Bike Lane','Bike Lane - Frontage Road') for m in matches):
+                excluded["trunk_without_confirmed_pag_lane"]+=1
+                continue
             project=project_overrides.get((identifier,min(a,b),max(a,b)))
             effective_matches=([{'objectid':project['id'],'facility_type':project['facility_type']}] if project else matches)
-            agency_used.update(m["objectid"] for m in matches)
+            agency_used.update(m["objectid"] for m in matches if m["objectid"]>0)
             state, reason = edge_status(tags, effective_matches, [tagged_nodes.get(a, {}), tagged_nodes.get(b, {})], osm_routes[identifier])
             if direction_review:
                 state, reason = "review", direction_review
-            for node, point, metric in ((a, points[index], metric_points[index]), (b, points[index+1], metric_points[index+1])):
+            for node, point, metric in zip((a,b),coordinate_pair,metric_pair):
                 if node in nodes and math.dist(nodes[node]["metric"], metric) > .05:
                     raise ValueError(f"Inconsistent coordinates for shared OSM node {node}")
                 nodes[node] = {"coordinates": point, "metric": metric}
@@ -643,13 +1031,132 @@ def build(connection):
                               "direction_resolved": not direction_review, "tags": tags,
                               "agency_matches": matches, "evidence": evidence})
                 edges[-1]['project_override']=project
+                if completed_road:
+                    edges[-1]['city_record']=completed_road['name']
                 edges[-1]['partial_corridor_memberships']=partial_memberships
                 edges[-1]["osm_route_ids"] = sorted(set(osm_routes[identifier]))
         if way_index and way_index % 10000 == 0:
             print(f"Inspected {way_index:,} source ways", flush=True)
+    reviewed_paths=dict(requirements.get('pag_completed_paths',{}))
+    if regional:
+        for source_id,record in requirements.get('county_loop_completed_paths',{}).items():
+            reviewed_paths[str(1000000000+int(source_id))]=record
+
+    by_source={str(record['id']):record for record in agency}
+    city_paths=requirements.get('city_completed_paths',{})
+    to_metric=Transformer.from_crs(4326,32612,always_xy=True).transform
+    group_junctions={}
+    group_edges=defaultdict(list)
+    group_anchors=defaultdict(set)
+    for source_id,review in {**reviewed_paths,**city_paths}.items():
+        city_record=review.get('city_record')
+        if city_record:
+            metric=LineString([to_metric(*point) for point in review['coordinates']])
+        else:
+            record=by_source[source_id]
+            metric=record['metric']
+            if metric.geom_type=='MultiLineString':
+                metric=linemerge(metric)
+            if (record['facility_type']!='Shared-Use Path' or metric.geom_type!='LineString'
+                    or hashlib.sha256(metric.wkb).hexdigest()!=review['geometry_sha256']):
+                raise ValueError(f"Completed PAG path {source_id} needs geometry review")
+            if review.get('verified_geometry'):
+                verified=LineString([to_metric(*point) for point in review['verified_geometry']])
+                if verified.intersection(metric.buffer(8)).length<0.5*verified.length:
+                    raise ValueError(f"Completed path {source_id} no longer aligns with the PAG record")
+                metric=verified
+        entrance,exit_node=review['endpoint_nodes']
+        points=list(metric.coords)
+        group=review.get('connected_group')
+        endpoint_ways=review.get('endpoint_ways',[None,None])
+        approach_ways=review.get('approach_ways',[None,None])
+        if entrance is None and exit_node is None and not group and not any(endpoint_ways) and not any(approach_ways):
+            raise ValueError(f"Completed path {source_id} has no verified graph entrance")
+        endpoints=[entrance,exit_node]
+        for index,node in ((0,entrance),(-1,exit_node)):
+            if node is None and endpoint_ways[index] is not None:
+                node,next_synthetic_node=attach_reviewed_path_endpoint(
+                    points[index],endpoint_ways[index],edges,nodes,next_synthetic_node,to_wgs)
+                endpoints[index]=node
+            approach_way=approach_ways[index]
+            if node is None and approach_way is not None:
+                road,next_synthetic_node=attach_reviewed_path_endpoint(
+                    points[index],approach_way,edges,nodes,next_synthetic_node,to_wgs,road_approach=True)
+                node=next_synthetic_node
+                next_synthetic_node-=1
+                nodes[node]={'metric':points[index],'coordinates':to_wgs(*points[index])}
+                endpoints[index]=node
+                tags={'highway':'residential','name':review['name']+' entrance'}
+                for a,b,direction in ((node,road,'f'),(road,node,'r')):
+                    edges.append({'id':f"pag{source_id}:approach{index}:{direction}",
+                                  'way_id':-int(source_id),'from':a,'to':b,
+                                  'meters':round(math.dist(nodes[a]['metric'],nodes[b]['metric']),3),
+                                  'status':'ordinary_street_pending','reason':'reviewed_park_road_approach',
+                                  'direction_resolved':True,'tags':tags,'agency_matches':[],
+                                  'evidence':bicycle_evidence(tags,[]),'osm_route_ids':[]})
+                if group:group_anchors[group].add(node)
+            if node is None:
+                # An agency-mapped access spur can terminate at a mapped
+                # endpoint. No connection is invented beyond that endpoint.
+                if not review.get('unmapped_terminal'):
+                    raise ValueError(f"Completed path {source_id} terminal needs review")
+                junction=(group,tuple(points[index]))
+                node=group_junctions.get(junction) if group else None
+                if node is None:
+                    node=next_synthetic_node
+                    next_synthetic_node-=1
+                    nodes[node]={'metric':points[index],'coordinates':to_wgs(*points[index])}
+                    if group:group_junctions[junction]=node
+                endpoints[index]=node
+            elif group:
+                group_anchors[group].add(node)
+            actual=nodes[node]['metric']
+            if math.dist(points[index],actual)>3:
+                raise ValueError(f"Completed path {source_id} endpoint moved")
+            points[index]=actual
+        entrance,exit_node=endpoints
+        if group:group_edges[group].append((entrance,exit_node))
+        if not prepared_area.covers(LineString(points)):
+            raise ValueError(f"Completed path {source_id} crosses the city boundary")
+        path_nodes=[entrance]
+        for point in points[1:-1]:
+            nodes[next_synthetic_node]={'metric':point,'coordinates':to_wgs(*point)}
+            path_nodes.append(next_synthetic_node)
+            next_synthetic_node-=1
+        path_nodes.append(exit_node)
+        tags={'highway':'cycleway','bicycle':'designated','foot':'designated','name':review['name']}
+        if review.get('surface'):
+            tags['surface']=review['surface']
+        proof={'objectid':-int(source_id) if city_record else int(source_id),'facility_type':'Shared-Use Path',
+               'method':'completed_city_path' if city_record else 'completed_agency_path',
+               'source_url':review['source_url']}
+        for index,(a,b) in enumerate(zip(path_nodes,path_nodes[1:])):
+            meters=round(math.dist(points[index],points[index+1]),3)
+            for start,end,direction in ((a,b,'f'),(b,a,'r')):
+                prefix='city' if city_record else 'pag'
+                edges.append({'id':f"{prefix}{source_id}:{index}:{direction}",'way_id':-int(source_id),
+                              'from':start,'to':end,'meters':meters,'status':'supported',
+                              'reason':proof['method'],'direction_resolved':True,'tags':tags,
+                              'agency_matches':[proof],'evidence':bicycle_evidence(tags,[proof]),
+                              'osm_route_ids':[],'city_record':city_record})
+        if not city_record:
+            agency_used.add(int(source_id))
+    for group,links in group_edges.items():
+        reached=set(group_anchors[group])
+        pending=list(links)
+        while pending:
+            connected=[(a,b) for a,b in pending if a in reached or b in reached]
+            if not connected:raise ValueError(f"Completed path group {group} lacks a verified graph entrance")
+            for a,b in connected:
+                reached.update((a,b))
+                pending.remove((a,b))
+    if regional:
+        from loop_missing_geometry import add_loop_missing_geometry
+        next_synthetic_node=add_loop_missing_geometry(connection,edges,nodes,ways,next_synthetic_node,to_wgs,set(requirements.get('county_loop_completed_paths',{}))|set(requirements.get('county_loop_source_reviews',{})))
     from bike_project_overrides import inherit_boulevard_relations, inherit_short_boulevard_connectors
+    inherit_short_source_continuity(edges,nodes,agency,tagged_nodes)
     inherit_boulevard_relations(edges,routes,tagged_nodes)
-    inherit_short_boulevard_connectors(edges,tagged_nodes)
+    inherit_short_boulevard_connectors(edges,tagged_nodes,nodes,agency)
     inherit_roundabout_facilities(edges,nodes,tagged_nodes)
     forbidden, restriction_reviews, exempt = restrictions_for_graph(restrictions, edges)
     control_matches, movements, control_reviews = attach_controls(
@@ -692,8 +1199,8 @@ def build(connection):
         "controlled_movements": len(movements),
         "saved_example_checks": inspect_saved_examples(edges, forbidden, movements),
     }
-    source_files = ("validate_routing_network.py", "bicycle_evidence.py", "build_bikeway_catalog.py", "routing_crossings.py", "bike_project_overrides.py")
-    inputs = {"scope_key": "tucson_city", "raw_extract_scope": SCOPE, "osm_source_sha256": source_hash, "extract_sha256": extract_hash,
+    source_files = ("validate_routing_network.py", "bicycle_evidence.py", "build_bikeway_catalog.py", "routing_crossings.py", "bike_project_overrides.py", "config/infrastructure_requirements.json")
+    inputs = {"scope_key": routing_scope, "raw_extract_scope": raw_scope, "osm_source_sha256": source_hash, "extract_sha256": extract_hash,
               "osm_source_timestamp": timestamp.isoformat(), "pag_records": len(agency),
               "pag_oldest_import": min(agency_dates), "pag_newest_import": max(agency_dates),
               "pag_input_sha256": agency_digest.hexdigest(), "study_area_sha256": hashlib.sha256(bytes(area_wkb)).hexdigest(),

@@ -94,6 +94,8 @@ def classify_edge(edge, model):
         lanes=project['lanes'] if project.get('lanes') is not None else lanes
     physical_facility = category in {"shared_use_path", "separated_bike_lane", "bike_lane"}
     warnings = []
+    if edge.get('reason')=='reviewed_park_road_approach':
+        warnings.append('Public park path entrance to local street; dismount if the curb transition requires it.')
     if edge.get('reason') == 'agency_shared_use_crossing_over_osm_access_no':
         warnings.append('PAG shared-use crossing designation takes precedence over the conflicting OSM way access=no tag; source conflict retained for review.')
     last_resort = category is None and ((speed is not None and speed > 40) or (lanes is not None and lanes > 5))

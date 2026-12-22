@@ -23,6 +23,20 @@ class OSRMExportTests(unittest.TestCase):
         self.assertEqual(tags['surface'],'asphalt')
         self.assertEqual(tags['oneway'],'no')
 
+    def test_pag_facilities_export_as_rideable_over_osm_dismount(self):
+        from validate_routing_network import edge_status
+
+        for highway, facility, category, permission in (
+            ('footway', 'Shared-Use Path', 'shared_use_path', 'designated'),
+            ('residential', 'Bike Lane', 'bike_lane', 'yes'),
+        ):
+            with self.subTest(facility=facility):
+                raw={'highway':highway,'bicycle':'dismount'}
+                self.assertEqual(edge_status(raw,[{'facility_type':facility}])[0],'supported')
+                tags=curated_tags(raw,self.edge(highway=highway,category=category),True)
+                self.assertEqual(tags['bicycle'],permission)
+                self.assertEqual(raw['bicycle'],'dismount')
+
     def test_node_turn_and_ordered_via_chain_preserved(self):
         edges=[{'id':str(i),'way_id':w,'from':a,'to':b} for i,w,a,b in [(0,10,1,2),(1,20,2,3),(2,20,3,4),(3,30,4,5)]]
         graph={'edges':edges,'forbidden':[(0,1)],'via_rules':[{'id':99,'rule':'no_straight_on','from_way':10,'via_ways':[20],'to_way':30,'junctions':[2,4]}]}

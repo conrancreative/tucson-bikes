@@ -1,18 +1,1480 @@
 {
-  "scope": "tucson_city",
-  "buffer_miles": 0,
-  "boundary": "union_of_ref_wards",
-  "required_pag_accounting": "every_nonzero_length_section_inside_city",
+  "scope": "tucson_loop",
+  "buffer_miles": null,
+  "boundary": "envelope_of_Tucson_wards_and_all_county_Loop_trails_plus_1000_meters",
+  "required_pag_accounting": "every_nonzero_length_section_inside_regional_extract_and_entire_county_Loop",
   "target_tagged_length_fraction": 1.0,
   "bike_boulevards": "every_PAG_boulevard_section_and_named_corridor_must_be_accounted_for",
   "unmatched_sections": "report_and_resolve_never_silently_drop",
+  "pag_osm_street_aliases": {
+    "2": [
+      "West Ajo Highway"
+    ],
+    "19": [
+      "West Ajo Highway"
+    ],
+    "118": [
+      "East Jacinto Street",
+      "East Kelso Street",
+      "North Los Altos Avenue",
+      "West Kelso Street"
+    ],
+    "257": [
+      "East Glenn Street"
+    ],
+    "388": [
+      "North Palo Verde Boulevard"
+    ],
+    "462": [
+      "North Casa Grande Highway",
+      "North Freeway Road",
+      "South Freeway Road"
+    ],
+    "466": [
+      "North Business Center Drive",
+      "North Freeway Road",
+      "South Freeway Road"
+    ],
+    "657": [
+      "North Dragoon Avenue"
+    ],
+    "878": [
+      "South Campbell Avenue"
+    ],
+    "1030": [
+      "East Glenn Street"
+    ],
+    "1099": [
+      "East Glenn Street"
+    ],
+    "1123": [
+      "South Oak Tree Drive"
+    ],
+    "1351": [
+      "North Palo Verde Boulevard"
+    ],
+    "1505": [
+      "East Willits Way"
+    ],
+    "1506": [
+      "East 21st Street"
+    ],
+    "1797": [
+      "North Palo Verde Boulevard"
+    ],
+    "1927": [
+      "North Dragoon Avenue"
+    ],
+    "2247": [
+      "South Houghton Road"
+    ],
+    "2315": [
+      "West Wetmore Road"
+    ],
+    "2838": [
+      "South Brown Avenue"
+    ],
+    "2880": [
+      "Ocelot Way"
+    ],
+    "2892": [
+      "North Riverview Boulevard"
+    ],
+    "3050": [
+      "North Dragoon Avenue"
+    ],
+    "3103": [
+      "East Old Vail Road"
+    ],
+    "3349": [
+      "North Dragoon Avenue"
+    ],
+    "3863": [
+      "North Dragoon Avenue"
+    ],
+    "3872": [
+      "North Riverview Boulevard"
+    ],
+    "3892": [
+      "North Dragoon Avenue"
+    ],
+    "3975": [
+      "East Old Vail Road"
+    ],
+    "3995": [
+      "West Silverbell Road"
+    ],
+    "4461": [
+      "Luna Linda"
+    ],
+    "4526": [
+      "North Euclid Avenue"
+    ],
+    "4562": [
+      "South Euclid Avenue"
+    ],
+    "4571": [
+      "Tucson\u2013Globe Highway"
+    ],
+    "4789": [
+      "South Nexus Drive"
+    ],
+    "4985": [
+      "Tucson\u2013Globe Highway"
+    ],
+    "5242": [
+      "South Stone Avenue"
+    ],
+    "5362": [
+      "East Toole Avenue"
+    ],
+    "5707": [
+      "East Congress Street"
+    ],
+    "5709": [
+      "East Toole Avenue"
+    ],
+    "7427": [
+      "East 5th Street"
+    ],
+    "7428": [
+      "South Cherry Avenue"
+    ],
+    "7456": [
+      "East Elm Street"
+    ],
+    "7457": [
+      "West Lester Street"
+    ],
+    "7458": [
+      "East Eli Drive"
+    ],
+    "7928": [
+      "South Cherry Avenue"
+    ],
+    "7933": [
+      "West Broadway Boulevard"
+    ],
+    "7951": [
+      "East Stevens Avenue"
+    ],
+    "8026": [
+      "North Granada Avenue"
+    ],
+    "8027": [
+      "North Granada Avenue"
+    ],
+    "8036": [
+      "South 10th Avenue"
+    ],
+    "8140": [
+      "South 10th Avenue"
+    ],
+    "8194": [
+      "Maclovio Barraza Parkway"
+    ],
+    "8195": [
+      "Maclovio Barraza Parkway"
+    ],
+    "8196": [
+      "Maclovio Barraza Parkway"
+    ],
+    "8204": [
+      "East Hayne Street"
+    ],
+    "8205": [
+      "East 18th Street",
+      "South Craycroft Road"
+    ],
+    "8270": [
+      "North Palo Verde Boulevard"
+    ],
+    "8271": [
+      "East Chula Vista Drive",
+      "East Silver Street",
+      "North Bentley Avenue",
+      "North Stewart Avenue"
+    ],
+    "8077": [
+      "Sunset Links Road"
+    ],
+    "8202": [
+      "North 7th Avenue"
+    ],
+    "7927": [
+      "South Cherry Avenue"
+    ],
+    "7929": [
+      "South Cherry Avenue"
+    ],
+    "5234": [
+      "East River Road"
+    ],
+    "4624": [
+      "South Campbell Avenue"
+    ],
+    "4622": [
+      "South Campbell Avenue"
+    ],
+    "5127": [
+      "South Campbell Avenue"
+    ],
+    "5579": [
+      "South Campbell Avenue"
+    ],
+    "4788": [
+      "South Nexus Drive"
+    ],
+    "2437": [
+      "East Glenn Street"
+    ],
+    "4662": [
+      "West 29th Street"
+    ],
+    "1931": [
+      "North Riverview Boulevard",
+      "North el Rio Drive"
+    ],
+    "5339": [
+      "East Toole Avenue"
+    ],
+    "993": [
+      "North el Rio Drive"
+    ],
+    "3565": [
+      "East 18th Street"
+    ],
+    "8047": [
+      "East Valencia Road",
+      "South Ramp"
+    ],
+    "8048": [
+      "East Valencia Road",
+      "South Ramp"
+    ],
+    "63": [
+      "North Oracle Road"
+    ],
+    "3248": [
+      "South Campbell Avenue"
+    ],
+    "7668": [
+      "South Mission Road"
+    ]
+  },
   "required_projects": [
     {
       "project_id": "210f10ba-470d-5d9c-b2d1-a5399029842b",
       "road_name": "6th Avenue",
       "from": "Speedway Boulevard",
       "to": "7th Street",
-      "facility_type": "Separated Bike Lane"
+      "facility_type": "Separated Bike Lane",
+      "completion_source": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/434c07c",
+      "plan_source": "https://maps-and-records.tucsonaz.gov/construction-plans/details/17256"
     }
+  ],
+  "pag_source_reviews": {
+    "4066": {
+      "reason": "County aerial shows the remaining West 5th Street source line crossing active railroad tracks and a railway yard without a visible public crossing. Preserve the available street ends without creating a crossing.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_conflict"
+    },
+    "595": {
+      "reason": "County aerial shows the remaining North Main Avenue source line curving along the ordinary West Davis Street roadway, where no painted bicycle lane is visible. Keep the actual street and existing marked Main Avenue lanes.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unmarked_ordinary_road"
+    },
+    "6342": {
+      "reason": "County aerial imagery shows the remaining Santa Cruz River Park line extending across landscaped ground between the rebuilt Sunset Links road and existing separated path. There is no constructed connection on this source line; retain the actual path.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "superseded_alignment"
+    },
+    "7390": {
+      "reason": "County Trails feature 2791 confirms the open, hard-surface, seven-foot-wide bicycle path in Chuck Ford Lakeside Park. County aerial confirms the curved path on the outer edge of the drive. Add only the missing link between mapped park path nodes 4477977978 and 13417435251.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7331": {
+      "reason": "County Trails feature 1183 confirms the open, hard-surface, eight-foot-wide Case Park bicycle path. County aerial shows the existing paved arc around the entrance road. Add the missing path up to the mapped park path at OSM way 39242157 and leave the southern terminal at the curb.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7605": {
+      "reason": "County aerial imagery shows the remaining West Sunset Road source alignment inside the reconstructed road approach, offset from an existing mapped separated path. The completed Sunset Links facilities remain available on their actual mapped alignments.",
+      "source_url": "https://rtamobility.com/news/ribbon-cutting-celebrated-completion-of-sunset-links-road-connection/",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "superseded_alignment"
+    },
+    "7862": {
+      "reason": "The remaining Santa Cruz Optional Loop source line follows the reconstructed Sunset Links roadway shoulder while the actual separated path is visible farther south. Retain the mapped completed facilities and do not duplicate the former source alignment.",
+      "source_url": "https://rtamobility.com/news/ribbon-cutting-celebrated-completion-of-sunset-links-road-connection/",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "superseded_alignment"
+    },
+    "8086": {
+      "reason": "The remaining Raytheon Parkway source line extends across unpaved landscaped ground near a facility access road and parking area. A continuous public marked bike lane on this alignment is not visible.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_conflict"
+    },
+    "5948": {
+      "reason": "County aerial shows the remaining Ironhorse Park source line running through a fenced landscaped area, offset from the existing Aviation Bikeway and park path. The county inventory also carries a nearby planned parkway alignment. Review the current source alignment before adding a new connection.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_review"
+    },
+    "8173": {
+      "reason": "County aerial places the South Kolb Road source gaps through landscaped ground and a road approach, offset from the existing mapped sidepaths. The plotted gaps do not show an additional constructed bicycle path.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_conflict"
+    },
+    "7639": {
+      "reason": "The Silverbell shared-use source gap follows the arterial road center rather than either visible roadside sidewalk. Retain the independent mapped roadway bike lanes.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "physical_classification_conflict"
+    },
+    "7761": {
+      "reason": "Read-only projected geometry comparison places most of the remaining El Paso and Southwestern Greenway gap outside the zero-buffer City boundary on existing OSM cycleway 663755184. The in-city portions remain in the graph.",
+      "availability": "city_boundary_conflict"
+    },
+    "5990": {
+      "reason": "Rillito River Path OSM way 315702878 crosses the zero-buffer city boundary between two in-city endpoints. Keep the connected in-city endpoint stubs and avoid routing across the intervening outside-city part.",
+      "availability": "city_boundary_conflict"
+    },
+    "6833": {
+      "reason": "County Loop feature 10827 independently identifies the Dan Felix Recreation Area shared-use path. The county aerial shows the existing west park path leading to the mapped footway at node 4030907101. Add only the missing 36 m to that junction and retain the western terminal without inventing a parking-lot connection.",
+      "source_url": "https://services8.arcgis.com/GiSDmZEW1CS233C3/arcgis/rest/services/theLoop/FeatureServer/0",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "6548": {
+      "reason": "The shared-use path is already mapped on OSM cycleway 1016267104 and is visible in county aerial imagery. Its end node 7217604730 has an unspecified kerb barrier. Confirm the physical crossing access before treating the endpoint as through-routable.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "barrier_access_unverified"
+    },
+    "7841": {
+      "reason": "The County confirms the Harrison Greenway corridor, but county aerial imagery places the gaps near Rita Road in traffic lanes or median-side alignments. The path crosses Rita at a designated crossing and roadside sidewalks are offset from the PAG line. Resolve the source alignment against actual access before adding any separate geometry.",
+      "source_url": "https://www.pima.gov/harrison-greenway",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_review"
+    },
+    "6487": {
+      "reason": "County aerial shows the PAG line crossing South Calle Santa Cruz diagonally toward a commercial building. The mapped river path remains to the west; no continuous dedicated crossing on the plotted line is visible.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_conflict"
+    },
+    "6489": {
+      "reason": "County aerial shows the PAG line crossing South Calle Santa Cruz from an undeveloped parcel and ending at commercial building frontage, with no visible shared-use crossing on that line.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_conflict"
+    },
+    "6703": {
+      "reason": "The PAG line lies partly in undeveloped land just east of a park access road. A separately mapped path lies west of that road. Review the actual designated park alignment rather than classifying the roadway or creating a parallel path.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_review"
+    },
+    "7330": {
+      "reason": "The designated Harrison Greenway cycleway has two cattle guards mapped as OSM nodes 14220992890 and 14398318783. Pima County confirms this completed bicycle route includes cattle guards and bicycle bypasses. Retain the route and identify the barriers in route guidance.",
+      "source_url": "https://oldcms.pima.gov/cms/one.aspx?pageId=239852&portalId=169"
+    },
+    "113": {
+      "reason": "PAG Display says Bike Lane but the source description says Shared-use Path. The aligned North Fremont Avenue OSM way 887681322 is unclassified with lane_markings=no. County aerial imagery shows an ordinary road without a continuous marked bike lane or separated path.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "physical_classification_conflict"
+    },
+    "6986": {
+      "reason": "The PAG geometry follows the landscaped median of West Los Reales Road alongside residential way 118119951. The aerial image does not establish continuous bicycle-path access along the median; the existing public road is retained.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "physical_classification_conflict"
+    },
+    "6987": {
+      "reason": "The PAG line continues west along the landscaped West Los Reales Road median. A continuous designated bicycle path cannot be confirmed from the county aerial and existing OSM junctions.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "physical_classification_conflict"
+    },
+    "7099": {
+      "reason": "The PAG line follows an unpaved service alley (OSM 767762850) behind homes south of Stella Road. The City describes existing greenway segments south of Stella, but the project is also undergoing further design. The exact dedicated through-path access remains unverified.",
+      "source_url": "https://www.tucsonaz.gov/Departments/Parks-and-Recreation/Parks/Greenways/Atterbury-Wash-Greenway",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "access_review"
+    },
+    "7644": {
+      "reason": "County aerial imagery places the PAG shared-use line in the North Silverbell Road center median rather than on either mapped roadside sidewalk. The existing marked roadway bike lanes remain available.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "physical_classification_conflict"
+    },
+    "7645": {
+      "reason": "The PAG shared-use geometry runs through planted median islands on North Silverbell Road. No continuous path is visible; retain the existing independently mapped bike lanes.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "physical_classification_conflict"
+    },
+    "5797": {
+      "reason": "County aerial imagery shows the remaining PAG line crossing parking aisles and building frontage. An independently mapped Santa Cruz cycleway runs parallel on the wash side. Retain the existing path and review the discrepant source alignment before creating geometry.",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "alignment_review"
+    },
+    "5768": {
+      "reason": "Julian Wash construction closure. Keep the construction-tagged geometry unavailable until the county confirms reopening.",
+      "source_url": "https://www.pima.gov/notices-closures",
+      "availability": "construction_closure"
+    },
+    "7058": {
+      "reason": "Part of the Julian Wash geometry encounters access=no or differs from the mapped path. The county lists construction closures and a signed detour.",
+      "source_url": "https://www.pima.gov/notices-closures",
+      "availability": "closure_or_alignment_review"
+    },
+    "8047": {
+      "reason": "The intersection design includes directional ramps and visible bicycle lanes. Link only the existing public OSM surface ways with independent mapped lane evidence, preserving direction and turn restrictions.",
+      "source_url": "https://www.epsgroupinc.com/projects/valencia-kolb-road-intersection-improvement/"
+    },
+    "8048": {
+      "reason": "The intersection design includes directional ramps and visible bicycle lanes. Link only the existing public OSM surface ways with independent mapped lane evidence, preserving direction and turn restrictions.",
+      "source_url": "https://www.epsgroupinc.com/projects/valencia-kolb-road-intersection-improvement/"
+    },
+    "8190": {
+      "reason": "City record U-2019-013 confirms the north-side path from Houghton Road to Atterbury Wash Way. The PAG line connects the Houghton cycleway to the west curb at Atterbury Wash Way.",
+      "source_url": "https://maps-and-records.tucsonaz.gov/construction-plans/details/16831"
+    },
+    "4454": {
+      "reason": "County orthophotography shows the PAG line running along the vegetated drainage channel, with parallel public streets already available as ordinary-road connections. City September 2026 notice confirms connecting greenway project remains in design. No completed bicycle path is visible along this source alignment.",
+      "source_url": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/42b4c9a",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "176": {
+      "reason": "The aligned local Aviation Highway portion is an on-street route linking the two path ends."
+    },
+    "6442": {
+      "reason": "The aligned East Sellarole Street portion is an on-street link between existing paths.",
+      "source_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/transportation-and-mobility/dtm/documents/divisions/planning/theloopmap.pdf"
+    },
+    "8077": {
+      "reason": "County orthophotography confirms that the historic PAG Sunset Road alignment diverges from the completed new road and bridge. The new roadway lanes and shared-use path are retained using completed-project evidence; no road is visible along the abandoned alignment.",
+      "source_url": "https://rtamobility.com/news/ribbon-cutting-celebrated-completion-of-sunset-links-road-connection/",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "superseded_alignment"
+    },
+    "6295": {
+      "reason": "The county Loop feature 10154 covers the exact PAG alignment within 8 m for 180.9 m. Both endpoints match existing nodes within 3 m. No invented street crossing; public path joins the existing Rillito cycleway and ends at the mapped sidewalk.",
+      "source_url": "https://services8.arcgis.com/GiSDmZEW1CS233C3/arcgis/rest/services/theLoop/FeatureServer/0"
+    },
+    "5811": {
+      "reason": "County Loop and PAG map the same 30 m spur, with an existing cycleway entrance within 1 m. The southern endpoint is retained as a dead end with no inferred exit.",
+      "source_url": "https://services8.arcgis.com/GiSDmZEW1CS233C3/arcgis/rest/services/theLoop/FeatureServer/0"
+    },
+    "4455": {
+      "reason": "County orthophotography shows the PAG line running along the vegetated drainage channel, with parallel public streets already available as ordinary-road connections. City September 2026 notice confirms connecting greenway project remains in design. No completed bicycle path is visible along this source alignment.",
+      "source_url": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/42b4c9a",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "4456": {
+      "reason": "County orthophotography shows the PAG line running along the vegetated drainage channel, with parallel public streets already available as ordinary-road connections. City September 2026 notice confirms connecting greenway project remains in design. No completed bicycle path is visible along this source alignment.",
+      "source_url": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/42b4c9a",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "4458": {
+      "reason": "County orthophotography shows the PAG line running along the vegetated drainage channel, with parallel public streets already available as ordinary-road connections. City September 2026 notice confirms connecting greenway project remains in design. No completed bicycle path is visible along this source alignment.",
+      "source_url": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/42b4c9a",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "4459": {
+      "reason": "County orthophotography shows the PAG line running along the vegetated drainage channel, with parallel public streets already available as ordinary-road connections. City September 2026 notice confirms connecting greenway project remains in design. No completed bicycle path is visible along this source alignment.",
+      "source_url": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/42b4c9a",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "4460": {
+      "reason": "County orthophotography shows the PAG line running along the vegetated drainage channel, with parallel public streets already available as ordinary-road connections. City September 2026 notice confirms connecting greenway project remains in design. No completed bicycle path is visible along this source alignment.",
+      "source_url": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/42b4c9a",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "8231": {
+      "reason": "County orthophotography confirms the source alignment is on the Raytheon gate access road; current OSM tags the associated service road as private, and public bicycle through access could not be verified.",
+      "source_url": "https://www.openstreetmap.org/way/1090655781",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "restricted_access"
+    },
+    "63": {
+      "reason": "County orthophotography shows the source along the main slip road from Miracle Mile into Oracle. OSM way 16901119 is a trunk_link with explicit cycleway:both=no; retain the actual mapped adjacent marked lanes and do not treat the parallel sidewalk as a painted lane.",
+      "availability": "unmarked_slip_road",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "3248": {
+      "reason": "PAG labels the roadway Kino Parkway at Broadway; the existing mapped bicycle lanes on the same physical roadway are named South Campbell Avenue."
+    },
+    "7668": {
+      "reason": "The mapped Grande Avenue bike lane curves into the existing Mission Road bike lane. Preserve the marked lane and the actual roadway junction."
+    },
+    "8271": {
+      "reason": "The Flower Street route jogs on the existing Bentley and Stewart local streets as represented by the PAG line. Preserve exact geometry and mapped direction."
+    },
+    "4452": {
+      "reason": "County orthophotography shows the PAG line running along the vegetated drainage channel, with parallel public streets already available as ordinary-road connections. City September 2026 notice confirms connecting greenway project remains in design. No completed bicycle path is visible along this source alignment.",
+      "source_url": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/42b4c9a",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "4453": {
+      "reason": "County orthophotography shows the PAG line running along the vegetated drainage channel, with parallel public streets already available as ordinary-road connections. City September 2026 notice confirms connecting greenway project remains in design. No completed bicycle path is visible along this source alignment.",
+      "source_url": "https://content.govdelivery.com/accounts/AZTUCSON/bulletins/42b4c9a",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "7137": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7395": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7173": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7400": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7401": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7402": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7136": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7138": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7147": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7159": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7165": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7166": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7172": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7285": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7308": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7324": {
+      "reason": "Pima County Trails identifies this full PAG alignment as open and bicycle-accessible; retain the surveyed path, with mapped graph entrances or exact adjoining source path endpoints.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "5830": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "6507": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "6695": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "6919": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7294": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7359": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7361": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7380": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "8211": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "8212": {
+      "reason": "County Trails marks the aligned PAG section open for bicycles. Attach at independently reviewed same-level mapped path junctions within 3 m or exact shared mapped source junctions.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7049": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7394": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7396": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7397": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7398": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7399": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7404": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7405": {
+      "reason": "PAG and county open bicycle trail geometry coincides with visible constructed park paths in county orthophotography. The reviewed public path entrance reaches the adjoining local street curb; the short roadway access is separately classified as ordinary and curb transition has a dismount warning.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "3452": {
+      "reason": "The redlined source lane follows the ordinary East Beverly Drive curve, where county orthophotography shows no painted bike lane. East Beverly Drive remains available as an ordinary 25 mph roadway, with the separate Aviation Bikeway next to it.",
+      "source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unmarked_ordinary_road"
+    },
+    "5546": {
+      "reason": "Source line clips into the City boundary but the corresponding southern Houghton Road approach is outside the City and the bridge centerline only partly enters City scope. The approved zero-buffer boundary prevents routing outside the city.",
+      "source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "city_boundary_conflict"
+    },
+    "578": {
+      "reason": "County orthophotography shows Kolb Road ending at Sycamore Park Boulevard, with the remaining PAG lane alignment extending into undeveloped land. Keep existing public roads available.",
+      "source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "unbuilt_alignment"
+    },
+    "586": {
+      "reason": "The Kroeger source line continues along the edge of a parking property. Aerial imagery shows a paved internal access drive, with public bicycle through access unverified.",
+      "source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer",
+      "availability": "public_access_unverified"
+    },
+    "5808": {
+      "reason": "County trail feature 1698 confirms an open bicycle path beneath the Stone Avenue bridge. Its full 135 m surveyed geometry begins at the existing eastern cycleway and terminates at the county source endpoint west of the bridge, without inferring a connection to the bridge roadway above.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "5879": {
+      "reason": "County trail inventory confirms an open bicycle path and the county aerial image shows the constructed path. Attach through the visible public local-street curb approach; the opposite endpoint is retained without an inferred exit.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "6985": {
+      "reason": "County trail inventory confirms an open bicycle path and the county aerial image shows the constructed path. Attach through the visible public local-street curb approach; the opposite endpoint is retained without an inferred exit.",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7638": {
+      "reason": "The source shared-use path line follows the center median of Silverbell at Grant, while aerial imagery shows ordinary arterial lanes and separate sidewalks. No continuous shared-use path is visible along the plotted median.",
+      "availability": "alignment_conflict",
+      "source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "6488": {
+      "reason": "The source shared-use path line runs through a commercial building and parking lot in current county orthophotography; a current public path on this exact alignment is unverified.",
+      "availability": "alignment_conflict",
+      "source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    },
+    "7989": {
+      "reason": "County Trails feature 3090 lists the Silvercroft Wash trail as open for bikes. The northern portion runs along commercial property and the mapped trail endpoint is 47m from Grant Road. Verify the actual public access and intermediate street crossings before adding a through connection.",
+      "availability": "entrance_and_crossings_unverified",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "aerial_source_url": "https://gisdata.pima.gov/arcgis2/rest/services/BaseMaps_OrthobaseHybridNoAnno_SP/MapServer"
+    }
+  },
+  "pag_reviewed_lane_offsets_meters": {
+    "7660": 26,
+    "7661": 26
+  },
+  "county_loop_source_reviews": {
+    "1542": {
+      "availability": "partial_closure",
+      "reason": "Julian Wash county record is open in the inventory, but OSM includes access=no and construction sections along the Kino to Irvington closure. Keep the actual permitted sections; no synthetic bypass.",
+      "source_url": "https://www.pima.gov/notices-closures"
+    },
+    "3765": {
+      "availability": "partial_closure",
+      "reason": "The parallel soft-surface Julian Wash record overlaps the same published construction closure. Preserve any available mapped portions without reopening the closed alignment.",
+      "source_url": "https://www.pima.gov/notices-closures"
+    },
+    "3690": {
+      "availability": "partial_closure",
+      "reason": "Tucson Diversion Channel source overlaps mapped Julian Wash construction near the sports complex. The precise current detour requires confirmation before any synthetic connection.",
+      "source_url": "https://www.pima.gov/notices-closures"
+    }
+  },
+  "county_loop_completed_paths": {
+    "231": {
+      "name": "Santa Cruz River Park soft-surface path",
+      "geometry_sha256": "af8c11bc5d963a6456a6c70885f65ac15d573e1a14923b12b1fd11e72d1f2577",
+      "endpoint_nodes": [null, null],
+      "endpoint_ways": [242985468, 242985468],
+      "surface": "unpaved",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "evidence": "County open bicycle trail 231 and orthophotography show a distinct soft-surface path parallel to the paved Santa Cruz route. Both endpoints meet the mapped paved trail."
+    },
+    "679": {
+      "name": "Rillito River Park soft-surface path",
+      "geometry_sha256": "83c017faeccbb6c1e8dd56c02f057c52e7d3382ff38d2b3a987efbb1672e1458",
+      "endpoint_nodes": [null, null],
+      "endpoint_ways": [263884539, 263884539],
+      "surface": "unpaved",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "evidence": "County open bicycle trail 679 and orthophotography identify an existing soft-surface parallel trail connecting back to the mapped paved Loop at both ends."
+    },
+    "760": {
+      "name": "Cañada del Oro soft-surface path",
+      "geometry_sha256": "635f83d59539b4ad73fb9ea85e16279fb20010fa5fc821afdefcaae88bf84bc4",
+      "endpoint_nodes": [null, null],
+      "endpoint_ways": [1124883990, 1124883990],
+      "surface": "unpaved",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "evidence": "County open bicycle trail 760 follows the visibly distinct soft-surface alignment beside the paved trail. Both end junctions coincide with the mapped paved path."
+    },
+    "2994": {
+      "name": "Cañada del Oro access path",
+      "geometry_sha256": "eda7d4e5bf841333569d243bbbaab9ee27b261f550bc0084bd6987a1d74e28f2",
+      "endpoint_nodes": [null, null],
+      "endpoint_ways": [700090750, null],
+      "unmapped_terminal": true,
+      "surface": "paved",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "evidence": "County open hard-surface bicycle trail 2994 and aerial imagery show a paved access path from the Loop to a public building entrance. Keep the endpoint as mapped without inventing a roadway connection."
+    }
+  },
+  "pag_completed_paths": {
+    "7390": {
+      "name": "Chuck Ford Lakeside Park Path",
+      "geometry_sha256": "044e505aae64fe1b42278af20a033496359059fcc847324c8aaceb25997a2837",
+      "endpoint_nodes": [4477977978, 13417435251],
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "verified_geometry": [
+        [-110.8186902, 32.1871294],
+        [-110.818762721, 32.187127655],
+        [-110.81882168, 32.187124588],
+        [-110.818869502, 32.187114265],
+        [-110.818914605, 32.187096762],
+        [-110.818948571, 32.187072003],
+        [-110.818968382, 32.187057859],
+        [-110.818997796, 32.187061693],
+        [-110.8190492, 32.1870713]
+      ]
+    },
+    "7331": {
+      "name": "Case Park Path",
+      "geometry_sha256": "3130c03822900e1721bf9866a24b25bf191cba98ec534ca3096769bd7cd70632",
+      "endpoint_nodes": [null, null],
+      "endpoint_ways": [null, 39242157],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "verified_geometry": [
+        [-110.781422192, 32.213579576],
+        [-110.781434287, 32.213622633],
+        [-110.781433872, 32.213656034],
+        [-110.781417829, 32.213704804],
+        [-110.781393442, 32.213747533],
+        [-110.781373412, 32.213778371],
+        [-110.781343606, 32.213805543],
+        [-110.781309678, 32.213825519],
+        [-110.781173924, 32.213909004]
+      ]
+    },
+    "6833": {
+      "name": "Dan Felix Recreation Area Path",
+      "geometry_sha256": "a0d3bc4fadab98a666270636f23e2615f465507e5bd36abd98e6c0bbb1236c68",
+      "endpoint_nodes": [null, 4030907101],
+      "unmapped_terminal": true,
+      "source_url": "https://services8.arcgis.com/GiSDmZEW1CS233C3/arcgis/rest/services/theLoop/FeatureServer/0",
+      "verified_geometry": [
+        [-111.03549681, 32.311373543],
+        [-111.035459112, 32.311349419],
+        [-111.035373642, 32.311326154],
+        [-111.035204001, 32.311290372],
+        [-111.0351335, 32.3112725]
+      ]
+    },
+    "8190": {
+      "name": "Mary Ann Cleveland Way Shared-Use Path",
+      "geometry_sha256": "015ea524dda1a91fefa73fa97c784067356e8bce7ec13cca1afbaeeccea3cfd5",
+      "endpoint_nodes": [
+        9441125230,
+        10299696181
+      ],
+      "source_url": "https://maps-and-records.tucsonaz.gov/construction-plans/details/16831"
+    },
+    "6295": {
+      "name": "Rillito River Park Access Path",
+      "geometry_sha256": "77165d60fbcc593944f865c426320063d16792db6e48aa7c8ee348a923b4de6e",
+      "endpoint_nodes": [
+        5730543352,
+        5255199569
+      ],
+      "source_url": "https://services8.arcgis.com/GiSDmZEW1CS233C3/arcgis/rest/services/theLoop/FeatureServer/0"
+    },
+    "5811": {
+      "name": "Rillito River Park Path Spur",
+      "geometry_sha256": "6231352af7689a8aeffbec34f8a29584e04ea800ab12cee8c34b0b47f31295f0",
+      "endpoint_nodes": [
+        3375547848,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://services8.arcgis.com/GiSDmZEW1CS233C3/arcgis/rest/services/theLoop/FeatureServer/0"
+    },
+    "7136": {
+      "name": "Jacobs Park Path",
+      "geometry_sha256": "3127f44176e69cebab9f803ffb02eabc47b85ea6c0dcd951acab5556510c4218",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "jacobs-park"
+    },
+    "7137": {
+      "name": "Jacobs Park Path",
+      "geometry_sha256": "b9a52e5775f854693761153bd0e361d12e3110b647a9404da4ba5d1eed3f6335",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "jacobs-park"
+    },
+    "7138": {
+      "name": "Jacobs Park Path",
+      "geometry_sha256": "7028c7828e15aff28d3421ee5efc3d84eb693f55a346cee78bb2d535040f86e5",
+      "endpoint_nodes": [
+        null,
+        6901721365
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "jacobs-park"
+    },
+    "7147": {
+      "name": "Mansfield Park Path",
+      "geometry_sha256": "56d3f2a5304c37983d4904cd40e807f7a5265475cd25eb75ba4eb088d2ac8b7a",
+      "endpoint_nodes": [
+        1656203625,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7159": {
+      "name": "Mansfield Park Path",
+      "geometry_sha256": "b695b31fa2fa451fb6c44437512c8453d9f0c00839b9079c3f02c62012233d93",
+      "endpoint_nodes": [
+        1656203875,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7165": {
+      "name": "Manuel Herrera Jr Park Path",
+      "geometry_sha256": "f5fe030a1f6efced307da19e59818d43af88eb701194916557072339a99626cc",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "manuel-herrera-park"
+    },
+    "7166": {
+      "name": "Manuel Herrera Jr Park Path",
+      "geometry_sha256": "7e58b2da4c6311fb90022ec68c607e09661e84d19a1df64fac53f7cc12b96027",
+      "endpoint_nodes": [
+        null,
+        9313391887
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "manuel-herrera-park"
+    },
+    "7172": {
+      "name": "Manuel Herrera Jr Park Path",
+      "geometry_sha256": "fcfcd0283f37fc6ceac71354c23309286367d13890f9a2954146f36faeff0999",
+      "endpoint_nodes": [
+        9313391925,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "manuel-herrera-park"
+    },
+    "7285": {
+      "name": "Amphi Neighborhood Park Path",
+      "geometry_sha256": "4c0550586e0020d37a0e424bf210e689f06410bfaf8819e730aef186abb2e260",
+      "endpoint_nodes": [
+        10076276410,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7308": {
+      "name": "Santa Cruz River Park Path",
+      "geometry_sha256": "a95e581c5b87219f2d70f3bcb412d3c18bd1445a87b292aa097cfde2da1df647",
+      "endpoint_nodes": [
+        9705439901,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "endpoint_ways": [
+        null,
+        495999499
+      ]
+    },
+    "7324": {
+      "name": "San Juan Park Path",
+      "geometry_sha256": "46b8b55caf7b27c6f5e318377d0bd13186a1d75abaa0a94bfb88d30173b8fe74",
+      "endpoint_nodes": [
+        4925007107,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "5830": {
+      "name": "Mission Manor Park Path",
+      "geometry_sha256": "699b9d55e396c74efef965587eca689aee82f9cac33be67ff2c72aaa1ea0348f",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        563701367,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "6507": {
+      "name": "Santa Cruz River Park Path",
+      "geometry_sha256": "08369a2b772cdde4ab1333a198c81eab947d159dfae58ff5041da3f5c7d7bc5d",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        372174247,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "6695": {
+      "name": "Aviation Bikeway Connector",
+      "geometry_sha256": "cd27200245ae542614175ebd69c27b628dbf04859855abb55becd535c3e0a7b8",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        159109662,
+        301859279
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "6919": {
+      "name": "Quincie Douglas Park Path",
+      "geometry_sha256": "748b4b442cf9a65c87479bdf70a4551211213dac42c8c13f887fd222dd6b6bcf",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        767656801,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7173": {
+      "name": "Manuel Herrera Jr Park Path",
+      "geometry_sha256": "49a48b2d1a0afd3c963908042de8442aa89d06d6e639401612fe3abf219f0a38",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "manuel-herrera-park"
+    },
+    "7294": {
+      "name": "Amphi Neighborhood Park Path",
+      "geometry_sha256": "750efd8889d1e1d760d28538e9dd4a377203406c16959a5aedec137d9d559fbe",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        1100988336,
+        1100988335
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7359": {
+      "name": "Charles Ford Park Path",
+      "geometry_sha256": "43fa19a8272fbda7e98cb86b70dba2872e4d539d72676f1bd1a05e325c290d7f",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        450893481,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "charles-ford-park"
+    },
+    "7361": {
+      "name": "Charles Ford Park Path",
+      "geometry_sha256": "40632f95f7df9bf0d0cc9859c698fbb6195c95c6bb807e7a919ba5736f460a87",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        null,
+        821621391
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "connected_group": "charles-ford-park"
+    },
+    "7380": {
+      "name": "Charles Ford Park Path",
+      "geometry_sha256": "f5a0da1ac74ceff7074037889b66bba270e4995a93bcf96ea44715c6fdf8fbe3",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        821621398,
+        450894040
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "8211": {
+      "name": "Shared-use Path Connection",
+      "geometry_sha256": "b629cdb9e7fef2ed5d88630aa285e72f57cd0365fdee6ac6ad1c123c7f359bee",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        1052813431,
+        387971246
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "8212": {
+      "name": "Shared-use Path Connection",
+      "geometry_sha256": "c3a1775b091a1a186b1fec79da39315ef5cc9e7d87c9eceb6bb6cc32c739229b",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "endpoint_ways": [
+        1052813431,
+        387971246
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7049": {
+      "name": "Cherry Avenue Park Path",
+      "geometry_sha256": "34aad6b41d10b6b8a768c4d539b5b1af924d6b68978849504fa5f580008750ab",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "cherry-avenue-park",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "approach_ways": [
+        null,
+        16934194
+      ]
+    },
+    "7394": {
+      "name": "Cherry Avenue Park Path",
+      "geometry_sha256": "e5f1531896fa108474753d9ae576ab6eb9f3adeb4acf56b424c26107dd4d8dfe",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "cherry-avenue-park",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7395": {
+      "name": "Cherry Avenue Park Path",
+      "geometry_sha256": "a31fca9115b057c9f4cb5c638326c6fb451cefde9ec3660d7378e47897d08fba",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "cherry-avenue-park",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7396": {
+      "name": "Cherry Avenue Park Path",
+      "geometry_sha256": "d3aee787359e0b062ff3327bbc2abfa944f4c186e5520aa2e53e2261cf2bbe5f",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "cherry-avenue-park",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7397": {
+      "name": "Cherry Avenue Park Path",
+      "geometry_sha256": "33bcce230e4da78622100f21ec717cf5b9c38e063ed8c7dac3fb675e3406bf90",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "cherry-avenue-park",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7398": {
+      "name": "Cherry Avenue Park Path",
+      "geometry_sha256": "0225c71094946341a3ec4495f9e217cf6786acb8421e31ee2909e0d0efa9fca4",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "cherry-avenue-park",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7399": {
+      "name": "Cherry Avenue Park Path",
+      "geometry_sha256": "fdf44ee474154cfb505cefb7a56260c684515ac9150039b08b7490a0c899515c",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "cherry-avenue-park",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7400": {
+      "name": "Parque de San Juan Path",
+      "geometry_sha256": "5d4efb85f7e8ead4435d65816b6e2ee133ad571afbf566c8202793769712e828",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "parque-de-san-juan",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7401": {
+      "name": "Parque de San Juan Path",
+      "geometry_sha256": "3ac385addecd45b0f6498396bea5f84fd8b4be9b138b296d8c0b839d032dd9f4",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "parque-de-san-juan",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7402": {
+      "name": "Parque de San Juan Path",
+      "geometry_sha256": "b0e6dd1778c2837bc8641c27798f0b13781d8622de9fca964d8f3713eb070b9e",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "parque-de-san-juan",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7"
+    },
+    "7404": {
+      "name": "Parque de San Juan Path",
+      "geometry_sha256": "9dff495e775eb8c0de8985347148bdd842b7c61becc0d44066eb5219f4e6cf50",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "parque-de-san-juan",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "approach_ways": [
+        null,
+        16939643
+      ]
+    },
+    "7405": {
+      "name": "Parque de San Juan Path",
+      "geometry_sha256": "a3ff2a044fdc19e45078a559a52d1f5650630fc30807299010bc0efbc2f66bb3",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "connected_group": "parque-de-san-juan",
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "approach_ways": [
+        null,
+        16918602
+      ]
+    },
+    "5808": {
+      "name": "Rillito River Park Stone Avenue Underpass",
+      "geometry_sha256": "59d2a9302901af0fa32f6b823c26a06ab3f8c9d6bc6c074069bf9232a26e3c27",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "endpoint_ways": [
+        422430931,
+        null
+      ],
+      "verified_geometry": [
+        [
+          -110.9687136966447,
+          32.28916373148611
+        ],
+        [
+          -110.96882175931776,
+          32.289171701404356
+        ],
+        [
+          -110.96894668813715,
+          32.2891786038291
+        ],
+        [
+          -110.96907026107006,
+          32.28918072444512
+        ],
+        [
+          -110.96912785378804,
+          32.289179963580416
+        ],
+        [
+          -110.96916291391862,
+          32.28918499910738
+        ],
+        [
+          -110.96918109660058,
+          32.28919229327369
+        ],
+        [
+          -110.96925739215662,
+          32.28923262417171
+        ],
+        [
+          -110.96943056009933,
+          32.289258720713754
+        ],
+        [
+          -110.96964843376531,
+          32.28927931760281
+        ],
+        [
+          -110.97011658632513,
+          32.28934190439981
+        ]
+      ]
+    },
+    "5879": {
+      "name": "7th Street Path",
+      "geometry_sha256": "1bcd13a51d9bc64d083789b2d78716b4afe3512b4d492662e594d9dc8101a97f",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "approach_ways": [
+        null,
+        878411939
+      ]
+    },
+    "6985": {
+      "name": "Los Reales Shared-use Path",
+      "geometry_sha256": "04d0a22a6fb934d63dc8143b9907596a1391bd0bcb77ed8e51a0a8f288fe6515",
+      "endpoint_nodes": [
+        null,
+        null
+      ],
+      "unmapped_terminal": true,
+      "source_url": "https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7",
+      "approach_ways": [
+        null,
+        118119950
+      ]
+    }
+  },
+  "pag_reviewed_lane_alias_offsets": [
+    8194,
+    8195,
+    8196,
+    63,
+    3248,
+    7668,
+    4622,
+    5579
+  ],
+  "city_completed_paths": {
+    "2026007": {
+      "name": "6th Avenue Shared-Use Path Extension",
+      "city_record": "U-2026-007",
+      "source_url": "https://maps-and-records.tucsonaz.gov/construction-plans/details/17284",
+      "endpoint_nodes": [
+        10984726634,
+        10984726744
+      ],
+      "coordinates": [
+        [
+          -110.9686668,
+          32.2262528
+        ],
+        [
+          -110.968606,
+          32.226205
+        ],
+        [
+          -110.96859,
+          32.226145
+        ],
+        [
+          -110.968586,
+          32.226035
+        ],
+        [
+          -110.9685694,
+          32.2259283
+        ]
+      ],
+      "evidence": "Approximate routing centerline traced from as-built sheets 3, 4 and 6 using station 50+00 at 6th Avenue and 7th Street. Uses the northern ramp approach and the existing east-side Aviation path tie-in. The rest of 6th Avenue south of 7th Street remains ordinary roadway."
+    }
+  },
+  "pag_on_street_connectors": {
+    "7996": {
+      "osm_way_ids": [773681864],
+      "evidence": "PAG Airport Wash Greenway follows the visible service alley between a designated cycleway junction and West Mossman Road. The City identifies this completed greenway section as suitable for bicycling. Preserve the existing alley as an on-street route.",
+      "source_url": "https://www.tucsonaz.gov/Departments/Parks-and-Recreation/Parks/Greenways/Airport-Wash-Greenway"
+    },
+    "5648": {
+      "osm_way_ids": [34124648],
+      "facility_type": "Bike Boulevard",
+      "evidence": "PAG 5648 names the 3rd Street–University Bike Boulevard. The aligned East University Boulevard connector is an existing unclassified street between mapped junctions."
+    },
+    "176": {
+      "osm_way_ids": [
+        31791776
+      ],
+      "evidence": "Residential Aviation Highway connects the two separated Aviation Bikeway ways at OSM nodes 355920967 and 4117896695."
+    },
+    "6442": {
+      "osm_way_ids": [
+        607828687
+      ],
+      "evidence": "Bicycle-permitted East Sellarole Street connects cycleway 330795407 and Harrison Greenway Path 1112395917 at existing junctions. The City Loop map names Sellarole as a greenway endpoint.",
+      "source_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/transportation-and-mobility/dtm/documents/divisions/planning/theloopmap.pdf"
+    }
+  },
+  "pag_reviewed_named_route_offsets": [
+    168,
+    1078,
+    1995,
+    2474,
+    3419
+  ],
+  "completed_road_facilities": [
+    {
+      "source_id": 20260610,
+      "name": "Sunset Links Road completion",
+      "source_url": "https://rtamobility.com/news/ribbon-cutting-celebrated-completion-of-sunset-links-road-connection/",
+      "facility_type": "Bike Lane",
+      "street_names": [
+        "West Sunset Road",
+        "Sunset Links Road"
+      ],
+      "osm_way_ids": [
+        1572111771,
+        1508075073,
+        1508075072,
+        1516538950,
+        1577421947,
+        1507809027,
+        1577421948,
+        1314081764,
+        1577421946,
+        1577421945,
+        1314081763,
+        1508075065
+      ]
+    }
+  ],
+  "pag_reviewed_surface_connectors": [
+    8047,
+    8048
   ]
 }

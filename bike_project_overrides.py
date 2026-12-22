@@ -49,32 +49,63 @@ def inherit_boulevard_relations(edges, routes, tagged_nodes):
                         evidence={'source':'pag','bicycle_candidate':True,'reason':'pag_boulevard_relation_continuity'})
 
 
-def inherit_short_boulevard_connectors(edges, tagged_nodes):
+def inherit_short_boulevard_connectors(edges, tagged_nodes, nodes=None, agency=None):
     """Bridge a short existing footway between two arms of the same PAG section.
 
     No new nodes/edges, radius matching, long sidewalk inheritance or main roads.
     """
     from validate_routing_network import edge_status
+    from build_bikeway_catalog import normalized_name
     arms=defaultdict(dict)
     for e in edges:
         if e['status']!='supported':continue
         for m in e.get('agency_matches',[]):
             if m.get('corridor_facility_type',m.get('facility_type'))!='Bike Boulevard':continue
             for n in (e['from'],e['to']):arms[n][m['objectid']]=m
+    by_source={record['id']:record for record in agency or []}
     for e in edges:
         if e.get('project_override') or not e.get('direction_resolved'):continue
-        if e['tags'].get('highway') not in ('footway','path','cycleway') or e['meters']>30:continue
+        highway=e['tags'].get('highway')
+        if highway not in ('footway','path','cycleway','residential','living_street','unclassified') or e['meters']>30:continue
+        if e['tags'].get('bicycle')=='no':continue
         common=set(arms[e['from']]) & set(arms[e['to']])
-        if not common:continue
-        key=sorted(common,key=str)[0];m=arms[e['from']][key]
+        continuing=[]
+        if nodes is not None:
+            line=LineString([nodes[e['from']]['metric'],nodes[e['to']]['metric']])
+            for a in arms[e['from']].values():
+                for b in arms[e['to']].values():
+                    name=normalized_name(a.get('bikeway'))
+                    if a['objectid']!=b['objectid'] and (not name or name!=normalized_name(b.get('bikeway'))):continue
+                    pair=[by_source.get(a['objectid']),by_source.get(b['objectid'])]
+                    if any(record is None for record in pair):continue
+                    from shapely.ops import unary_union
+                    covered=line.intersection(unary_union([r['buffer'] for r in pair])).length
+                    if covered>=.8*line.length:
+                        continuing.append((a,b))
+        if continuing:
+            m,other=min(continuing,key=lambda pair:(str(pair[0]['objectid']),str(pair[1]['objectid'])))
+            keys=sorted({m['objectid'],other['objectid']},key=str)
+        elif common and highway in ('footway','path','cycleway'):
+            key=sorted(common,key=str)[0];m=arms[e['from']][key]
+            keys=[key]
+        else:continue
+        key=keys[0]
         state,_=edge_status(e['tags'],[{'objectid':key,'facility_type':'Bike Boulevard'}],
                             [tagged_nodes.get(e['from'],{}),tagged_nodes.get(e['to'],{})])
         if state!='supported':continue
         e.update(status='supported',reason='pag_boulevard_short_connector',
                  corridor_inheritance={'facility_type':'Bike Boulevard','source':'pag',
-                     'corridor':m.get('bikeway') or 'pag:'+str(key),'pag_evidence_ids':[key],
+                     'corridor':m.get('bikeway') or 'pag:'+str(key),'pag_evidence_ids':keys,
                      'kind':'shared_pag_section_endpoint_continuity'},
                  evidence={'source':'pag','bicycle_candidate':True,'reason':'pag_boulevard_short_connector'})
+        if continuing:
+            existing={p['objectid'] for p in e.get('agency_matches',[])}
+            memberships=e.setdefault('partial_corridor_memberships',[])
+            for proof in (m,other):
+                record=by_source[proof['objectid']]
+                if proof['objectid'] not in existing and line.intersection(record['buffer']).length>0:
+                    memberships.append({**proof,'method':'named_boulevard_connected_continuation','partial':True})
+                    existing.add(proof['objectid'])
 
 
 def closed_neighborhood_junction(edges,nodes):

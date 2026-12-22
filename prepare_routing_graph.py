@@ -20,28 +20,31 @@ from validate_routing_network import attach_controls, build, verify_bundle
 from bike_project_overrides import override_fingerprint
 
 
-def database_fingerprint(cursor):
-    cursor.execute("select source_sha256,extract_sha256,pulled_at::text from osm_network_snapshots where scope_key='tucson_3mi'")
-    result = {"network": list(cursor.fetchone()),"routing_scope":"tucson_city"}
+def database_fingerprint(cursor, raw_scope="tucson_3mi"):
+    cursor.execute("select source_sha256,extract_sha256,pulled_at::text from osm_network_snapshots where scope_key=%s", (raw_scope,))
+    result = {"network": list(cursor.fetchone()),"routing_scope":"tucson_loop" if raw_scope=="tucson_loop" else "tucson_city"}
     cursor.execute("select encode(st_asbinary(st_unaryunion(st_collect(geom))),'hex') from ref_wards")
     result["city_boundary_sha256"]=hashlib.sha256(cursor.fetchone()[0].encode()).hexdigest()
     for table in ("raw_pag_bikeways", "raw_roadway_features", "raw_pag_bikemap_features", "raw_osm_bicycle_routes"):
         cursor.execute(f"select count(*),max(pulled_at)::text from {table}" if table != "raw_osm_bicycle_routes" else
                        "select count(*),max(source_edited_at)::text from raw_osm_bicycle_routes")
         result[table] = list(cursor.fetchone())
+    if raw_scope=='tucson_loop':
+        cursor.execute("select loop_fingerprint,segment_fingerprint from osm_pag_conflation.state where scope_key=%s", (raw_scope,))
+        result['conflation']=list(cursor.fetchone())
     result['completed_project_overrides']=override_fingerprint(cursor)
     return result
 
 
 class RoadContext:
-    def __init__(self, cursor):
+    def __init__(self, cursor, raw_scope="tucson_3mi"):
         cursor.execute("""select r.source_key,r.object_id,r.payload->'properties',
             st_asbinary(st_transform(r.geom,32612)),r.pulled_at
             from raw_roadway_features r cross join osm_network_snapshots s
-            where s.scope_key='tucson_3mi'
+            where s.scope_key=%s
             and r.source_key in ('tucson_speed_limits','pag_bicycle_lts')
             and r.geom && s.study_area and st_intersects(r.geom,s.study_area)
-            order by r.source_key,r.object_id""")
+            order by r.source_key,r.object_id""", (raw_scope,))
         self.records = []
         self.digest = hashlib.sha256()
         for source, identifier, properties, wkb, pulled in cursor:
@@ -85,17 +88,17 @@ class RoadContext:
         return result
 
 
-def prepare(connection):
+def prepare(connection, raw_scope="tucson_3mi"):
     model = json.loads((ROOT / "config/routing_model.json").read_text())
-    bundle = build(connection)
+    bundle = build(connection, raw_scope)
     verify_bundle(bundle)
     with connection.cursor() as cursor:
-        cursor.execute("select osm_id,tags,members from raw_osm_restrictions where scope_key='tucson_3mi' order by osm_id")
+        cursor.execute("select osm_id,tags,members from raw_osm_restrictions where scope_key=%s order by osm_id", (raw_scope,))
         restriction_records = cursor.fetchall()
-        context = RoadContext(cursor)
-        cursor.execute("select osm_id,tags from raw_osm_nodes where scope_key='tucson_3mi' and tags <> '{}'::jsonb")
+        context = RoadContext(cursor, raw_scope)
+        cursor.execute("select osm_id,tags from raw_osm_nodes where scope_key=%s and tags <> '{}'::jsonb", (raw_scope,))
         tagged_nodes=dict(cursor.fetchall())
-        fingerprint = database_fingerprint(cursor)
+        fingerprint = database_fingerprint(cursor, raw_scope)
     candidates, excluded = [], Counter()
     for e in bundle["edges"]:
         if e["status"] not in ("supported", "ordinary_street_pending") or not e["direction_resolved"]:
@@ -123,15 +126,22 @@ def prepare(connection):
             physical_context[physical] = context.match(edge, bundle["nodes"])
         edge["road_context"] = physical_context[physical]
         information = classify_edge(edge, model)
+        if edge.get('city_record'):
+            information['source']='city_project'
+            information['city_record']=edge['city_record']
         if any(tagged_nodes.get(n,{}).get('barrier') in ('cycle_barrier','bollard') for n in (edge['from'],edge['to'])):
             information['warnings'].append('Bicycle barrier or bollard on this mapped connection; clearance for wider bicycles is not verified.')
+        if any(tagged_nodes.get(n,{}).get('barrier') == 'cattle_grid' for n in (edge['from'],edge['to'])):
+            information['warnings'].append('Cattle guard on this bicycle path; slow down and use the bypass where available.')
+        if any(tagged_nodes.get(n,{}).get('kerb') == 'lowered' for n in (edge['from'],edge['to'])):
+            information['warnings'].append('Lowered kerb on this bicycle connection; slow down at the transition.')
         index_map[index] = len(compact)
         compact.append({"id": edge["id"], "physical_id": physical, "from": edge["from"], "to": edge["to"],
                         "meters": edge["meters"], "way_id": edge["way_id"],
                         "name": edge["tags"].get("name") or "Unnamed bicycle connection",
-                        "highway": edge["tags"].get("highway"),
+                        "highway": edge["tags"].get("highway"), "surface": edge["tags"].get("surface"),
                         "corridor_inheritance":edge.get("corridor_inheritance"),
-                        "agency_facilities":[{k:m.get(k) for k in ('objectid','facility_type','corridor_facility_type','bikeway','method')} for m in edge.get('agency_matches',[])]+edge.get('partial_corridor_memberships',[]),
+                        "agency_facilities":[{k:m.get(k) for k in ('objectid','facility_type','corridor_facility_type','bikeway','method','match_meters')} for m in edge.get('agency_matches',[])]+edge.get('partial_corridor_memberships',[]),
                         **information})
         if index and index % 100000 == 0:
             print(f"Prepared {index:,} directed candidates", flush=True)
@@ -141,14 +151,14 @@ def prepare(connection):
     # Match against the graph the router will actually use. Discarded service
     # spurs/unsupported paths must not create false competing junctions.
     with connection.cursor() as cursor:
-        cursor.execute("select osm_id,tags from raw_osm_nodes where scope_key='tucson_3mi' and tags <> '{}'::jsonb")
+        cursor.execute("select osm_id,tags from raw_osm_nodes where scope_key=%s and tags <> '{}'::jsonb", (raw_scope,))
         tagged_nodes = dict(cursor.fetchall())
         cursor.execute("""select b.object_id,b.layer_name,b.payload->'properties',
             st_asbinary(st_transform(b.geom,32612)),b.pulled_at
             from raw_pag_bikemap_features b cross join osm_network_snapshots s
-            where s.scope_key='tucson_3mi' and b.source_key='pag_tucson_bikemap'
+            where s.scope_key=%s and b.source_key='pag_tucson_bikemap'
             and b.layer_name in ('Traffic Signal','Push Button Crossings')
-            and st_covers(s.study_area,b.geom) order by b.layer_name,b.object_id""")
+            and st_covers(s.study_area,b.geom) order by b.layer_name,b.object_id""", (raw_scope,))
         controls = []
         for identifier,layer,properties,wkb,pulled in cursor:
             key = f'{layer}:{identifier}'
@@ -158,7 +168,7 @@ def prepare(connection):
         controls,[candidates[i] for i in index_map],bundle['nodes'],tagged_nodes,
         {(compact[a]['id'],compact[b]['id']) for a,b in forbidden})
     controlled = [(ids[m['from_edge']],ids[m['to_edge']]) for m in crossing_movements]
-    metadata = {"scope_key":"tucson_city","built_at": datetime.now(timezone.utc).isoformat(), "network_inputs": bundle["inputs"],
+    metadata = {"scope_key":bundle["inputs"]["scope_key"],"built_at": datetime.now(timezone.utc).isoformat(), "network_inputs": bundle["inputs"],
                 "database_fingerprint": fingerprint, "model_sha256": hashlib.sha256((ROOT / "config/routing_model.json").read_bytes()).hexdigest(),
                 "engine_sha256": ENGINE_SHA256,
                 "road_context_sha256": context.digest.hexdigest(), "directed_edges": len(compact), "nodes": len(nodes_used),

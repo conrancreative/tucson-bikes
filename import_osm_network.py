@@ -69,6 +69,11 @@ def verify_local(cursor):
 
 
 def validate_references(cursor, scope):
+    # Scope imports can be much larger than their pre-transaction statistics.
+    # Refresh statistics before the anti-join so it does not scan the entire
+    # node index once per reference.
+    cursor.execute("analyze raw_osm_nodes, raw_osm_ways, raw_osm_restrictions")
+    cursor.execute("set local enable_nestloop = off")
     cursor.execute("""
         select w.osm_id
         from raw_osm_ways w
@@ -100,6 +105,7 @@ def validate_references(cursor, scope):
     """, (scope,))
     if cursor.fetchone():
         raise ValueError("A restriction has a missing or unsupported member.")
+    cursor.execute("set local enable_nestloop = default")
 
 
 def import_snapshot(connection, extract, scope, provenance):

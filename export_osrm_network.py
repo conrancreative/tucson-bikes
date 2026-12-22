@@ -16,6 +16,9 @@ import pickle
 import shutil
 import tempfile
 import sqlite3
+from contextlib import ExitStack
+from xml.etree import ElementTree as ET
+import csv
 from infra_routing import tier, factor, left_turn_blocked
 
 import osmium
@@ -43,6 +46,7 @@ def curated_tags(raw, edge, bidirectional):
     elif category=='signed_bike_route':tags['lcn']='yes'
     tags['tucson:facility']=category
     tags['tucson:source']=edge['source']
+    if edge.get('surface'):tags['surface']=edge['surface']
     if edge.get('speed_mph') is not None:tags['maxspeed']=f"{edge['speed_mph']:g} mph"
     if edge.get('lanes') is not None:tags['lanes']=str(edge['lanes'])
     return tags
@@ -91,10 +95,27 @@ def restriction_members(graph, exported, inactive=None):
                 yield [('w',exported[arriving['id']],'from')]+[('w',i,'via') for i in via_ids]+[('w',exported[leaving['id']],'to')], rule['rule']
 
 
-def export(destination, source, infrastructure_first=False):
-    version=(CACHE/'latest').read_text().strip();graph_dir=CACHE/version
+def merge_synthetic_xml(base_file, xml_file, synthetic_file, output_file):
+    """Normalize local negative IDs and merge XML with the prepared OSM base."""
+    with osmium.SimpleWriter(synthetic_file) as normalized:
+        for obj in osmium.FileProcessor(xml_file):
+            if obj.is_node():
+                normalized.add_node(osmium.osm.mutable.Node(id=abs(obj.id),location=(obj.lon,obj.lat),tags=dict(obj.tags)))
+            elif obj.is_way():
+                normalized.add_way(osmium.osm.mutable.Way(id=abs(obj.id),nodes=[abs(node.ref) for node in obj.nodes],tags=dict(obj.tags)))
+    merger=osmium.MergeInputReader()
+    merger.add_file(str(base_file));merger.add_file(str(synthetic_file))
+    with osmium.SimpleWriter(output_file) as output:
+        merger.apply(output)
+
+
+def export(destination, source, infrastructure_first=False, *, graph_dir=None, merge_synthetic=False):
+    if graph_dir is None:
+        version=(CACHE/'latest').read_text().strip();graph_dir=CACHE/version
+    else:
+        version=graph_dir.name
     graph=pickle.loads((graph_dir/'graph.pickle').read_bytes())
-    if graph['metadata'].get('scope_key')!='tucson_city':raise ValueError('Build a city-only graph first')
+    if graph['metadata'].get('scope_key') not in ('tucson_city','tucson_loop'):raise ValueError('Build a supported routing scope first')
     if graph['metadata']['engine_sha256']!=ENGINE_SHA256:raise ValueError('Rebuild the current graph first')
     if destination.exists():raise FileExistsError(f'Use a new output directory: {destination}')
     if infrastructure_first:
@@ -108,7 +129,7 @@ def export(destination, source, infrastructure_first=False):
         graph['forbidden']=sorted(banned)
     physical=defaultdict(list)
     for e in graph['edges']:physical[e['physical_id']].append(e)
-    wanted={e['way_id'] for e in graph['edges']};raw={};node_tags={}
+    wanted={e['way_id'] for e in graph['edges'] if e['way_id']>0};raw={};node_tags={}
     for obj in osmium.FileProcessor(source):
         if obj.is_way() and obj.id in wanted:raw[obj.id]=dict(obj.tags)
         elif obj.is_node() and obj.id in graph['nodes'] and len(obj.tags):node_tags[obj.id]=dict(obj.tags)
@@ -121,30 +142,64 @@ def export(destination, source, infrastructure_first=False):
         connection.set_session(readonly=True)
         with connection.cursor() as cursor:
             verify_local(cursor)
-            cursor.execute('select st_asgeojson(st_unaryunion(st_collect(geom)))::json from ref_wards')
+            if graph['metadata'].get('scope_key')=='tucson_loop':
+                cursor.execute('select st_asgeojson(study_area)::json from osm_network_snapshots where scope_key=%s', ('tucson_loop',))
+            else:
+                cursor.execute('select st_asgeojson(st_unaryunion(st_collect(geom)))::json from ref_wards')
             boundary=cursor.fetchone()[0]
             if not boundary:raise ValueError('Missing city boundary')
     destination.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         stage=Path(tmp)/'export';stage.mkdir();mapping={};exported={};restrictions=0;inactive=[]
         node_ids={n:i for i,n in enumerate(sorted(graph['nodes']),1)}
-        with osmium.SimpleWriter(stage/'network.osm.pbf') as writer:
+        synthetic_nodes = {n for es in physical.values() if es[0]['way_id']<0 for e in es for n in (e['from'],e['to'])}
+        existing_nodes = {n for es in physical.values() if es[0]['way_id']>0 for e in es for n in (e['from'],e['to'])}
+        synthetic_nodes -= existing_nodes
+        xml_root=ET.Element('osm',version='0.6',generator='Tucson Bikes')
+        base_file=stage/('base.osm.pbf' if merge_synthetic else 'network.osm.pbf')
+        with ExitStack() as stack:
+            writer=stack.enter_context(osmium.SimpleWriter(base_file))
             for n,v in sorted(graph['nodes'].items()):
-                writer.add_node(osmium.osm.mutable.Node(id=node_ids[n],location=tuple(v['coordinates']),tags=node_tags.get(n,{})))
+                synthetic=merge_synthetic and n in synthetic_nodes
+                if synthetic:
+                    lon,lat=v['coordinates']
+                    element=ET.SubElement(xml_root,'node',id=str(-node_ids[n]),lat=str(lat),lon=str(lon))
+                    for key,value in sorted(node_tags.get(n,{}).items()):ET.SubElement(element,'tag',k=key,v=str(value))
+                else:
+                    writer.add_node(osmium.osm.mutable.Node(id=node_ids[n],location=tuple(v['coordinates']),tags=node_tags.get(n,{})))
             for identifier,(_,es) in enumerate(sorted(physical.items()),1):
                 first=es[0];a,b=first['from'],first['to']
                 if any(e['from'] not in (a,b) or e['to'] not in (a,b) for e in es):raise ValueError('Invalid physical segment')
                 if len({e['category'] for e in es})!=1:raise ValueError('Asymmetric classifications need explicit export handling')
-                tags=curated_tags(raw[first['way_id']],first,any(e['from']==b and e['to']==a for e in es))
+                original=raw.get(first['way_id'],{})
+                tags=curated_tags(original,first,any(e['from']==b and e['to']==a for e in es))
                 if infrastructure_first:
                     tags['tucson:tier']=str(tier(first));tags['tucson:factor']=str(factor(first))
-                writer.add_way(osmium.osm.mutable.Way(id=identifier,nodes=[node_ids[a],node_ids[b]],tags=tags))
+                synthetic=merge_synthetic and first['way_id']<0
+                if synthetic:
+                    element=ET.SubElement(xml_root,'way',id=str(-identifier))
+                    for n in (a,b):ET.SubElement(element,'nd',ref=str(-node_ids[n] if n in synthetic_nodes else node_ids[n]))
+                    for key,value in sorted(tags.items()):ET.SubElement(element,'tag',k=key,v=str(value))
+                else:
+                    writer.add_way(osmium.osm.mutable.Way(id=identifier,nodes=[node_ids[a],node_ids[b]],tags=tags))
                 for e in es:exported[e['id']]=identifier
-                mapping[str(identifier)]={'nodes':[a,b],'original_osm_way_id':first['way_id'],
-                    'raw_tags':raw[first['way_id']],'curated_tags':tags,'edges':es}
+                mapping[str(identifier)]={'nodes':[a,b],'original_osm_way_id':first['way_id'] if first['way_id']>0 else None,
+                    'raw_tags':original,'curated_tags':tags,'edges':es}
             for identifier,(members,rule) in enumerate(restriction_members(graph,exported,inactive),1):
                 writer.add_relation(osmium.osm.mutable.Relation(id=identifier,members=[(kind,node_ids[ref] if kind=='n' else ref,role) for kind,ref,role in members],tags={'type':'restriction','restriction':rule}))
                 restrictions+=1
+        if merge_synthetic:
+            xml_file=stage/'bucket2_missing_geometry.osm'
+            ET.ElementTree(xml_root).write(xml_file,encoding='utf-8',xml_declaration=True)
+            # OSRM uses nonnegative compact IDs. Read the actual negative-ID XML
+            # with osmium, convert only the newly allocated IDs, then merge it.
+            merge_synthetic_xml(base_file,xml_file,stage/'synthetic.osm.pbf',stage/'network.osm.pbf')
+            # Keep provenance by original way and split exported ID, including the actual applied tags.
+            with (stage/'bucket1_tag_overrides.csv').open('w',newline='') as stream:
+                rows=csv.writer(stream);rows.writerow(('osm_way_id','export_way_id','tags'))
+                for export_id,item in mapping.items():
+                    if item['original_osm_way_id'] and any(e['source'] in ('pag','project_override','city_project') for e in item['edges']) and item['curated_tags']!=item['raw_tags']:
+                        rows.writerow((item['original_osm_way_id'],export_id,json.dumps(item['curated_tags'],sort_keys=True)))
         shutil.copy2(ROOT/'routing/osrm'/('bicycle-infra.lua' if infrastructure_first else 'bicycle.lua'),stage/'bicycle.lua')
         turn_rows=[]
         if infrastructure_first:
@@ -177,7 +232,7 @@ def export(destination, source, infrastructure_first=False):
         (stage/'node_ids.json').write_text(json.dumps({str(v):k for k,v in node_ids.items()},separators=(',',':')))
         (stage/'boundary.geojson').write_text(json.dumps(boundary))
         (stage/'provenance.json').write_text(json.dumps(mapping,separators=(',',':')))
-        manifest={'graph_version':version,'scope':'tucson_city','buffer_miles':0,'profile':'upstream_bicycle_with_validated_direction_and_turn_guards',
+        manifest={'graph_version':version,'scope':graph['metadata']['scope_key'],'buffer_miles':0 if graph['metadata']['scope_key']=='tucson_city' else None,'profile':'upstream_bicycle_with_validated_direction_and_turn_guards',
             'custom_weights':infrastructure_first,'infrastructure_first':infrastructure_first,'classification_precedence':['project_override','pag','osm'],
             'nodes':len(graph['nodes']),'physical_segments':len(physical),'directed_edges':len(graph['edges']),
             'restrictions':restrictions,'via_rules':len(graph.get('via_rules',[])),'inactive_via_rules':inactive,

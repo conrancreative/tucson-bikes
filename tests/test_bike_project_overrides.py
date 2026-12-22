@@ -179,3 +179,19 @@ class ShortBoulevardConnectorTests(unittest.TestCase):
             es=[edge(1,1,2,[m]),edge(2,2,3,tags=tags,meters=length),edge(3,3,4,[{**m,'objectid':other}])]
             inherit_short_boulevard_connectors(es,{})
             self.assertEqual('corridor_inheritance' in es[1],expected)
+
+    def test_same_named_boulevard_continues_across_street_change(self):
+        from bike_project_overrides import inherit_short_boulevard_connectors
+        from shapely.geometry import LineString
+        nodes={i:{'metric':(i*10,0)} for i in range(4)}
+        def edge(i,a,b,source=None):
+            matches=[] if source is None else [{'objectid':source,'facility_type':'Bike Boulevard','bikeway':'Treat Avenue Bikeway'}]
+            return {'id':str(i),'way_id':i,'from':a,'to':b,'meters':10,
+                    'tags':{'highway':'residential','name':f'Street {i}'},'status':'supported' if matches else 'ordinary_street_pending',
+                    'direction_resolved':True,'agency_matches':matches}
+        edges=[edge(1,0,1,11),edge(2,1,2),edge(3,2,3,12)]
+        agency=[{'id':11,'buffer':LineString([(0,0),(15,0)]).buffer(8)},
+                {'id':12,'buffer':LineString([(15,0),(30,0)]).buffer(8)}]
+        inherit_short_boulevard_connectors(edges,{},nodes,agency)
+        self.assertEqual(edges[1]['corridor_inheritance']['pag_evidence_ids'],[11,12])
+        self.assertEqual(edges[1]['status'],'supported')

@@ -307,6 +307,37 @@ class BicycleBarrierTests(unittest.TestCase):
             self.assertEqual(edge_status(tags,[],[{'barrier':barrier,'locked':'yes'}])[0],'review')
             self.assertEqual(edge_status(tags,[],[{'barrier':barrier,'access:conditional':'no @ (night)'}])[0],'review')
         self.assertEqual(edge_status(tags,[],[{'barrier':'gate'}])[0],'review')
+        grid={'barrier':'cattle_grid'}
+        designated={'highway':'cycleway','bicycle':'designated'}
+        self.assertEqual(edge_status(designated,[],[grid])[0],'supported')
+        self.assertEqual(edge_status({'highway':'residential'},[],[grid])[0],'review')
+        for extra in ({'cattle_grid':'electric'}, {'locked':'yes'}, {'bicycle':'dismount'}):
+            self.assertEqual(edge_status(designated,[],[{**grid,**extra}])[0],'review')
+        self.assertEqual(edge_status(designated,[],[{**grid,'bicycle':'no'}])[0],'blocked')
+        self.assertEqual(edge_status(designated,[],[{**grid,'access':'private'}])[0],'blocked')
+        for kerb in ('flush','lowered'):
+            self.assertEqual(edge_status(designated,[],[{'barrier':'kerb','kerb':kerb}])[0],'supported')
+        for kerb in ('raised',None):
+            self.assertEqual(edge_status(designated,[],[{'barrier':'kerb','kerb':kerb}])[0],'review')
+        self.assertEqual(edge_status(designated,[],[{'barrier':'kerb','kerb':'flush','bicycle':'no'}])[0],'blocked')
+
+class ReviewedPathEndpointTests(unittest.TestCase):
+    def test_reviewed_junction_splits_both_directions_on_same_path(self):
+        from validate_routing_network import attach_reviewed_path_endpoint
+        nodes={1:{'metric':(0,0)},2:{'metric':(10,0)}}
+        common={'way_id':9,'status':'supported','direction_resolved':True,
+                'tags':{'highway':'cycleway'},'meters':10}
+        edges=[{**common,'id':'9:1:f','from':1,'to':2},
+               {**common,'id':'9:1:r','from':2,'to':1}]
+        node,next_node=attach_reviewed_path_endpoint((4,1),9,edges,nodes,-1,lambda x,y:(x,y))
+        self.assertEqual((node,next_node),(-1,-2))
+        self.assertEqual(nodes[node]['metric'],(4,0))
+        self.assertEqual({(e['from'],e['to']) for e in edges},
+                         {(1,-1),(-1,2),(2,-1),(-1,1)})
+        self.assertEqual(len({e['id'].rsplit(':',1)[0] for e in edges}),2)
+        with self.assertRaises(ValueError):
+            attach_reviewed_path_endpoint((4,4),9,edges,nodes,-2,lambda x,y:(x,y))
+
 
 class PartialCorridorTests(unittest.TestCase):
     def test_partial_corridor_preserves_evidence_without_whole_edge_reclassification(self):
@@ -321,6 +352,62 @@ class PartialCorridorTests(unittest.TestCase):
         record['metric']=perpendicular;record['buffer']=perpendicular.buffer(8)
         self.assertFalse(partial_boulevard_memberships(line,{'highway':'residential','name':'Different Street'},[record],[]))
 
+    def test_partial_lane_requires_same_named_street_and_existing_facility(self):
+        from validate_routing_network import partial_boulevard_memberships
+        line=LineString([(0,0),(100,0)])
+        g=LineString([(0,0),(30,0)])
+        record={'id':2,'metric':g,'buffer':g.buffer(8),'properties':{},
+                'street':'Main Street','facility_type':'Bike Lane','bikeway_name':''}
+        tags={'highway':'secondary','name':'Main Street'}
+        existing=[{'objectid':1,'facility_type':'Bike Lane'}]
+        self.assertTrue(partial_boulevard_memberships(line,tags,[record],existing))
+        self.assertFalse(partial_boulevard_memberships(line,tags,[record],[]))
+        self.assertFalse(partial_boulevard_memberships(line,{**tags,'name':'Other Street'},[record],existing))
+
+    def test_partial_lane_offset_requires_reviewed_alias_and_mapped_lane(self):
+        from validate_routing_network import partial_boulevard_memberships
+        line=LineString([(0,0),(100,0)])
+        geometry=LineString([(10,11),(60,11)])
+        record={'id':2,'metric':geometry,'buffer':geometry.buffer(8),'properties':{},
+                'street':'Kino Parkway','facility_type':'Bike Lane','bikeway_name':'',
+                'street_aliases':{'s campbell av'},'allow_lane_alias_offset':True,
+                'alignment_buffer':geometry.buffer(20,cap_style='flat')}
+        tags={'highway':'primary','name':'South Campbell Avenue','cycleway':'lane'}
+        self.assertEqual(partial_boulevard_memberships(line,tags,[record],[])[0]['method'],
+                         'named_road_lane_offset')
+        self.assertFalse(partial_boulevard_memberships(line,{**tags,'cycleway':'no'},[record],[]))
+        record['allow_lane_alias_offset']=False
+        self.assertFalse(partial_boulevard_memberships(line,tags,[record],[]))
+
+    def test_short_local_lane_link_requires_same_name_and_bearing(self):
+        from validate_routing_network import partial_boulevard_memberships
+        line=LineString([(0,0),(100,0)])
+        geometry=LineString([(40,10),(42,10)])
+        record={'id':2,'metric':geometry,'buffer':geometry.buffer(8),'properties':{},
+                'street':'Main Street','facility_type':'Bike Lane','bikeway_name':''}
+        tags={'highway':'secondary','name':'Main Street','cycleway':'lane'}
+        match=partial_boulevard_memberships(line,tags,[record],[])[0]
+        self.assertEqual(match['method'],'local_aligned_lane_fragment')
+        self.assertTrue(match['partial'])
+        self.assertFalse(partial_boulevard_memberships(line,{**tags,'cycleway':'no'},[record],[]))
+        self.assertFalse(partial_boulevard_memberships(line,{**tags,'name':'Other Street'},[record],[]))
+        record['metric']=LineString([(40,12),(42,12)])
+        record['buffer']=record['metric'].buffer(8)
+        self.assertFalse(partial_boulevard_memberships(line,tags,[record],[]))
+        record['metric']=LineString([(40,9),(40,11)])
+        record['buffer']=record['metric'].buffer(8)
+        self.assertFalse(partial_boulevard_memberships(line,tags,[record],[]))
+
+    def test_partial_path_matches_independent_cycleway(self):
+        from validate_routing_network import partial_boulevard_memberships
+        line=LineString([(0,0),(100,0)])
+        g=LineString([(0,0),(30,0)])
+        record={'id':3,'metric':g,'buffer':g.buffer(8),'properties':{},
+                'street':'','facility_type':'Shared-Use Path','bikeway_name':'Park Path'}
+        self.assertTrue(partial_boulevard_memberships(line,{'highway':'cycleway'},[record],[]))
+        self.assertFalse(partial_boulevard_memberships(line,{'highway':'footway'},[record],[]))
+
+
 class PagSidewalkPolicyTests(unittest.TestCase):
     def test_matched_pag_connection_does_not_require_osm_permission(self):
         for permission in (None, 'yes', 'no', 'dismount'):
@@ -329,3 +416,79 @@ class PagSidewalkPolicyTests(unittest.TestCase):
             self.assertEqual(edge_status(tags,[{'facility_type':'Bike Boulevard'}])[0],'supported')
             self.assertNotEqual(edge_status(tags,[])[0],'supported')
         self.assertEqual(edge_status({'highway':'footway','access':'private'},[{'facility_type':'Bike Boulevard'}])[0],'blocked')
+
+    def test_boundary_keeps_only_the_piece_attached_to_the_inside_junction(self):
+        from shapely.geometry import MultiPolygon, box
+        from validate_routing_network import city_boundary_stub
+
+        city=MultiPolygon([box(0,0,10,10),box(20,0,30,10)])
+        outward=LineString([(5,5),(35,5)])
+        inward=LineString([(35,5),(5,5)])
+        self.assertEqual(city_boundary_stub(outward,city,True),(9.95,5))
+        self.assertEqual(city_boundary_stub(inward,city,False),(9.95,5))
+
+    def test_sparse_street_splits_at_the_aligned_route_limits(self):
+        from validate_routing_network import facility_breakpoints
+
+        geometry=LineString([(20,1),(45,1)])
+        road=LineString([(0,0),(100,0)])
+        tags={'highway':'residential','name':'Main Street'}
+        agency={'facility_type':'Bike Route','properties':{},'street':'MAIN ST',
+                'metric':geometry,'buffer':geometry.buffer(8,cap_style='flat')}
+        self.assertEqual(facility_breakpoints(road,tags,[agency]),[20,45])
+        lane={**agency,'facility_type':'Bike Lane','alignment_buffer':geometry.buffer(20,cap_style='flat')}
+        trunk={**tags,'highway':'trunk','cycleway:right':'lane'}
+        self.assertEqual(facility_breakpoints(road,trunk,[lane]),[20,45])
+        agency['metric']=LineString([(25,-15),(25,15)])
+        agency['buffer']=agency['metric'].buffer(8)
+        self.assertEqual(facility_breakpoints(road,tags,[agency]),[])
+
+    def test_reviewed_trail_connector_keeps_on_street_classification(self):
+        geometry=LineString([(0,0),(100,0)])
+        road=LineString([(0,10),(100,10)])
+        tags={'highway':'residential','name':'Connector Street'}
+        agency={'id':1,'facility_type':'Shared-Use Path','properties':{},'street':'',
+                'bikeway_name':'Trail','metric':geometry,'buffer':geometry.buffer(8),
+                'alignment_buffer':geometry.buffer(15,cap_style='flat'),
+                'on_street_connector':True}
+        match=matched_sections(road,road,tags,[agency])
+        self.assertEqual(match[0]['facility_type'],'Bike Route')
+        self.assertEqual(match[0]['corridor_facility_type'],'Shared-Use Path')
+        self.assertEqual(match[0]['method'],'reviewed_on_street_connector')
+        agency['on_street_facility_type']='Bike Boulevard'
+        match=matched_sections(road,road,tags,[agency])
+        self.assertEqual(match[0]['facility_type'],'Bike Boulevard')
+        self.assertEqual(match[0]['corridor_facility_type'],'Shared-Use Path')
+        agency['on_street_connector']=False
+        self.assertFalse(matched_sections(road,road,tags,[agency]))
+
+    def test_short_source_continuity_requires_connected_same_road_evidence(self):
+        from validate_routing_network import inherit_short_source_continuity
+        nodes={i:{'metric':(i*5,0)} for i in range(4)}
+        proof={'objectid':9,'facility_type':'Bike Lane'}
+        def edge(i,a,b,matched):
+            return {'id':str(i),'from':a,'to':b,'meters':5,'way_id':7,
+                    'status':'supported' if matched else 'ordinary_street_pending',
+                    'direction_resolved':True,'tags':{'highway':'residential','name':'Main Street'},
+                    'agency_matches':[proof] if matched else []}
+        agency=[{'id':9,'properties':{},'buffer':LineString([(0,0),(15,0)]).buffer(8)}]
+        edges=[edge(1,0,1,True),edge(2,1,2,False),edge(3,2,3,True)]
+        inherit_short_source_continuity(edges,nodes,agency,{})
+        self.assertEqual(edges[1]['status'],'supported')
+        self.assertEqual(edges[1]['agency_matches'][0]['method'],'same_source_short_way_continuity')
+        edges=[edge(1,0,1,True),edge(2,1,2,False),edge(3,2,3,True)]
+        edges[1]['tags']={'highway':'residential','bicycle':'no'}
+        inherit_short_source_continuity(edges,nodes,agency,{})
+        self.assertFalse(edges[1]['agency_matches'])
+
+    def test_strict_match_can_also_verify_lane_offset(self):
+        geometry=LineString([(0,0),(100,0)])
+        road=LineString([(0,6),(100,6)])
+        agency={'id':9,'properties':{},'facility_type':'Bike Lane','street':'MAIN ST',
+                'bikeway_name':'','metric':geometry,'buffer':geometry.buffer(8),
+                'alignment_buffer':geometry.buffer(20,cap_style='flat')}
+        tags={'highway':'secondary','name':'Main Street'}
+        match=matched_sections(road,road,tags,[agency])[0]
+        self.assertEqual(match['edge_coverage'],1)
+        self.assertEqual(match['method'],'named_road_lane_offset')
+        self.assertEqual(match['match_meters'],20)

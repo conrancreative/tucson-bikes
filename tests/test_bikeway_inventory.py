@@ -7,11 +7,31 @@ from pathlib import Path
 
 from shapely.geometry import LineString
 
-from build_bikeway_catalog import Names, flatten_members, geometry_components, geometry_match, osm_facility
+from build_bikeway_catalog import Names, flatten_members, geometry_components, geometry_match, normalized_street, osm_facility
 from import_osm_bicycle_routes import BicycleRelations, relevant_relations
 
 
 class InventoryTests(unittest.TestCase):
+    def test_shared_use_path_does_not_reclassify_ordinary_road(self):
+        from build_bikeway_catalog import geometry_match
+        from shapely.geometry import LineString
+        line=LineString([(0,0),(100,0)])
+        source={'metric':line,'street':'Main Street','facility_type':'Shared-Use Path',
+                'properties':{'BIKERTE_DS':'Shared-use Path'}}
+        road={'metric':line,'tags':{'highway':'residential','name':'Main Street'}}
+        self.assertIsNone(geometry_match(source,road))
+        self.assertIsNotNone(geometry_match({**source,'on_street_connector':True},road))
+
+    def test_painted_lane_does_not_match_parallel_sidewalk(self):
+        from build_bikeway_catalog import geometry_match
+        from shapely.geometry import LineString
+        line=LineString([(0,0),(100,0)])
+        source={'metric':line,'street':'Main Street','facility_type':'Bike Lane',
+                'properties':{'BIKERTE_DS':'Bike Route with Striped Shoulder'}}
+        sidewalk={'metric':line,'tags':{'highway':'footway','footway':'sidewalk'}}
+        self.assertIsNone(geometry_match(source,sidewalk))
+        self.assertIsNotNone(geometry_match({**source,'properties':{'BIKERTE_DS':'Shared-use Path'}},sidewalk))
+
     def test_identity_survives_street_and_source_name_changes(self):
         names = Names(json.loads(Path("config/bikeway_aliases.json").read_text()))
         agency = names.identify("Treat Avenue Bikeway")
@@ -66,11 +86,97 @@ class InventoryTests(unittest.TestCase):
         self.assertGreater(match["agency_coverage"], .99)
         self.assertLess(match["osm_way_coverage"], .12)
 
+    def test_lane_offset_requires_a_parallel_same_named_road(self):
+        agency = {"metric": LineString([(0, 0), (100, 0)]),
+                  "street": "MAIN ST", "facility_type": "Bike Lane"}
+        geometry = LineString([(0, 15), (100, 15)])
+        way = {"metric": geometry, "tags": {"name": "Main Street", "highway": "secondary"}}
+        self.assertEqual(geometry_match(agency, way, allow_lane_offset=True)["method"],
+                         "named_road_lane_offset")
+        way["tags"]["name"] = "Different Street"
+        self.assertIsNone(geometry_match(agency, way, allow_lane_offset=True))
+        way["tags"]["name"] = "Main Street"
+        way["metric"] = LineString([(50, -15), (50, 15)])
+        self.assertIsNone(geometry_match(agency, way, allow_lane_offset=True))
+
+    def test_agency_suffixes_match_osm_street_names(self):
+        for pag, osm in (
+            ("S ALVERNON WY", "South Alvernon Way"),
+            ("E AEROSPACE PW", "East Aerospace Parkway"),
+            ("N CASA GRANDE HY", "North Casa Grande Highway"),
+        ):
+            with self.subTest(street=pag):
+                self.assertEqual(normalized_street(pag), normalized_street(osm))
+    def test_road_label_can_describe_a_separately_named_cycleway(self):
+        agency = {"metric": LineString([(0, 0), (100, 0)]),
+                  "street": "HOUGHTON RD", "facility_type": "Shared-Use Path"}
+        way = {"metric": LineString([(5, 2), (95, 2)]),
+               "tags": {"name": "Houghton Bicycle Path", "highway": "cycleway"}}
+        self.assertIsNotNone(geometry_match(agency, way))
+        way["tags"]["highway"] = "secondary"
+        self.assertIsNone(geometry_match(agency, way))
+
+    def test_frontage_alias_matches_only_an_aligned_surface_road(self):
+        agency = {"metric": LineString([(0, 0), (100, 0)]),
+                  "street": "W I10 FRONTAGE RD", "facility_type": "Bike Lane - Frontage Road",
+                  "street_aliases": {"n freeway rd"}}
+        way = {"metric": LineString([(0, 2), (100, 2)]),
+               "tags": {"name": "North Freeway Road", "highway": "secondary"}}
+        self.assertEqual(geometry_match(agency, way)["method"], "aligned_source_street_alias")
+        way["tags"]["highway"] = "motorway_link"
+        self.assertIsNone(geometry_match(agency, way))
+        way["tags"]["highway"] = "secondary"
+        way["metric"] = LineString([(50, -15), (50, 15)])
+        self.assertIsNone(geometry_match(agency, way))
+
+    def test_designated_path_offset_preserves_a_roadway_as_a_separate_facility(self):
+        agency = {"metric": LineString([(0, 0), (100, 0)]),
+                  "street": "MAIN ST", "facility_type": "Shared-Use Path"}
+        way = {"metric": LineString([(0, 12), (100, 12)]),
+               "tags": {"name": "Main Trail", "highway": "cycleway"}}
+        self.assertEqual(geometry_match(agency, way, allow_path_offset=True)["method"],
+                         "designated_path_offset")
+        way["tags"]["highway"] = "residential"
+        self.assertIsNone(geometry_match(agency, way, allow_path_offset=True))
+
+    def test_surface_trunk_lane_keeps_bicycle_prohibition(self):
+        agency = {"metric": LineString([(0, 0), (100, 0)]),
+                  "street": "ORACLE RD", "facility_type": "Bike Lane"}
+        way = {"metric": LineString([(0, 12), (100, 12)]),
+               "tags": {"name": "Oracle Road", "highway": "trunk"}}
+        self.assertIsNotNone(geometry_match(agency, way, allow_lane_offset=True))
+        way["tags"]["bicycle"] = "no"
+        self.assertIsNone(geometry_match(agency, way, allow_lane_offset=True))
+
     def test_permission_only_is_not_a_bike_lane(self):
         self.assertEqual(osm_facility({"bicycle": "yes", "highway": "residential"}), "OSM bicycle permission only")
         self.assertEqual(osm_facility({"cycleway:right": "lane"}), "OSM bicycle lane")
         self.assertEqual(osm_facility({"cycleway": "shared_lane"}), "OSM shared-lane markings")
         self.assertIsNone(osm_facility({"cycleway": "no"}))
+
+    def test_reviewed_route_offset_is_scoped_to_same_named_road(self):
+        agency = {"metric": LineString([(0, 0), (100, 0)]),
+                  "street": "S CAMPBELL AV", "facility_type": "Bike Route"}
+        way = {"metric": LineString([(0, 18), (100, 18)]),
+               "tags": {"name": "South Campbell Avenue", "highway": "tertiary"}}
+        self.assertIsNone(geometry_match(agency, way, allow_lane_offset=True))
+        agency["allow_named_route_offset"] = True
+        self.assertEqual(geometry_match(agency, way, allow_lane_offset=True)["method"],
+                         "reviewed_named_route_offset")
+        way["tags"]["bicycle"] = "no"
+        self.assertIsNone(geometry_match(agency, way, allow_lane_offset=True))
+
+    def test_reviewed_surface_ramp_requires_independent_bike_lane(self):
+        agency={"metric":LineString([(0,0),(100,0)]),"street":"VALENCIA DETOUR",
+                "facility_type":"Bike Lane","street_aliases":{"s ramp"},
+                "allow_surface_connector":True}
+        way={"metric":LineString([(0,2),(100,2)]),
+             "tags":{"name":"South Ramp","highway":"primary_link","cycleway":"lane"}}
+        self.assertIsNotNone(geometry_match(agency,way))
+        way["tags"].pop("cycleway")
+        self.assertIsNone(geometry_match(agency,way))
+        way["tags"].update(highway="motorway_link",cycleway="lane")
+        self.assertIsNone(geometry_match(agency,way))
 
     def test_continuity_does_not_bridge_large_gaps(self):
         self.assertEqual(geometry_components([LineString([(0, 0), (10, 0)]), LineString([(15, 0), (20, 0)])]), 1)

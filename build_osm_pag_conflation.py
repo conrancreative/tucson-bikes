@@ -1,0 +1,264 @@
+"""Reproducible private Tucson/Loop OSM conflation and OSRM input export."""
+import argparse
+import csv
+import hashlib
+import json
+import os
+import pickle
+from datetime import datetime, timezone
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import psycopg2
+import requests
+from dotenv import load_dotenv
+from psycopg2.extras import execute_values
+from pyproj import Transformer
+from shapely import transform
+from shapely.geometry import mapping, shape
+from shapely.ops import unary_union
+from shapely.geometry import LineString
+from shapely.strtree import STRtree
+from shapely import from_wkb
+import math
+
+from extract_osm_network import extract
+from import_osm_network import import_snapshot, read_provenance, sha256_file, verify_local
+from import_osm_bicycle_routes import import_routes
+from prepare_routing_graph import prepare, database_fingerprint
+from local_router import CACHE
+from export_osrm_network import export
+
+ROOT = Path(__file__).resolve().parent
+SCOPE = 'tucson_loop'
+LOOP_TRAILS = 'https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7/query'
+LOOP_MAP = 'https://services8.arcgis.com/GiSDmZEW1CS233C3/arcgis/rest/services/theLoop/FeatureServer/0/query'
+
+
+def fetch_features(url, where, fields):
+    params = {'where': where, 'returnCountOnly': 'true', 'f': 'json'}
+    response = requests.get(url, params=params, timeout=60)
+    response.raise_for_status()
+    count = response.json()['count']
+    features = []
+    for offset in range(0, count, 500):
+        response = requests.get(url, params={'where': where, 'f': 'geojson', 'outFields': fields,
+            'outSR': 4326, 'returnGeometry': 'true', 'orderByFields': 'OBJECTID',
+            'resultOffset': offset, 'resultRecordCount': 500}, timeout=60)
+        response.raise_for_status()
+        features.extend(response.json()['features'])
+    if not count or len(features) != count or len({f['properties']['OBJECTID'] for f in features}) != count:
+        raise ValueError('Incomplete or duplicate county features')
+    return {'type': 'FeatureCollection', 'features': features}
+
+
+def prepare_sources(connection, cache, source, refresh):
+    cache.mkdir(parents=True, exist_ok=True)
+    trail_file = cache / 'tucson-loop-trails.geojson'
+    map_file = cache / 'tucson-loop-reference.geojson'
+    if refresh or not trail_file.exists():
+        trail_file.write_text(json.dumps(fetch_features(LOOP_TRAILS, "LOOP = 'Y'", 'OBJECTID,NAME,STATUS,BIKE,SURFACE,WIDTH_FT,LOOP')))
+    if refresh or not map_file.exists():
+        map_file.write_text(json.dumps(fetch_features(LOOP_MAP, '1=1', 'OBJECTID,NAME_BKWY,BIKERTE_DS,STREET')))
+    trails = json.loads(trail_file.read_text())['features']
+    loop_map = json.loads(map_file.read_text())['features']
+    with connection.cursor() as cursor:
+        verify_local(cursor)
+        cursor.execute('select st_asgeojson(st_unaryunion(st_collect(geom)))::json from ref_wards')
+        city = shape(cursor.fetchone()[0])
+    projected = Transformer.from_crs(4326, 32612, always_xy=True).transform
+    geographic = Transformer.from_crs(32612, 4326, always_xy=True).transform
+    shapes = [city, *(shape(f['geometry']) for f in trails + loop_map)]
+    bounds = unary_union([transform(g, projected, interleaved=False) for g in shapes]).envelope.buffer(1000)
+    area = transform(bounds, geographic, interleaved=False)
+    area_file = cache / 'tucson-loop-area.geojson'
+    area_data = {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {'scope': SCOPE}, 'geometry': mapping(area)}]}
+    area_file.write_text(json.dumps(area_data))
+    network_file = cache / 'tucson-loop-network.osm.pbf'
+    with connection.cursor() as cursor:
+        cursor.execute('select source_sha256,extract_sha256,metadata from osm_network_snapshots where scope_key=%s', (SCOPE,))
+        snapshot = cursor.fetchone()
+    existing = network_file.exists() and snapshot and snapshot[0] == sha256_file(source) and snapshot[1] == sha256_file(network_file) and snapshot[2].get('area_sha256') == sha256_file(area_file)
+    if not existing:
+        # An existing regional extract may be retained from a prior interrupted import.
+        with TemporaryDirectory(dir=cache) as temp:
+            candidate = Path(temp) / 'network.osm.pbf'
+            extract(source, area_file, candidate)
+            provenance = read_provenance(source, candidate, area_file)
+            import_snapshot(connection, candidate, SCOPE, provenance)
+            os.replace(candidate, network_file)
+    with connection.cursor() as cursor:
+        cursor.execute('select 1 from osm_bicycle_route_snapshots where scope_key=%s and source_sha256=%s', (SCOPE,sha256_file(source)))
+        have_routes = cursor.fetchone()
+    if not have_routes:
+        import_routes(connection, source, SCOPE)
+    return trails, network_file, area
+
+
+def refresh_conflation(connection, trails, config):
+    with connection:
+        with connection.cursor() as cursor:
+            verify_local(cursor)
+            cursor.execute('select pg_advisory_xact_lock(hashtext(%s))', ('osm_pag_conflation',))
+            cursor.execute('delete from osm_pag_conflation.loop_trails')
+            execute_values(cursor, 'insert into osm_pag_conflation.loop_trails values %s',
+                [(f['properties']['OBJECTID'], json.dumps(f['properties']), json.dumps(f['geometry'])) for f in trails],
+                template='(%s,%s::jsonb,st_multi(st_setsrid(st_geomfromgeojson(%s),4326)))')
+            cursor.execute('delete from osm_pag_conflation.source_policy')
+            reviews = config.get('pag_source_reviews', {})
+            aliases = config.get('pag_osm_street_aliases', {})
+            connectors = config.get('pag_on_street_connectors', {})
+            execute_values(cursor, 'insert into osm_pag_conflation.source_policy values %s',
+                [(int(i), reviews.get(i,{}).get('availability'), aliases.get(i,[]),
+                  connectors.get(i,{}).get('osm_way_ids',[]), connectors.get(i,{}).get('facility_type'))
+                 for i in sorted(set(reviews)|set(aliases)|set(connectors))],
+                template='(%s,%s,%s::text[],%s::bigint[],%s)')
+            cursor.execute('delete from osm_pag_conflation.required_project')
+            execute_values(cursor, 'insert into osm_pag_conflation.required_project values %s',
+                [(p['project_id'],) for p in config['required_projects']])
+            cursor.execute('select osm_pag_conflation.refresh(%s)', (SCOPE,))
+            cursor.execute("select source,bucket,disposition,count(*),count(distinct source_id),sum(st_length(geom)) from osm_pag_conflation.segments group by 1,2,3 order by 1,2,3")
+            print('PostGIS conflation counts (source, bucket, disposition, pieces, sections, metres):', *cursor.fetchall(), sep='\n', flush=True)
+
+
+def build_input_key(connection, source, cache):
+    inputs=hashlib.sha256()
+    files=(source,cache/'tucson-loop-trails.geojson',cache/'tucson-loop-reference.geojson',
+           *(ROOT/name for name in ('config/infrastructure_requirements.json','config/routing_model.json',
+             'config/routing_policy.json','sql/20_osm_pag_conflation.sql','build_osm_pag_conflation.py',
+             'loop_missing_geometry.py','validate_routing_network.py','prepare_routing_graph.py',
+             'export_osrm_network.py','local_router.py','bike_project_overrides.py','build_bikeway_catalog.py',
+             'bicycle_evidence.py','routing_crossings.py','routing/osrm/bicycle-infra.lua')))
+    for file in files:
+        inputs.update(sha256_file(file).encode())
+    with connection.cursor() as cursor:
+        inputs.update(json.dumps(database_fingerprint(cursor,SCOPE),sort_keys=True).encode())
+    return inputs.hexdigest()
+
+
+def covered_length(line, fragments):
+    """Union distances along a straight source segment, avoiding GEOS sliver double-counting."""
+    from shapely.geometry import Point
+    intervals=[]
+    for fragment in fragments:
+        for part in fragment.geoms if hasattr(fragment,'geoms') else (fragment,):
+            if part.geom_type!='LineString' or part.is_empty:
+                continue
+            start=line.project(Point(part.coords[0]));end=line.project(Point(part.coords[-1]))
+            intervals.append((min(start,end),max(start,end)))
+    total=0.0;end=0.0
+    for start,stop in sorted(intervals):
+        total+=max(0.0,stop-max(start,end));end=max(end,stop)
+    return min(line.length,total)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cache', type=Path, default=Path.home()/'.cache/tucson-bikes')
+    parser.add_argument('--source', type=Path, default=Path.home()/'.cache/tucson-bikes/arizona-latest.osm.pbf')
+    parser.add_argument('--output', type=Path, default=Path.home()/'.local/share/tucson-bikes/osrm/tucson-loop-conflation')
+    parser.add_argument('--refresh-county', action='store_true')
+    parser.add_argument('--sql-only', action='store_true', help='Refresh private source snapshot and conflation for inspection')
+    args = parser.parse_args()
+    load_dotenv(ROOT/'.env')
+    config = json.loads((ROOT/'config/infrastructure_requirements.json').read_text())
+    with closing(psycopg2.connect(os.environ['DATABASE_URL'], connect_timeout=5)) as connection:
+        trails, source, area = prepare_sources(connection,args.cache,args.source,args.refresh_county)
+        refresh_conflation(connection,trails,config)
+        if args.sql_only:
+            return
+        build_key=build_input_key(connection,source,args.cache)
+        connection.commit()
+        summary_file=args.output/'conflation_summary.json'
+        if summary_file.exists() and (args.output/'network.osm.pbf').exists():
+            previous=json.loads(summary_file.read_text())
+            if previous.get('input_sha256')==build_key and (CACHE/previous['graph_version']/'graph.pickle').exists():
+                print(json.dumps(previous,indent=2));return
+        connection.set_session(readonly=True,isolation_level="REPEATABLE READ")
+        graph = prepare(connection,SCOPE)
+        CACHE.mkdir(parents=True,exist_ok=True)
+        version='graph-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        graph_dir=CACHE/version
+        graph_dir.mkdir()
+        (graph_dir/'graph.pickle').write_bytes(pickle.dumps(graph,protocol=pickle.HIGHEST_PROTOCOL))
+        (graph_dir/'manifest.json').write_text(json.dumps(graph['metadata'],indent=2))
+        args.output.parent.mkdir(parents=True,exist_ok=True)
+        with TemporaryDirectory(dir=args.output.parent) as temporary:
+            stage=Path(temporary)/'artifact'
+            export(stage,source,True,graph_dir=graph_dir,merge_synthetic=True)
+            write_summary(connection,stage,graph,area,build_key,version)
+            if args.output.exists():
+                backup=Path(temporary)/'previous'
+                args.output.rename(backup)
+                try:stage.rename(args.output)
+                except BaseException:
+                    backup.rename(args.output);raise
+            else:
+                stage.rename(args.output)
+        pointer=CACHE/'.latest.tmp'
+        pointer.write_text(version)
+        pointer.replace(CACHE/'latest')
+
+
+def write_summary(connection, output, graph, area, build_key, version):
+    with connection.cursor() as cursor:
+        cursor.execute('select count(distinct source_id) from osm_pag_conflation.segments where source=\'pag\'')
+        pag = cursor.fetchone()[0]
+        cursor.execute('select count(distinct osm_way_id) from osm_pag_conflation.segments where disposition=\'aligned_match\'')
+        matches = cursor.fetchone()[0]
+        cursor.execute("select source,source_id,segment_id,disposition,osm_way_id,osm_segment,distance_m,bearing_degrees,tag_overrides,st_asgeojson(st_transform(geom,4326)) from osm_pag_conflation.segments order by segment_id")
+        with (output/'conflation.csv').open('w') as stream:
+            writer=csv.writer(stream)
+            writer.writerow([d.name for d in cursor.description]);writer.writerows(cursor)
+        cursor.execute("select count(*),sum(st_length(geom)) from osm_pag_conflation.segments where source='loop'")
+        loop_pieces, loop_m = cursor.fetchone()
+        cursor.execute("select source_id,st_asbinary(geom) from osm_pag_conflation.segments where source='loop' and disposition<>'reviewed_exclusion'")
+        loop_segments=[(identifier,from_wkb(bytes(wkb))) for identifier,wkb in cursor]
+        cursor.execute("select objectid::text,properties->>'SURFACE' from osm_pag_conflation.loop_trails")
+        surfaces=dict(cursor.fetchall())
+    with (output/'bucket1_tag_overrides.csv').open() as stream:
+        exported_overrides={row['osm_way_id'] for row in csv.DictReader(stream)}
+    edges = graph['edges']
+    synthetic = {e['physical_id'] for e in edges if e['way_id']<0}
+    sixth = {e['physical_id']:e['meters'] for e in edges if (e.get('project_override') or {}).get('id')=='210f10ba-470d-5d9c-b2d1-a5399029842b' and e['category']=='separated_bike_lane'}
+    # Compare the final, actually exported infrastructure with every open Loop
+    # source segment using the same local distance and bearing thresholds.
+    seen=set();lines=[]
+    for edge in edges:
+        if edge['physical_id'] in seen or edge['category'].startswith('ordinary_'):
+            continue
+        seen.add(edge['physical_id'])
+        lines.append(LineString([graph['nodes'][n]['metric'] for n in (edge['from'],edge['to'])]))
+    tree=STRtree(lines)
+    coverage={}
+    for identifier,line in loop_segments:
+        dx=line.coords[-1][0]-line.coords[0][0];dy=line.coords[-1][1]-line.coords[0][1]
+        pieces=[]
+        for i in tree.query(line.buffer(12)):
+            candidate=lines[i]
+            ax=candidate.coords[-1][0]-candidate.coords[0][0];ay=candidate.coords[-1][1]-candidate.coords[0][1]
+            denominator=math.hypot(dx,dy)*math.hypot(ax,ay)
+            if denominator and abs(dx*ax+dy*ay)/denominator>math.cos(math.radians(20)):
+                pieces.append(line.intersection(candidate.buffer(12,cap_style='flat')))
+        covered=covered_length(line,pieces)
+        values=coverage.setdefault(identifier,[0.0,0.0]);values[0]+=line.length;values[1]+=covered
+    with (output/'loop_coverage.csv').open('w') as stream:
+        writer=csv.writer(stream);writer.writerow(('county_trail_id','open_source_meters','aligned_export_meters','uncovered_meters','surface'))
+        for identifier,(length,covered) in sorted(coverage.items()):writer.writerow((identifier,round(length,2),round(covered,2),round(max(0,length-covered),2),surfaces.get(identifier)))
+    total_loop=sum(x[0] for x in coverage.values());covered_loop=sum(x[1] for x in coverage.values())
+    hard_loop=sum(v[0] for i,v in coverage.items() if surfaces.get(i)=='HARD')
+    hard_covered=sum(v[1] for i,v in coverage.items() if surfaces.get(i)=='HARD')
+    summary={'scope':SCOPE,'input_sha256':build_key,'graph_version':version,'pag_sections':pag,'bucket_1_matched_osm_ways':matches,'bucket_1_exported_original_ways':len(exported_overrides),'bucket_2_exported_synthetic_segments':len(synthetic),
+             'loop_reference_pieces':loop_pieces,'loop_reference_meters':loop_m,'open_loop_source_sections':len(coverage),
+             'open_loop_source_meters':round(total_loop,2),'open_loop_aligned_meters':round(covered_loop,2),
+             'open_loop_uncovered_meters':round(total_loop-covered_loop,2),
+             'hard_surface_loop_meters':round(hard_loop,2),'hard_surface_loop_aligned_meters':round(hard_covered,2),'sixth_avenue_protected_meters':round(sum(sixth.values()),2)}
+    if not pag or not matches or not synthetic or summary['sixth_avenue_protected_meters']<1000:
+        raise ValueError(f'Conflation verification failed: {summary}')
+    (output/'conflation_summary.json').write_text(json.dumps(summary,indent=2))
+    print(json.dumps(summary,indent=2))
+
+
+if __name__=='__main__':
+    main()
