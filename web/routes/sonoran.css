@@ -167,7 +167,8 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 #turn p {margin-top:6px;font-size:18px}
 #ride-controls {position:absolute;bottom:var(--bottom);left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:center;padding:8px;z-index:6}
 #ride-controls button {padding:0 20px;min-height:48px}
-#stop {background:var(--pine);color:#fff;border-radius:12px}
+#stop {background:var(--swahveh-brand-terracotta);color:#fff;border-radius:12px;font-weight:600}
+#stop:hover {background:#B03F20;color:#fff}
 .riding #map .maplibregl-ctrl-bottom-right {bottom:calc(var(--bottom) + 74px)}
 @media(min-width:768px){
   #sheet {width:390px}
@@ -293,7 +294,8 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 #options label {min-height:37px;font-size:13px;gap:10px}
 #options input {width:18px;height:18px;flex:none;accent-color:var(--pine)}
 #options #layer-note:empty {display:none}
-.layer-swatch {display:flex;align-items:center;gap:8px}
+.layer-swatch,.marker-swatch {display:flex;align-items:center;gap:8px}
+.marker-swatch img {display:block;object-fit:contain;flex:none}
 .layer-swatch::before {content:'';width:20px;border-top:3px solid var(--purple);flex:none;border-radius:2px}
 .layer-swatch.path::before {border-color:var(--swahveh-map-protected)}
 .layer-swatch.boulevard::before {border-color:var(--cerulean)}

@@ -1,3 +1,5 @@
+import tugoMarker from '../assets/tugo-marker.svg?inline'
+import crosswalkMarker from '../assets/crosswalk-marker.svg?inline'
 import {brandColor} from '../shared/brand.js'
 import nearest from '@turf/nearest-point-on-line'
 import {Popup} from '../shared/map.js'
@@ -86,34 +88,28 @@ export function layers(map,ready,notify){
   })
   let theftData
   const thefts=()=>theftData??=reports().catch(e=>{theftData=null;throw e})
-  function badge(id,type){
-    const canvas=document.createElement('canvas')
-    canvas.width=canvas.height=48
-    const ctx=canvas.getContext('2d')
-    ctx.beginPath()
-    ctx.arc(24,24,20,0,Math.PI*2)
-    ctx.fillStyle=type==='bike'?brandColor('surface-base'):'#F9E2A3'
-    ctx.fill()
-    ctx.strokeStyle=type==='bike'?'#2A7B76':brandColor('ink-primary')
-    ctx.lineWidth=3
-    ctx.stroke()
-    ctx.strokeStyle=brandColor('ink-primary')
-    ctx.lineWidth=2.6
-    ctx.lineCap='round'
-    ctx.lineJoin='round'
-    if(type==='bike'){
-      for(const x of [14,34]){
-        ctx.beginPath();ctx.arc(x,30,6,0,Math.PI*2);ctx.stroke()
-      }
-      ctx.beginPath()
-      ctx.moveTo(14,30);ctx.lineTo(21,17);ctx.lineTo(27,30);ctx.lineTo(34,30);ctx.lineTo(28,13);ctx.lineTo(33,13)
-      ctx.moveTo(21,17);ctx.lineTo(31,18);ctx.moveTo(17,17);ctx.lineTo(23,17);ctx.stroke()
-    }else{
-      ctx.beginPath();ctx.arc(24,13,3,0,Math.PI*2);ctx.fillStyle=brandColor('ink-primary');ctx.fill()
-      ctx.beginPath();ctx.moveTo(24,19);ctx.lineTo(22,28);ctx.lineTo(17,35);ctx.moveTo(22,28);ctx.lineTo(29,35);ctx.moveTo(24,20);ctx.lineTo(31,25);ctx.moveTo(24,20);ctx.lineTo(17,24);ctx.stroke()
+  // Render the same SVGs used by the layer menu at twice their display resolution.
+  const markerImages = {stations:tugoMarker,crossings:crosswalkMarker}
+  for(const [id,url] of Object.entries(markerImages))el(id+'-legend').src=url
+  async function badge(id){
+    const icon=id+'-badge'
+    if(!map.hasImage(icon)){
+      const image=new Image()
+      image.src=markerImages[id]
+      await image.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=image.naturalWidth
+      canvas.height=image.naturalHeight
+      const ctx=canvas.getContext('2d')
+      ctx.drawImage(image,0,0)
+      map.addImage(icon,ctx.getImageData(0,0,canvas.width,canvas.height),{pixelRatio:2})
     }
-    map.addImage(id+'-badge',ctx.getImageData(0,0,48,48),{pixelRatio:2})
-    map.addLayer({id,type:'symbol',source:id,layout:{'icon-image':id+'-badge','icon-allow-overlap':true}})
+    map.addLayer({id,type:'symbol',source:id,layout:{
+      'icon-image':icon,
+      'icon-allow-overlap':false,
+      'icon-ignore-placement':false,
+      'icon-padding':2
+    }})
   }
   const loading=new Set()
   async function load(id){
@@ -175,10 +171,8 @@ export function layers(map,ready,notify){
         stationStatus=note.textContent=data.stale?'Cached stations · live counts unavailable':'Station counts as of '+new Date(data.captured_at).toLocaleTimeString()
         if(data.stale)for(const f of data.features)f.properties.bikes_available=f.properties.spots_available=null
         if(map.getSource(id))map.getSource(id).setData(data)
-        else{
-          source(id,data)
-          badge(id,'bike')
-        }
+        else source(id,data)
+        if(!map.getLayer(id))await badge(id)
       }
       if(id!=='stations'&&note.textContent==='Loading…')note.textContent=el('stations').checked?stationStatus:''
       toggle(id)
@@ -188,12 +182,12 @@ export function layers(map,ready,notify){
   for(const id of ['wards','thefts','stations'])el(id).onchange=()=>load(id)
   setInterval(()=>{if(el('stations').checked&&!document.hidden)load('stations')},300000)
   let activeGeometry
-  const crossingsReady=Promise.all([drawn,inventory]).then(([,data])=>{
+  const crossingsReady=Promise.all([drawn,inventory]).then(async([,data])=>{
     if(!data?.crossings?.features?.length)return null
     source('crossings',collection([]))
-    badge('crossings','crossing')
+    await badge('crossings')
     return data.crossings
-  })
+  }).catch(()=>{notify('Crossing markers unavailable. Try again later.');return null})
   async function refreshCrossings(){
     const data=await crossingsReady
     if(!data)return
