@@ -21,13 +21,13 @@
 @source "../web/shared/common.js";
 
 @theme {
-  --color-bg: var(--suave-surface-base);
-  --color-panel: var(--suave-surface-base);
-  --color-ink: var(--suave-ink-primary);
-  --color-ink-2: var(--suave-ink-secondary);
+  --color-bg: var(--swahveh-surface-base);
+  --color-panel: var(--swahveh-surface-base);
+  --color-ink: var(--swahveh-ink-primary);
+  --color-ink-2: var(--swahveh-ink-secondary);
   --color-ink-3: #9ca3af;
-  --color-line: var(--suave-border-hairline);
-  --color-inset: var(--suave-surface-elevated);
+  --color-line: var(--swahveh-border-hairline);
+  --color-inset: var(--swahveh-surface-elevated);
   --color-accent: #e8833a;
   /* the only real color: theft dots */
   --color-ua: #ab0520;
@@ -912,7 +912,7 @@ a {
   #route-summary { margin: 8px 0; }
 }
 
-/* suave. route planner. Scoped so the thefts frontend keeps its layout. */
+/* swah-veh route planner. Scoped so the thefts frontend keeps its layout. */
 .routes-app { background:#f7f9fa; color:#203b40; font-size:16px; }
 .routes-app [hidden] { display:none !important; }
 .ride-header { height:64px; flex:none; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 24px; border-bottom:1px solid #dce6e8; background:white; z-index:600; }

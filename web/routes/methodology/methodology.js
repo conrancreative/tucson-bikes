@@ -5,7 +5,7 @@
     el('version').textContent=m.version+(data.evaluation?' · Saved evaluation: '+data.evaluation:'');
     el('model-status').textContent=m.status==='experimental_uncalibrated'?'In testing':m.status.replaceAll('_',' ');
 
-    if(['beta.thomaspconran.com','suaveroutes.com','www.suaveroutes.com'].includes(location.hostname)){
+    if(['beta.thomaspconran.com','swahveh.com','www.swahveh.com','swah-veh.com','www.swah-veh.com'].includes(location.hostname)){
       const date=data.deployment?.deployed_at;
       el('deployment-date').textContent=date?'Deployed '+new Date(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Deployed · date unavailable';
     }

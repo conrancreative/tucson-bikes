@@ -1,6 +1,6 @@
 import {readTugo} from './tugo.mjs';
 import {HOST,samePassword,session,tester,owner,cookie} from './auth.mjs';
-const allowedOrigins=new Set(['https://'+HOST,'https://suaveroutes.com','https://www.suaveroutes.com']);
+const allowedOrigins=new Set(['https://'+HOST,'https://swahveh.com','https://www.swahveh.com','https://swah-veh.com','https://www.swah-veh.com']);
 const reads=new Set(['/tugo','/api/bike-routes','/api/route-methodology','/api/tugo-stations']);
 const routing=new Set(['/api/plan-route','/route']);
 const writes=new Set([...routing,'/api/product-feedback','/api/product-events']);
@@ -12,7 +12,7 @@ export function privateResponse(response){
  return safe;
 }
 function loginPage(error=''){
- return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>suave. · Beta access</title><style>body{font:16px/1.45 system-ui;margin:0;padding:24px;background:#F4EFE6;color:#0F3D34}main{max-width:360px;margin:12vh auto}input,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;margin:8px 0;border:1px solid #DCD4C4;border-radius:8px}button{background:#0F3D34;color:white}p{font-size:14px}</style><main><h1>suave.</h1><p>Enter your tester password to plan a ride.</p><form action="/login" method="post"><label for="password">Beta password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button>Continue</button></form><p role="status">'+error+'</p></main>',{headers:{'Content-Type':'text/html; charset=utf-8'}});
+ return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>swah-veh · Beta access</title><style>body{font:16px/1.45 system-ui;margin:0;padding:24px;background:#F4EFE6;color:#0F3D34}main{max-width:360px;margin:12vh auto}input,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;margin:8px 0;border:1px solid #DCD4C4;border-radius:8px}button{background:#0F3D34;color:white}p{font-size:14px}</style><main><h1>swah-veh</h1><p>Enter your tester password to plan a ride.</p><form action="/login" method="post"><label for="password">Beta password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button>Continue</button></form><p role="status">'+error+'</p></main>',{headers:{'Content-Type':'text/html; charset=utf-8'}});
 }
 export async function handle(request,env,services){
  const url=new URL(request.url),path=url.pathname;
@@ -30,7 +30,7 @@ export async function handle(request,env,services){
   if(!await samePassword(password,env.BETA_PASSWORD))return loginPage('That password did not match.');
   return new Response(null,{status:303,headers:{Location:'/routes/','Set-Cookie':cookie(await session(env.SESSION_SECRET))}});
  }
- const isBrandAsset=/^\/assets\/(?:suave-logo|favicon|apple-touch-icon|icon-192|icon-512|app-store-icon-1024)(?:-[\w-]+)?\.(?:svg|png|ico)$/.test(path)
+ const isBrandAsset=/^\/assets\/(?:swah-veh-logo|favicon|apple-touch-icon|icon-192|icon-512|app-store-icon-1024)(?:-[\w-]+)?\.(?:svg|png|ico)$/.test(path)
   ||/^\/assets\/manifest-[\w-]+\.json$/.test(path);
  const isAsset=assets.has(path)||isBrandAsset||/^\/assets\/[\w.-]+\.(js|css|woff2)$/.test(path);
  const research=path==='/research/'||path==='/api/research-summary';

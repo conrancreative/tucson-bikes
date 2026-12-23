@@ -11,11 +11,19 @@
       "custom_domain": true
     },
     {
-      "pattern": "suaveroutes.com",
+      "pattern": "swahveh.com",
       "custom_domain": true
     },
     {
-      "pattern": "www.suaveroutes.com",
+      "pattern": "www.swahveh.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "swah-veh.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.swah-veh.com",
       "custom_domain": true
     }
   ],
