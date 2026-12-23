@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" color="#0F3D34"><rect width="240" height="240" rx="30" fill="#F4EFE6"/><g transform="translate(0 20)" fill="none">
+  <title>Tucson Bikes javelina</title>
+  <g stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Open wheel rings leave clean stencil gaps around the legs. -->
+    <path d="M53 94 A38 38 0 1 0 90 124"/>
+    <path d="M187 94 A38 38 0 1 1 151 119"/>
+    <!-- Rounded back, bristles, muzzle and lower jaw. -->
+    <path d="M59 80 Q71 62 94 53 L111 46 L105 40 L123 34 L118 30 Q155 24 169 46 Q180 57 192 60 Q193 69 187 71 Q172 73 156 84 Q153 79 150 78"/>
+    <!-- Shoulder, hind leg and belly. -->
+    <path d="M67 73 Q66 85 65 94 Q64 101 58 106 L53 132 L69 115 Q94 109 99 89"/>
+    <path d="M96 98 Q112 105 132 93"/>
+    <!-- Foreleg and bicycle fork. -->
+    <path d="M128 85 Q135 98 150 101 Q165 107 187 132"/>
+    <path d="M156 84 Q170 93 177 108 L187 132"/>
+    <!-- Ear. -->
+    <path d="M151 45 Q144 40 138 43 Q138 50 145 53"/>
+  </g>
+  <g fill="currentColor">
+    <circle cx="53" cy="132" r="8"/>
+    <circle cx="187" cy="132" r="8"/>
+  </g>
+</g></svg>

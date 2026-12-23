@@ -8,6 +8,12 @@
   <link rel="stylesheet" href="../../../src/input.css">
   <meta name="theme-color" content="#145b68">
   <title>How routes are calculated · Tucson Bikes</title>
+  <link rel="icon" type="image/x-icon" sizes="32x32" href="/assets/favicon.ico?no-inline">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?no-inline">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?no-inline">
+<link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png?no-inline">
+<link rel="icon" type="image/png" sizes="1024x1024" href="/assets/app-store-icon-1024.png?no-inline">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?no-inline">
   <style>
     :root {
       font-family: system-ui, sans-serif;
@@ -383,8 +389,27 @@
 </head>
 
 <body class="routes-app methodology-page">
-  <header class="ride-header"><a class="ride-brand" href="../" aria-label="Tucson Bikes route planner"><span
-        aria-hidden="true">🚲</span><strong>Tucson Bikes</strong><span class="alpha-label">Beta</span></a></header>
+  <header class="ride-header"><a class="ride-brand" href="../" aria-label="Tucson Bikes route planner"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="38" height="32" color="#0F3D34" aria-hidden="true" fill="none">
+  <g stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Open wheel rings leave clean stencil gaps around the legs. -->
+    <path d="M53 94 A38 38 0 1 0 90 124"/>
+    <path d="M187 94 A38 38 0 1 1 151 119"/>
+    <!-- Rounded back, bristles, muzzle and lower jaw. -->
+    <path d="M59 80 Q71 62 94 53 L111 46 L105 40 L123 34 L118 30 Q155 24 169 46 Q180 57 192 60 Q193 69 187 71 Q172 73 156 84 Q153 79 150 78"/>
+    <!-- Shoulder, hind leg and belly. -->
+    <path d="M67 73 Q66 85 65 94 Q64 101 58 106 L53 132 L69 115 Q94 109 99 89"/>
+    <path d="M96 98 Q112 105 132 93"/>
+    <!-- Foreleg and bicycle fork. -->
+    <path d="M128 85 Q135 98 150 101 Q165 107 187 132"/>
+    <path d="M156 84 Q170 93 177 108 L187 132"/>
+    <!-- Ear. -->
+    <path d="M151 45 Q144 40 138 43 Q138 50 145 53"/>
+  </g>
+  <g fill="currentColor">
+    <circle cx="53" cy="132" r="8"/>
+    <circle cx="187" cy="132" r="8"/>
+  </g>
+</svg><strong>Tucson Bikes</strong><span class="alpha-label">Beta</span></a></header>
   <main><a href="../">Back to the route planner</a>
     <h1>How your bike route is chosen</h1>
     <p>The goal is to keep you on bike infrastructure as much as possible, with comfortable connections between it.

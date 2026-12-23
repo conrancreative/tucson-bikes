@@ -234,7 +234,7 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
   #sidebar #search {padding-bottom:12px}
   #sidebar #search header {min-height:56px}
   #sidebar #search h1 {font-size:22px}
-  #sidebar #search header svg:first-child {width:36px}
+  #sidebar #search header svg:first-child {width:38px}
   #sidebar #sidebar-toggle {display:flex;width:36px}
   #sidebar.sidebar-collapsed #sidebar-toggle svg {transform:rotate(180deg)}
   #sidebar.sidebar-collapsed #search {padding-bottom:12px}
