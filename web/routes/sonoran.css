@@ -141,7 +141,10 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 #summary-badges {display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;font-size:11px;font-weight:750}
 #summary-badges span {padding:5px 8px;border-radius:999px;background:var(--oatmeal);line-height:1.25}
 #summary-badges #low-stress {background:#E6F0EC;color:var(--pine)}
-#go {width:auto;min-width:82px;padding-inline:17px;margin:0;flex:none;background:var(--pine);color:#FFFFFF;font-size:19px}
+#go {width:auto;min-width:82px;padding-inline:17px;margin:0;flex:none;background:var(--swahveh-ink-primary);color:#FFFFFF;font-size:19px;border:1px solid transparent;cursor:pointer;transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+#go:enabled:hover {background:#165246}
+#go:disabled {background:var(--swahveh-surface-elevated);color:var(--swahveh-map-traffic)!important;border-color:var(--swahveh-border-hairline);cursor:not-allowed;opacity:1}
+@media(prefers-reduced-motion:reduce){#go{transition:none}}
 #body {flex:1;min-height:0;max-height:none;overflow-y:auto;padding-bottom:12px;overscroll-behavior:contain}
 #sheet[data-detent=peek] #body {visibility:hidden;pointer-events:none}
 #sheet[data-detent=half] .full-only {display:none}

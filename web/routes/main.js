@@ -69,7 +69,7 @@ function reset(){
   token=null
   results.replaceChildren()
   go.innerHTML=initial
-  go.disabled=false
+  go.disabled=!hasDestination()
   el('heading').textContent='Plan a ride'
   el('example').hidden=false
   notify()
@@ -89,7 +89,7 @@ function fit(){
 }
 const startRide=rideMode(map,notify,fit)
 const {getPoints,preview,clearPreview,hasDestination}=search(map,reset,notify,()=>routes.length>0,confirmed=>{
-  go.hidden=!confirmed
+  go.disabled=!confirmed
   if(confirmed)snap('half')
 })
 function select(i){
@@ -188,7 +188,7 @@ for(const b of document.querySelectorAll('[data-mode]')){
     if(preset===b.dataset.mode)return
     preset=b.dataset.mode
     for(const btn of b.parentNode.children)btn.setAttribute('aria-pressed',btn===b)
-    if(routes.length||go.disabled){reset();el('trip').requestSubmit()}
+    if(hasDestination()&&(routes.length||go.disabled)){reset();el('trip').requestSubmit()}
   }
 }
 el('trip').onsubmit=async e=>{
@@ -230,7 +230,7 @@ el('trip').onsubmit=async e=>{
     if(signal?.aborted)return
     reset()
     notify(error instanceof SyntaxError||error instanceof TypeError?'Routing unavailable. Try again shortly.':error.message)
-  }finally{if(!signal?.aborted)go.disabled=false}
+  }finally{if(!signal?.aborted)go.disabled=!hasDestination()}
 }
 initProductFeedback(()=>token?{token,routes,selected}:null)
 if(new URLSearchParams(location.search).get('plan')==='hop-shop')el('example').click()
