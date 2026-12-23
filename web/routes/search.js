@@ -50,7 +50,7 @@ export function search(map,reset,notify,hasRoute,onDestination){
     reset()
     close()
     points[i]=p
-    if(i===1&&(p?.xy||p?.gps))onDestination()
+    if(i===1)onDestination(Boolean(p?.xy||p?.gps))
     el('clear').hidden=!points.some(point=>point&&(point.xy||!point.gps))
     if(fields[i].value!==(p?.name||''))fields[i].value=p?.name||''
     markers[i]?.remove()
@@ -144,5 +144,5 @@ export function search(map,reset,notify,hasRoute,onDestination){
     for(const [i,p] of points.entries())if(p.gps&&!p.xy)await gps(i)
     return points.map(p=>p.xy)
   }
-  return {getPoints,preview,clearPreview}
+  return {getPoints,preview,clearPreview,hasDestination:()=>Boolean(points[1]?.xy||points[1]?.gps)}
 }

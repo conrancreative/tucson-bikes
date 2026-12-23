@@ -88,7 +88,10 @@ function fit(){
   map.fitBounds(bounds,{padding,maxZoom:17,duration:450})
 }
 const startRide=rideMode(map,notify,fit)
-const {getPoints,preview,clearPreview}=search(map,reset,notify,()=>routes.length>0,()=>snap('half'))
+const {getPoints,preview,clearPreview,hasDestination}=search(map,reset,notify,()=>routes.length>0,confirmed=>{
+  go.hidden=!confirmed
+  if(confirmed)snap('half')
+})
 function select(i){
   closePopup()
   clearPreview()
@@ -190,6 +193,7 @@ for(const b of document.querySelectorAll('[data-mode]')){
 }
 el('trip').onsubmit=async e=>{
   e.preventDefault()
+  if(!hasDestination())return
   if(routes.length)return startRide(routes[selected])
   snap('half')
   notify()

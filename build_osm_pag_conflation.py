@@ -255,7 +255,7 @@ def write_osm_facilities(output, graph):
             continue
         if edge['source']!='osm' and not edge.get('reviewed_facility') and edge['way_id'] not in links:
             continue
-        on_loop = edge['way_id'] in loop_ways and edge['highway'] == 'cycleway'
+        on_loop = edge['way_id'] in loop_ways and edge['category'] == 'shared_use_path'
         kind = 'Shared-Use Path' if on_loop else kinds.get(edge['category'])
         if not kind:
             continue

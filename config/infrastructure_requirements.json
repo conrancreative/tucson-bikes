@@ -36,7 +36,15 @@
   "campus_bicycle_ways": [16913084, 16913088, 529300886, 700341633],
   "paved_loop_spurs": [231404914],
   "reviewed_map_links": [924590883, 16900064, 50525553],
-  "rillito_loop_ways": [232239030, 70114887, 646098272, 32023360, 317296772, 317296773, 315702879, 315702878, 231945598, 231404936],
+  "rillito_loop_ways": [232239030, 70114887, 646098272, 32023360, 317296772, 317296773, 315702879, 315702878, 231945598, 231404936, 975491418, 236155524, 772263206, 975491414],
+  "dodge_loop_access": {
+    "county_trail_id": 1136,
+    "evidence": "OPEN, HARD, BIKE=Y County Rillito River Park trail crosses the marked at-grade Dodge Boulevard crosswalk and joins the east paved Loop. Preserve exact shared crossing and sidewalk nodes.",
+    "ways": {
+      "772263206": [7209539290, 7209539293, 9027173176],
+      "975491414": [9027173176, 5730541794]
+    }
+  },
   "campbell_plaza_access": {
     "evidence": "PAG 5804 and 5990 ramps meet the east sidewalk. Walk bicycles between ramps and the plaza driveway. PAG 7903 follows the separate Campbell roadway. Cactus PAG 7844 ends on the south bank. Cross east via Country Club Bridge.",
     "walk": {

@@ -150,3 +150,22 @@ class ValhallaTests(unittest.TestCase):
                     self.assertIn('Rillito River Path', str(leg['maneuvers']))
                 if a in (south, north) and b in (south, north):
                     self.assertTrue(any(m['travel_mode'] == 'pedestrian' for m in leg['maneuvers']))
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_dodge_south_bank_loop_connection(self):
+        west = (-110.925167, 32.272265)
+        east = (-110.914276, 32.270515)
+        allen = (-110.926822, 32.27589)
+        hop = (-110.9135474, 32.2658946)
+        for a, b in [(west, east), (east, west), (allen, hop)]:
+            with self.subTest(start=a, finish=b):
+                result = router.route({'preset': 'lowest',
+                                       'locations': [dict(lon=x, lat=y) for x, y in (a, b)]}, port=8002)
+                leg = result['trip']['legs'][0]
+                coordinates = router.coordinates(leg['shape'])
+                names = ' '.join(m['instruction'] for m in leg['maneuvers'])
+                self.assertNotIn('Kleindale', names)
+                self.assertNotIn('Walnut', names)
+                for lon, lat in [(-110.918718, 32.270614), (-110.914331, 32.270429)]:
+                    self.assertTrue(any(abs(x-lon) < .00015 and abs(y-lat) < .00015
+                                        for x, y in coordinates), (lon, lat))

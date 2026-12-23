@@ -785,6 +785,8 @@ def build(connection, raw_scope=SCOPE):
     corridors = {}
     walks = set()
     plaza = {}
+    dodge = set()
+    dodge_trail = None
     campus = set()
     spurs = set()
     if regional:
@@ -797,6 +799,9 @@ def build(connection, raw_scope=SCOPE):
             for way, chain in requirements['campbell_plaza_access'][mode].items():
                 for a, b in zip(chain, chain[1:]):
                     plaza[int(way), a, b] = mode
+        dodge_review = requirements['dodge_loop_access']
+        dodge = {(int(way), a, b) for way, chain in dodge_review['ways'].items()
+                 for a, b in zip(chain, chain[1:])}
         campus = set(requirements['campus_bicycle_ways'])
         spurs = set(requirements['paved_loop_spurs'])
         hawk = requirements['euclid_hawk']
@@ -806,6 +811,15 @@ def build(connection, raw_scope=SCOPE):
                      for way_id in review['osm_way_ids']}
     with connection.cursor() as cursor:
         verify_local(cursor)
+        if dodge:
+            cursor.execute("""select properties, st_asbinary(st_transform(geom,32612))
+                from osm_pag_conflation.loop_trails where objectid=%s""",
+                (dodge_review['county_trail_id'],))
+            record = cursor.fetchone()
+            if not record or any(record[0].get(k) != v for k,v in
+                                 {'STATUS':'OPEN','SURFACE':'HARD','BIKE':'Y','LOOP':'Y'}.items()):
+                raise ValueError('Recheck open paved Dodge Loop source')
+            dodge_trail = from_wkb(bytes(record[1])).buffer(6)
         project_overrides=load_edge_overrides(cursor)
         cursor.execute("select source_sha256,extract_sha256,source_timestamp,st_asbinary(st_transform(study_area,32612)) from osm_network_snapshots where scope_key=%s", (raw_scope,))
         source_hash, extract_hash, timestamp, area_wkb = cursor.fetchone()
@@ -1040,6 +1054,16 @@ def build(connection, raw_scope=SCOPE):
             if review and (tags.get('name') != review['name'] or kind not in ROADS
                            or (review['facility'] == 'Separated Bike Lane' and tags.get('cycleway:both') != 'track')):
                 raise ValueError(f'Recheck corridor way {identifier}')
+            dodge_link = (identifier, a, b) in dodge
+            if dodge_link:
+                if (kind != 'footway' or tags.get('footway') not in ('crossing','sidewalk')
+                        or 'bicycle' in tags or not spatial_candidate({**tags,'bicycle':'yes'})
+                        or tags.get('foot','yes') != 'yes'
+                        or not dodge_trail.covers(line)):
+                    raise ValueError(f'Recheck Dodge Loop connection {identifier}')
+                matches.append({'objectid': 1000000000 + dodge_review['county_trail_id'],
+                                'facility_type': 'Shared-Use Path',
+                                'method': 'reviewed_county_loop_connection'})
             access_link = plaza.get((identifier, a, b))
             if access_link:
                 expected = 'footway' if access_link == 'walk' else 'service'
@@ -1070,6 +1094,8 @@ def build(connection, raw_scope=SCOPE):
             agency_used.update(m["objectid"] for m in matches if m["objectid"]>0)
             # Field-reviewed projects are keyed to explicit edges, never proximity.
             reviewed_tags = {**tags,'bicycle':'yes'} if project and kind=='footway' and 'bicycle' not in tags else tags
+            if dodge_link:
+                reviewed_tags = {**tags, 'bicycle': 'yes'}
             if identifier in spurs and (kind != 'cycleway' or tags.get('surface') != 'asphalt'
                                         or tags.get('bicycle') not in ('yes', 'designated')):
                 raise ValueError(f'Recheck paved Loop spur {identifier}')
@@ -1084,6 +1110,8 @@ def build(connection, raw_scope=SCOPE):
                 # original sidewalk/crossing subtype for dismount export.
                 reviewed_tags.pop('footway', None)
             state, reason = edge_status(reviewed_tags, effective_matches, [tagged_nodes.get(a, {}), tagged_nodes.get(b, {})], osm_routes[identifier])
+            if dodge_link and state != 'supported':
+                raise ValueError(f'Blocked Dodge Loop access {identifier}: {reason}')
             if direction_review:
                 state, reason = "review", direction_review
             for node, point, metric in zip((a,b),coordinate_pair,metric_pair):
@@ -1109,6 +1137,8 @@ def build(connection, raw_scope=SCOPE):
                               "meters": round(meters, 3), "status": state, "reason": reason,
                               "direction_resolved": not direction_review, "tags": tags,
                               "agency_matches": matches, "evidence": evidence})
+                if dodge_link:
+                    edges[-1]['dodge_loop_access'] = True
                 if access_link:
                     edges[-1]['plaza_access'] = access_link
                 if review and not project:
@@ -1125,6 +1155,10 @@ def build(connection, raw_scope=SCOPE):
         if way_index and way_index % 10000 == 0:
             print(f"Inspected {way_index:,} source ways", flush=True)
     if regional:
+        actual_dodge = {(e['way_id'],e['from'],e['to']) for e in edges
+                        if e.get('dodge_loop_access') and e['status']=='supported' and e['direction_resolved']}
+        if actual_dodge != dodge | {(way,b,a) for way,a,b in dodge}:
+            raise ValueError('Recheck Dodge Loop crossing directions and connectivity')
         connected = {(e['way_id'], e['from'], e['to']) for e in edges
                      if e.get('plaza_access') and e['status'] in ('supported', 'ordinary_street_pending')}
         if not plaza.keys() <= connected:
