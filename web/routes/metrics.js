@@ -24,10 +24,10 @@ export const meters=(a,b)=>Math.hypot(...vector(a,b))
 export function stress(p){
   // The requested green project highlight is display-only. Keep the source facility intact.
   if(p.source==='project_override'&&p.source_id==='0cf9e397-190c-5c2a-b6a7-1ac7a5783995')return 'path'
+  if(p.source==='county_loop'&&['Shared-Use Path','Loop soft-surface trail'].includes(p.facility_type))return 'loop'
   if(['Shared-Use Path','Separated Bike Lane'].includes(p.facility_type))return 'path'
   if(['Bike Boulevard','Enhanced Bike Route'].includes(p.facility_type))return 'boulevard'
   if(p.facility_type==='Loop access review')return
-  if(p.source==='county_loop'&&p.facility_type==='Loop soft-surface trail')return 'path'
   if(p.facility_description==='Shared Lane Markings'||/\b(speedway|broadway)\b/i.test(p.street))return 'traffic'
   if(['Bike Lane','Bike Lane - Frontage Road'].includes(p.facility_type))return 'lane'
   if(['Bike lane on busy road','Shared lane (mixed traffic)','Bike Route'].includes(p.facility_type))return 'traffic'
@@ -35,7 +35,7 @@ export function stress(p){
 export function corridorIndex(features,all=false){
   const segments=[]
   for(const {properties:p,geometry:g} of features){
-    if(!all&&p.facility_type!=='Bike Boulevard'&&!(p.source==='county_loop'&&stress(p)==='path'))continue
+    if(!all&&p.facility_type!=='Bike Boulevard'&&!(p.source==='county_loop'&&stress(p)==='loop'))continue
     for(const line of g.type==='LineString'?[g.coordinates]:g.coordinates){
       for(let i=1;i<line.length;i++){
         const a=line[i-1],b=line[i],v=vector(a,b)
@@ -47,7 +47,7 @@ export function corridorIndex(features,all=false){
 }
 export function breakdown(line,index){
   let total=0
-  const lengths={path:0,boulevard:0,lane:0,traffic:0}
+  const lengths={loop:0,path:0,boulevard:0,lane:0,traffic:0}
   for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],len=meters(a,b),count=Math.ceil(len/15)
     const [dx,dy]=vector(a,b)
@@ -61,7 +61,7 @@ export function breakdown(line,index){
         const [px,py]=vector(a,[x,y]),t=Math.max(0,Math.min(1,(px*u+py*v)/(u*u+v*v)))
         return Math.hypot(px-u*t,py-v*t)<12
       })
-      const kind=['path','boulevard','lane','traffic'].find(k=>aligned.some(s=>s.kind===k))||'traffic'
+      const kind=['loop','path','boulevard','lane','traffic'].find(k=>aligned.some(s=>s.kind===k))||'traffic'
       lengths[kind]+=len/count
     }
   }

@@ -103,7 +103,8 @@ export function search(map,reset,notify){
   el('search').onkeydown=e=>{if(e.key==='Escape')close()}
   map.on('click',e=>{
     if(document.body.classList.contains('riding'))return
-    if(map.getLayer('stations')&&map.queryRenderedFeatures(e.point,{layers:['stations']}).length)return
+    const badges=['stations','crossings'].filter(id=>map.getLayer(id))
+    if(badges.length&&map.queryRenderedFeatures(e.point,{layers:badges}).length)return
     fields.forEach(f=>f.blur())
     pin(active,e.lngLat.toArray())
   })

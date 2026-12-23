@@ -14,7 +14,7 @@ export function layers(map,ready,notify){
   const source=(id,data)=>map.addSource(id,{type:'geojson',data})
   const toggle=id=>map.setLayoutProperty(id,'visibility',el(id).checked?'visible':'none')
   const network=()=>{
-    for(const id of ['traffic','lane','boulevard','path','lane-halo','boulevard-halo','path-halo'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',el('network').checked?'visible':'none')
+    for(const id of ['traffic','lane','boulevard','path','loop'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',el('network').checked?'visible':'none')
     el('legend').hidden=!el('network').checked
   }
   el('network').onchange=network
@@ -34,21 +34,45 @@ export function layers(map,ready,notify){
     }
     source('streets',collection(features))
     const before=map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
-    for(const [id,color,w,halo] of [['traffic','#7D8785',2,0],['lane','#E09F1F',3,1],['boulevard','#2A7B76',4,1.5],['path','#0F3D34',5,1.5]]){
-      const filter=['==',['get','kind'],id]
-      if(halo){
-        line(id+'-halo','streets','#FFFFFF',w+2*halo)
-        map.setFilter(id+'-halo',filter)
-        map.moveLayer(id+'-halo',before)
-      }
-      line(id,'streets',color,w,id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.75}:{})
-      map.setFilter(id,filter)
+    const width=['interpolate',['linear'],['zoom'],11,2,14,3,16,4.5]
+    for(const [id,color] of [['traffic','#8B9593'],['lane','#D98A1C'],['boulevard','#2A7B76'],['path','#0F3D34'],['loop','#6D4C9F']]){
+      line(id,'streets',color,width,id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.55}:{'line-opacity':.84})
+      map.setFilter(id,['==',['get','kind'],id])
       map.moveLayer(id,before)
     }
     network()
   })
   let theftData
   const thefts=()=>theftData??=reports().catch(e=>{theftData=null;throw e})
+  function badge(id,type){
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=48
+    const ctx=canvas.getContext('2d')
+    ctx.beginPath()
+    ctx.arc(24,24,20,0,Math.PI*2)
+    ctx.fillStyle=type==='bike'?'#F4EFE6':'#F9E2A3'
+    ctx.fill()
+    ctx.strokeStyle=type==='bike'?'#2A7B76':'#0F3D34'
+    ctx.lineWidth=3
+    ctx.stroke()
+    ctx.strokeStyle='#0F3D34'
+    ctx.lineWidth=2.6
+    ctx.lineCap='round'
+    ctx.lineJoin='round'
+    if(type==='bike'){
+      for(const x of [14,34]){
+        ctx.beginPath();ctx.arc(x,30,6,0,Math.PI*2);ctx.stroke()
+      }
+      ctx.beginPath()
+      ctx.moveTo(14,30);ctx.lineTo(21,17);ctx.lineTo(27,30);ctx.lineTo(34,30);ctx.lineTo(28,13);ctx.lineTo(33,13)
+      ctx.moveTo(21,17);ctx.lineTo(31,18);ctx.moveTo(17,17);ctx.lineTo(23,17);ctx.stroke()
+    }else{
+      ctx.beginPath();ctx.arc(24,13,3,0,Math.PI*2);ctx.fillStyle='#0F3D34';ctx.fill()
+      ctx.beginPath();ctx.moveTo(24,19);ctx.lineTo(22,28);ctx.lineTo(17,35);ctx.moveTo(22,28);ctx.lineTo(29,35);ctx.moveTo(24,20);ctx.lineTo(31,25);ctx.moveTo(24,20);ctx.lineTo(17,24);ctx.stroke()
+    }
+    map.addImage(id+'-badge',ctx.getImageData(0,0,48,48),{pixelRatio:2})
+    map.addLayer({id,type:'symbol',source:id,layout:{'icon-image':id+'-badge','icon-allow-overlap':true}})
+  }
   async function load(id){
     await drawn
     if(map.getLayer(id)&&(!el(id).checked||id!=='stations'))return toggle(id)
@@ -64,6 +88,15 @@ export function layers(map,ready,notify){
         source(id,collection(points.map(coordinates=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates}}))))
         map.addLayer({id,type:'heatmap',source:id,paint:{'heatmap-radius':26,'heatmap-opacity':.7,
           'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,240,207,0)',.2,'#ffc473',.55,'#e6502b',1,'#821039']}},'alternates')
+      }else if(id==='crossings'){
+        const data=(await inventory)?.crossings
+        if(!data?.features?.length)throw Error('Crossings unavailable')
+        source(id,data)
+        badge(id,'crossing')
+        map.on('click',id,e=>{
+          const {properties:p,geometry:g}=e.features[0]
+          new Popup().setLngLat(g.coordinates).setText([p.SignalType||'Push-button crossing',p.Street,p.Intersecti].filter(Boolean).join(' · ')).addTo(map)
+        })
       }else{
         let data
         try{data=await json('/tugo')}catch{data=(await inventory)?.stations;if(!data)throw Error();data.stale=true}
@@ -72,7 +105,7 @@ export function layers(map,ready,notify){
         if(map.getSource(id))map.getSource(id).setData(data)
         else{
           source(id,data)
-          map.addLayer({id,type:'circle',source:id,paint:{'circle-radius':7,'circle-color':'#0F3D34','circle-stroke-color':'white','circle-stroke-width':2}})
+          badge(id,'bike')
           map.on('click',id,e=>{
             const {properties:p,geometry:g}=e.features[0]
             new Popup().setLngLat(g.coordinates).setText(p.name+' · '+(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' docks').addTo(map)
@@ -83,7 +116,7 @@ export function layers(map,ready,notify){
       toggle(id)
     }catch{el(id).checked=false;note.textContent='Layer unavailable. Try again later.'}
   }
-  for(const id of ['wards','thefts','stations'])el(id).onchange=()=>load(id)
+  for(const id of ['wards','thefts','stations','crossings'])el(id).onchange=()=>load(id)
   setInterval(()=>{if(el('stations').checked&&!document.hidden)load('stations')},300000)
   el('key').innerHTML=el('legend').innerHTML
   return {index,thefts,drawn}

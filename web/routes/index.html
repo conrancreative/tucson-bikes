@@ -11,11 +11,13 @@
 <body>
 <main>
 <div id="map" aria-label="Tucson bicycle network"></div>
+<div id="sidebar">
 <section id="search" class="card">
 <header class="flex items-center gap-2">
 <svg viewBox="0 0 54 40" width="48" aria-hidden="true"><circle cx="31" cy="15" r="12" fill="#E09F1F"/><path d="M1 32 19 12 32 25 41 17 53 32Z" fill="#2A7B76"/><path d="M0 32 14 23 30 32 44 25 54 32V36H0" fill="#0F3D34"/><path d="M11 31V5m0 13q-7 0-7-6V9m7 5q6 0 6-6V6" stroke="#0F3D34" stroke-width="4" stroke-linecap="round" fill="none"/></svg>
 <h1>Tucson Bikes</h1><span class="badge">Beta</span>
 <button id="open-feedback" class="ml-auto" aria-label="Give feedback" title="Give feedback"><i data-lucide="message-square-text"></i></button>
+<button id="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
 </header>
 <button id="search-summary" hidden aria-expanded="false"><i data-lucide="map-pin"></i><span></span><i data-lucide="chevron-down"></i></button>
 <form id="trip" autocomplete="off">
@@ -28,11 +30,6 @@
 <div id="suggest" hidden></div>
 <p id="notice" role="status" hidden></p>
 </section>
-<div id="tools">
-<button id="layers" aria-label="Map layers" title="Map layers"><i data-lucide="layers"></i></button>
-<button id="locate" aria-label="Use current location" title="Use current location"><i data-lucide="locate-fixed"></i></button>
-<div id="zoom"><button aria-label="Zoom in" id="plus"><i data-lucide="plus"></i></button><button aria-label="Zoom out" id="minus"><i data-lucide="minus"></i></button></div>
-</div>
 <aside id="sheet" class="card" data-detent="half">
 <button id="handle" aria-expanded="true" aria-controls="body"><span class="grabber"></span><span class="sr-only" id="heading">Plan a ride</span></button>
 <div id="sheet-summary"><div id="ride-summary"><strong id="summary-time">Plan a ride</strong><div id="summary-badges" hidden><span id="low-stress"></span><span id="risk"></span></div></div><button id="go" class="cta" form="trip">Find routes</button></div>
@@ -41,7 +38,7 @@
 <button data-mode="lowest" aria-pressed="true">Lowest Stress</button><button data-mode="balanced">Balanced</button><button data-mode="fastest">Fastest</button>
 </div>
 <div id="results"></div>
-<div class="stress-key" aria-label="Stress breakdown legend"><span>Paths</span><span>Boulevards</span><span>Lanes</span><span>Other roads</span></div>
+<div class="stress-key" aria-label="Stress breakdown legend"><span>Loop</span><span>Protected / paths</span><span>Boulevards</span><span>Lanes</span><span>Other roads</span></div>
 
 <div class="flex justify-between items-center text-sm"><button id="example">Try an example</button><button id="clear">Clear</button><a href="./methodology/" target="_blank" rel="noopener">How it works</a></div>
 <section id="options" class="full-only"><h2>Map layers</h2>
@@ -49,15 +46,23 @@
 <div id="key"></div>
 <label>Bike Theft Hotspots<input type="checkbox" id="thefts"></label>
 <label>Live TuGo Stations<input type="checkbox" id="stations"></label>
+<label>Push-Button Crossings<input type="checkbox" id="crossings"></label>
 <label>Ward boundaries<input type="checkbox" id="wards"></label>
 <p id="layer-note" role="status"></p>
-<p>Green includes open soft-surface Loop trails. The reviewed N Dodge project is highlighted in green. Its source lists a bike lane without confirmed separation.</p>
+<p>Purple includes open soft-surface Loop trails. The reviewed N Dodge project is highlighted in green. Its source lists a bike lane without confirmed separation.</p>
 <p>Reported thefts within ¼ mile over the past year indicate nearby activity. Individual risk varies. Check signs and crossings before riding.</p>
 <p>Search by Photon · Terrain by Mapzen / AWS</p>
 <p>Data sources · Stress bars estimate route alignment with mapped facilities. Slate includes unmatched streets. PAG, OpenStreetMap, Pima County, Tucson Police and UAPD, TuGo. <a href="./methodology/">Methodology</a></p></section>
 </div>
 </aside>
-<div id="legend" class="card"><span>Paths & protected</span><span>Bike boulevards</span><span>Bike lanes</span><span>More traffic</span></div>
+</div>
+<div id="tools">
+<button id="layers" aria-label="Map layers" title="Map layers"><i data-lucide="layers"></i></button>
+<button id="locate" aria-label="Use current location" title="Use current location"><i data-lucide="locate-fixed"></i></button>
+<div id="zoom"><button aria-label="Zoom in" id="plus"><i data-lucide="plus"></i></button><button aria-label="Zoom out" id="minus"><i data-lucide="minus"></i></button></div>
+</div>
+
+<div id="legend" class="card"><span>The Loop</span><span>Protected lanes & paths</span><span>Bike boulevards</span><span>Striped bike lanes</span><span>More traffic</span></div>
 <section id="turn" hidden><span id="turn-arrow" aria-hidden="true">↑</span><div><strong></strong><p></p></div></section><section id="ride-controls" class="card" hidden><button id="recenter"><i data-lucide="locate-fixed"></i> Recenter</button><button id="stop">End</button></section>
 </main>
 

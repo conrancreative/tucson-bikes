@@ -80,7 +80,7 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 .riding #map .maplibregl-ctrl-bottom-right{bottom:var(--bottom)}
 .riding :is(#search,#sheet,#tools,#legend,.endpoint){display:none}
 #map .maplibregl-ctrl-bottom-right{bottom:calc(var(--panel,225px) + var(--bottom))}
-@media(min-width:760px){
+@media(min-width:768px){
  :root{--edge:24px;--top:24px}
  #search,#sheet{width:380px;padding-inline:19px}
  #search{padding-bottom:18px}
@@ -93,10 +93,10 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
  #legend{display:flex;gap:22px;right:24px;bottom:38px;padding:14px 18px}
  #map .maplibregl-ctrl-bottom-right,.riding #map .maplibregl-ctrl-bottom-right{bottom:0}
 }
-@media(max-height:540px) and (max-width:759px){#search header{display:none}#search{padding-top:8px}#tools{top:135px}#body{max-height:31dvh}}
+@media(max-height:540px) and (max-width:767px){#search header{display:none}#search{padding-top:8px}#tools{top:135px}#body{max-height:31dvh}}
 [hidden]{display:none!important}
 
-@media(max-width:759px){
+@media(max-width:767px){
  .cards{display:flex;position:relative;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
  #results .cards button{flex:0 0 88%;scroll-snap-align:start;margin-bottom:4px}
  #results .cards button:only-child{flex-basis:100%}
@@ -172,7 +172,7 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 #ride-controls button {padding:0 20px;min-height:48px}
 #stop {background:var(--pine);color:#fff;border-radius:12px}
 .riding #map .maplibregl-ctrl-bottom-right {bottom:calc(var(--bottom) + 74px)}
-@media(min-width:760px){
+@media(min-width:768px){
   #sheet {width:390px}
   #search {width:390px}
   #sheet[data-detent=full] {height:min(85dvh,calc(100dvh - var(--search,170px) - 48px))}
@@ -186,3 +186,88 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 .stress-key span:nth-child(3)::before{background:var(--gold)}
 .stress-key span:nth-child(4)::before{background:var(--slate)}
 #results:empty+.stress-key{display:none}
+
+/* Compact comparison, shared by the sidebar and mobile sheet. */
+:root {--purple:#6D4C9F;--lane:#D98A1C;--slate:#8B9593}
+#sidebar {display:contents}
+#sidebar-toggle {display:none}
+#legend,#key {gap:9px}
+:is(#legend,#key) span:before {border:0;border-top:3px solid var(--purple)}
+:is(#legend,#key) span:nth-child(2):before {border-top:3px solid var(--pine)}
+:is(#legend,#key) span:nth-child(3):before {border-top:3px solid var(--teal)}
+:is(#legend,#key) span:nth-child(4):before {border-top:3px solid var(--lane)}
+:is(#legend,#key) span:nth-child(5):before {border-top:3px dashed var(--slate)}
+#results .cards {display:grid;gap:5px;overflow:visible}
+#results .cards button {width:100%;margin:0;padding:6px 9px;border:1px solid var(--hairline);border-radius:10px;min-height:0}
+#results .cards button[aria-current=true] {border:1px solid var(--pine);box-shadow:inset 0 0 0 1px var(--pine)}
+#results .route-row {display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px}
+#results .route-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#results .route-row strong {display:block;white-space:nowrap;font-size:13px;letter-spacing:-.015em}
+#results .route-meta {display:flex;align-items:center;gap:4px;font-size:11px;white-space:normal}
+.route-meta span+span::before {content:"· ";margin-right:2px}
+.stress-bar {height:4px;margin-top:4px}
+.stress-bar .loop {background:var(--purple)}
+.stress-bar .lane {background:var(--lane)}
+.stress-key span:nth-child(1)::before {background:var(--purple)}
+.stress-key span:nth-child(2)::before {background:var(--pine)}
+.stress-key span:nth-child(3)::before {background:var(--teal)}
+.stress-key span:nth-child(4)::before {background:var(--lane)}
+.stress-key span:nth-child(5)::before {background:var(--slate)}
+#results .cards {margin-top:8px}
+.directions h2 {font-size:17px;margin:10px 0 4px}
+.directions li {font-size:13px}
+#sheet[data-detent=half] .directions ol {display:none}
+@media(max-width:767px){
+  #sheet[data-detent=half] #sheet-summary {padding-bottom:7px}
+  #sheet[data-detent=half] #summary-badges {margin-top:3px}
+  #sheet[data-detent=half] #handle {min-height:26px;height:26px}
+  #sheet[data-detent=half] #summary-time {font-size:20px}
+  #sheet[data-detent=half] #summary-badges span {padding:3px 6px}
+  #sheet[data-detent=half] #prefs button {min-height:32px}
+  #sheet[data-detent=half] .stress-key {display:none}
+}
+@media(min-width:768px){
+  #sidebar {
+    position:absolute;top:16px;left:16px;width:390px;max-height:calc(100dvh - 2rem);
+    display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;
+    background:rgb(244 239 230 / 95%);border:1px solid var(--hairline);border-radius:24px;
+    box-shadow:0 8px 28px rgb(15 61 52 / 12%);backdrop-filter:blur(12px);z-index:5;
+  }
+  #sidebar :is(#search,#sheet) {
+    position:static;width:auto;height:auto!important;max-height:none;flex:none;
+    border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;
+    padding-inline:16px;overflow:visible;transition:none;
+  }
+  #sidebar #search {padding-bottom:12px}
+  #sidebar #search header {min-height:56px}
+  #sidebar #search h1 {font-size:22px}
+  #sidebar #search header svg:first-child {width:36px}
+  #sidebar #sidebar-toggle {display:flex;width:36px}
+  #sidebar.sidebar-collapsed #sidebar-toggle svg {transform:rotate(180deg)}
+  #sidebar.sidebar-collapsed #search {padding-bottom:0}
+  #sidebar.sidebar-collapsed :is(#trip,#search-summary,#suggest,#notice,#sheet,#open-feedback) {display:none}
+  #sidebar.sidebar-collapsed {width:270px}
+  #sidebar #handle {display:none}
+  #sidebar #body {visibility:visible;pointer-events:auto;max-height:none;overflow:visible;flex:none}
+  #sidebar #sheet .full-only,#sidebar #sheet .directions ol {display:block}
+  #sidebar #sheet-summary {border-top:1px solid var(--hairline);padding-top:12px;padding-bottom:10px}
+  #sidebar #summary-time {font-size:21px}
+  #sidebar #prefs {position:static}
+  #sidebar #results .cards {margin-top:6px}
+  #tools {top:16px}
+  #legend {display:grid;grid-template-columns:1fr;gap:7px;bottom:30px;right:16px;font-size:12px;padding:11px 14px}
+  .riding #sidebar {display:none}
+}
+@media(min-width:768px){
+  #sidebar #sheet[data-detent=peek] #body {visibility:visible;pointer-events:auto}
+  #sidebar #sheet[data-detent=half] .full-only,#sidebar #sheet[data-detent=half] .directions ol {display:block}
+}
+@media(min-width:768px){
+  #sidebar #search {
+    position:sticky;top:0;z-index:3;
+    background:var(--cotton);
+    border-radius:24px 24px 0 0;
+  }
+  #sidebar #options {scroll-margin-top:calc(var(--search,115px) + 12px)}
+  #sidebar.sidebar-collapsed #search {border-radius:24px}
+}
