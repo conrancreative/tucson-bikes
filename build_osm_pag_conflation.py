@@ -223,7 +223,7 @@ def verify_open_sources(connection, graph):
 def verify_reviewed_corridors(graph, config):
     """Fail before publishing if a reviewed way disappears or loses its classification."""
     classes = {'Bike Boulevard': 'bike_boulevard', 'Separated Bike Lane': 'separated_bike_lane',
-               'Bike Route': 'signed_bike_route', 'Shared-Use Path': 'shared_use_path'}
+               'Bike Route': 'signed_bike_route', 'Bike Lane': 'bike_lane', 'Shared-Use Path': 'shared_use_path'}
     expected = {way: review['facility'] for review in config['reviewed_corridors']
                 for way in [*review['ways'], *map(int, review.get('partial', {}))]}
     expected.update({way: 'Shared-Use Path' for way in

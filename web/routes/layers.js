@@ -42,7 +42,7 @@ export function layers(map,ready,notify){
     if(!data)return null
     const features=data.routes.features
     const reviewed=new Set(features.filter(({properties:p})=>
-      p.source==='reviewed_corridor'&&p.facility_type==='Bike Boulevard'
+      p.source==='reviewed_corridor'&&p.facility_type==='Bike Lane'
     ).map(f=>f.properties.source_id))
     if(!reviewed.has('377922841')||!reviewed.has('112752339'))return features
     return features.filter(f=>![7680,7681,7682,7683].includes(f.id))

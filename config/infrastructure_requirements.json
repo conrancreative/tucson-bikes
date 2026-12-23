@@ -22,9 +22,9 @@
     },
     {
       "name": "North Tucson Boulevard",
-      "facility": "Bike Boulevard",
+      "facility": "Bike Lane",
       "ways": [377922841, 112752339],
-      "evidence": "PAG 7680–7683, Prince to the asphalt spur. Shared traffic, excluding same-name side streets."
+      "evidence": "December 22 user-reviewed bike lane classification, Prince to the asphalt spur. PAG 7680–7683 reports Bike Route and OSM has shared markings; retain raw source evidence. Exclude same-name side streets."
     },
     {
       "name": "North 4th Avenue",

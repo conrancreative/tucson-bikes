@@ -267,3 +267,27 @@ class ReviewedCrossingTests(unittest.TestCase):
         # No track markup on the commercial tram / shared-lane section.
         for way in [40342816, 448789588, 869767612]:
             self.assertNotIn('Separated Bike Lane', facilities[way])
+
+    @unittest.skipUnless(os.getenv('RUN_CONFLATION_TESTS') == '1', 'Requires local regional export')
+    def test_north_tucson_boulevard_uses_striped_lane_tags(self):
+        import csv
+        import json
+        root = Path.home()/'.local/share/tucson-bikes/osrm/tucson-loop-conflation'
+        originals = {'377922841', '112752339'}
+        with (root/'bucket1_tag_overrides.csv').open() as stream:
+            rows = [row for row in csv.DictReader(stream) if row['osm_way_id'] in originals]
+        self.assertEqual({row['osm_way_id'] for row in rows}, originals)
+        exported = {int(row['export_way_id']) for row in rows}
+        verified = set()
+        for way in osmium.FileProcessor(str(root/'network.osm.pbf'), osmium.osm.WAY):
+            if way.id in exported:
+                self.assertEqual(way.tags.get('cycleway'), 'lane')
+                self.assertEqual(way.tags.get('tucson:facility'), 'bike_lane')
+                self.assertIsNone(way.tags.get('bicycle_road'))
+                verified.add(way.id)
+        self.assertEqual(verified, exported)
+        # The map export must classify the same reviewed ways as bike lanes.
+        features = json.loads((root/'osm_facilities.geojson').read_text())['features']
+        corridor = [f['properties'] for f in features if f['properties']['source_id'] in originals]
+        self.assertEqual({p['source_id'] for p in corridor}, originals)
+        self.assertTrue(all(p['facility_type'] == 'Bike Lane' for p in corridor))
