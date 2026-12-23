@@ -13,10 +13,26 @@ function mapPopup(map,coordinates,name,description){
   const detail=document.createElement('small')
   detail.textContent=description
   content.append(title,detail)
-  new Popup().setLngLat(coordinates).setDOMContent(content).addTo(map)
+  return new Popup({closeOnClick:false}).setLngLat(coordinates).setDOMContent(content).addTo(map)
 }
 export function layers(map,ready,notify){
-  let stationStatus=''
+  let stationStatus='',popup
+  function closePopup(){popup?.remove();popup=null}
+  function inspect(feature,lngLat){
+    const p=feature.properties
+    closePopup()
+    if(feature.layer.id==='stations'){
+      popup=mapPopup(map,feature.geometry.coordinates,p.name,(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' open docks')
+    }else if(feature.layer.id==='crossings'){
+      const intersection=[p.Street,p.Intersecti].filter(Boolean).join(' & ')
+      popup=mapPopup(map,feature.geometry.coordinates,intersection||'Mapped crossing',p.SignalType?'Crossing type · '+p.SignalType:'Push-button crossing')
+    }else{
+      const categories={loop:'The Loop',path:'Protected lanes & paths',boulevard:'Low Stress',lane:'Striped Bike Lane',traffic:'More Traffic'}
+      const facility=p.facility_type||categories[p.kind]
+      const name=[p.street,p.bikeway_name].find(value=>value&&!/^unnamed\b/i.test(value))||facility
+      popup=mapPopup(map,lngLat,name,[facility,categories[p.kind]].filter((value,index,array)=>value&&array.indexOf(value)===index).join(' · '))
+    }
+  }
   const inventory=json('/api/bike-routes').catch(()=>{notify('Bikeways unavailable. Route search is still available.');return null})
   const index=inventory.then(data=>data&&corridorIndex(data.routes.features,true))
   const note=el('layer-note')
@@ -35,7 +51,8 @@ export function layers(map,ready,notify){
   const drawn=ready.then(()=>{
     source('choices',collection([]))
     source('selected',collection([]))
-    line('alternates','choices','#7D8785',4,{'line-opacity':.85,'line-dasharray':[2,2]})
+    line('alternates-casing','choices','#0F3D34',7,{'line-opacity':.35})
+    line('alternates','choices','#E09F1F',5,{'line-opacity':.32})
     line('outline','selected','#0F3D34',10)
     line('active','selected','#E09F1F',6)
   })
@@ -44,7 +61,7 @@ export function layers(map,ready,notify){
     const features=[]
     for(const f of data.routes.features){
       const kind=stress(f.properties)
-      if(kind)features.push({type:'Feature',geometry:f.geometry,properties:{kind}})
+      if(kind)features.push({type:'Feature',geometry:f.geometry,properties:{kind,street:f.properties.street||'',bikeway_name:f.properties.bikeway_name||'',facility_type:f.properties.facility_type||''}})
     }
     source('streets',collection(features))
     const before=map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
@@ -150,10 +167,6 @@ export function layers(map,ready,notify){
         else{
           source(id,data)
           badge(id,'bike')
-          map.on('click',id,e=>{
-            const {properties:p,geometry:g}=e.features[0]
-            mapPopup(map,g.coordinates,p.name,(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' open docks')
-          })
         }
       }
       if(id!=='stations'&&note.textContent==='Loading…')note.textContent=el('stations').checked?stationStatus:''
@@ -168,12 +181,6 @@ export function layers(map,ready,notify){
     if(!data?.crossings?.features?.length)return null
     source('crossings',collection([]))
     badge('crossings','crossing')
-    map.on('click','crossings',e=>{
-      const {properties:p,geometry:g}=e.features[0]
-      const intersection=[p.Street,p.Intersecti].filter(Boolean).join(' & ')
-      mapPopup(map,g.coordinates,intersection||'Mapped crossing',
-        p.SignalType?'Crossing type · '+p.SignalType:'Push-button crossing')
-    })
     return data.crossings
   })
   async function refreshCrossings(){
@@ -188,5 +195,5 @@ export function layers(map,ready,notify){
     refreshCrossings()
   }
   el('crossings').onchange=refreshCrossings
-  return {index,drawn,routeCrossings}
+  return {index,drawn,routeCrossings,inspect,closePopup}
 }

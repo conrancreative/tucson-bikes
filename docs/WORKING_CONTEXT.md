@@ -1,5 +1,7 @@
 ## CURRENT CHECKPOINT — December 22, 2026
 
+- Interaction update: persistent Start/Destination fields, adjacent swap/clear buttons, solid translucent gold alternative lines with pine casing and map selection. Unified click handling prioritizes crossing/station badges and visible route alternatives, then bikeway inspection; unoccupied map clicks preview an endpoint only without an active route. Desktop/mobile browser checks passed for preview confirmation, bikeway popup, map route selection, active empty-map clicks, and persistent input visibility. Build passed with existing MapLibre size warning.
+
 - Final frontend polish: removed route-card theft counts and requests until the hotspot layer is enabled; aligned compact search chevron and clear controls; restored six distinct ward pastel fills at 0.12 opacity with gray outlines, off by default; shared two-line crossing and station popup layout. Desktop/mobile browser checks passed, including crossing popup and theft-layer-only data fetch. Build passed with existing MapLibre size warning.
 
 - Targeted frontend polish: red search-adjacent clear action, gold active preset, ward overlay off by default with yellow fill and amber outline, selected-route stress percentages and inline elevation, duplicate legends removed. Crossing source filters to 25 m of selected route when global toggle is off. Browser verified 4 crossings on suggested ride, 3 on alternative, 202 globally, 0 after clearing; desktop header and mobile clear passed. Build passed with existing MapLibre size warning.

@@ -1,5 +1,5 @@
 import {json} from './metrics.js'
-import {Marker} from '../shared/map.js'
+import {Marker,Popup} from '../shared/map.js'
 
 const el=id=>document.getElementById(id)
 const photon='https://photon.komoot.io/'
@@ -10,22 +10,47 @@ function place(feature){
   const address=[name===street?'':street,p.city,p.state].filter(Boolean).join(', ')
   return {name,address,xy:feature.geometry.coordinates}
 }
-export function search(map,reset,notify){
+export function search(map,reset,notify,hasRoute){
   const fields=[el('start'),el('end')],list=el('suggest')
   const points=[{name:'Current Location',gps:true},null],markers=[]
-  let active=1,timer,controller
+  let timer,controller,previewMarker,previewPopup
+  function clearPreview(){
+    previewPopup?.remove()
+    previewMarker?.remove()
+    previewPopup=previewMarker=null
+  }
+  function preview(xy){
+    clearPreview()
+    fields.forEach(field=>field.blur())
+    previewMarker=new Marker({color:'#7D8785'}).setLngLat(xy).addTo(map)
+    const content=document.createElement('div')
+    content.className='pin-preview'
+    const title=document.createElement('strong')
+    title.textContent='Choose this location'
+    const actions=document.createElement('div')
+    for(const [i,label] of ['Set Start','Set Destination'].entries()){
+      const button=document.createElement('button')
+      button.type='button'
+      button.textContent=label
+      button.onclick=()=>{clearPreview();pin(i,xy)}
+      actions.append(button)
+    }
+    content.append(title,actions)
+    previewPopup=new Popup({closeOnClick:false,offset:26}).setLngLat(xy).setDOMContent(content).addTo(map)
+    previewPopup.on('close',()=>{previewMarker?.remove();previewMarker=null;previewPopup=null})
+  }
   function close(){
     clearTimeout(timer)
     controller?.abort()
     list.hidden=true
   }
   function set(i,p){
+    clearPreview()
     reset()
     close()
     points[i]=p
     el('clear').hidden=!points.some(point=>point&&(point.xy||!point.gps))
     if(fields[i].value!==(p?.name||''))fields[i].value=p?.name||''
-    active=1-i
     markers[i]?.remove()
     if(p?.xy){
       const marker=new Marker({color:i?'#E09F1F':'#2A7B76',draggable:true}).setLngLat(p.xy).addTo(map)
@@ -63,18 +88,16 @@ export function search(map,reset,notify){
     list.append(b)
   }
   function menu(i){
-    active=i
     list.replaceChildren()
     list.hidden=false
     option('Current Location','',()=>{set(i,{name:'Current Location',gps:true});gps(i).then(center=>map.easeTo({center,zoom:15})).catch(e=>notify(e.message))})
-    option('Choose on map','',()=>{close();active=i;notify('Tap the map to set the '+(i?'destination.':'start.'))})
+    option('Choose on map','',()=>{close();fields[i].blur();notify(hasRoute()?'Clear the trip before choosing a point on the map.':'Tap an empty map location, then choose Set '+(i?'Destination.':'Start.'))})
   }
   fields.forEach((field,i)=>{
     field.onfocus=()=>{close();field.select();menu(i)}
     field.onclick=()=>{if(list.hidden)menu(i)}
     field.oninput=()=>{
       set(i,field.value?{name:field.value}:null)
-      active=i
       const q=field.value.trim()
       if(q.length<2)return menu(i)
       controller=new AbortController()
@@ -102,14 +125,7 @@ export function search(map,reset,notify){
   })
   document.addEventListener('pointerdown',e=>{if(!el('search').contains(e.target))close()})
   el('search').onkeydown=e=>{if(e.key==='Escape')close()}
-  map.on('click',e=>{
-    if(document.body.classList.contains('riding'))return
-    const badges=['stations','crossings'].filter(id=>map.getLayer(id))
-    if(badges.length&&map.queryRenderedFeatures(e.point,{layers:badges}).length)return
-    fields.forEach(f=>f.blur())
-    pin(active,e.lngLat.toArray())
-  })
-  el('swap').onclick=()=>{const [a,b]=points;set(0,b);set(1,a);active=b?1:0}
+  el('swap').onclick=()=>{const [a,b]=points;set(0,b);set(1,a)}
   el('clear').onclick=()=>{set(1,null);set(0,{name:'Current Location',gps:true})}
   el('locate').onclick=()=>{set(0,{name:'Current Location',gps:true});gps(0).then(center=>map.easeTo({center,zoom:15})).catch(e=>notify(e.message))}
   el('example').onclick=()=>{
@@ -117,13 +133,14 @@ export function search(map,reset,notify){
     set(1,{name:'Café Passe',xy:[-110.9656672,32.2266999]})
     el('trip').requestSubmit()
   }
-  return async()=>{
+  async function getPoints(){
+    clearPreview()
     close()
     for(const [i,p] of points.entries())if(!p?.xy&&!p?.gps){
-      active=i
       throw Error('Select a '+(i?'destination':'start')+' from search or tap the map.')
     }
     for(const [i,p] of points.entries())if(p.gps&&!p.xy)await gps(i)
     return points.map(p=>p.xy)
   }
+  return {getPoints,preview,clearPreview}
 }

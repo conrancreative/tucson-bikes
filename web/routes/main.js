@@ -18,7 +18,7 @@ function notify(message=''){
   el('notice').textContent=message
   el('notice').hidden=!message
 }
-const {index,drawn,routeCrossings}=layers(map,ready,notify)
+const {index,drawn,routeCrossings,inspect,closePopup}=layers(map,ready,notify)
 const results=el('results'),go=el('go'),initial=go.innerHTML
 let routes=[],selected=0,token,preset='lowest',request
 const snap=sheetControls(el('sheet'),el('handle'))
@@ -26,7 +26,7 @@ function collapseSidebar(collapsed){
   el('sidebar').classList.toggle('sidebar-collapsed',collapsed)
   if(collapsed)el('sidebar').scrollTop=0
   el('sidebar-toggle').setAttribute('aria-expanded',String(!collapsed))
-  el('sidebar-toggle').setAttribute('aria-label',collapsed?'Expand sidebar':'Collapse sidebar')
+  el('sidebar-toggle').setAttribute('aria-label',collapsed?'Expand ride panel':'Collapse ride panel')
 }
 el('sidebar-toggle').onclick=()=>collapseSidebar(!el('sidebar').classList.contains('sidebar-collapsed'))
 function showLayers(open){
@@ -41,15 +41,6 @@ document.addEventListener('pointerdown',event=>{
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!el('options').hidden){showLayers(false);el('layers').focus()}
 })
-function collapseSearch(collapsed){
-  el('search').classList.toggle('collapsed',collapsed)
-  el('search-summary').hidden=!collapsed
-  el('expand-search').hidden=!collapsed
-  el('search-summary').setAttribute('aria-expanded',String(!collapsed))
-  el('expand-search').setAttribute('aria-expanded',String(!collapsed))
-  el('search-summary').querySelector('span').textContent=el('end').value||'Edit trip'
-}
-el('search-summary').onclick=el('expand-search').onclick=()=>collapseSearch(false)
 function summary(){
   const r=routes[selected]
   el('summary-time').textContent=r?Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi':'Plan a ride'
@@ -64,14 +55,15 @@ for(const id of ['sheet','search']){
 el('plus').onclick=()=>map.zoomIn()
 el('minus').onclick=()=>map.zoomOut()
 function draw(){
-  const feature=r=>({type:'Feature',geometry:r.geometry,properties:{}})
-  map.getSource('choices')?.setData(collection(routes.filter((_,i)=>i!==selected).map(feature)))
+  const feature=(r,i)=>({type:'Feature',geometry:r.geometry,properties:{routeIndex:i}})
+  map.getSource('choices')?.setData(collection(routes.map(feature).filter(f=>f.properties.routeIndex!==selected)))
   const active=routes[selected]
-  map.getSource('selected')?.setData(collection(active?[feature(active)]:[]))
+  map.getSource('selected')?.setData(collection(active?[feature(active,selected)]:[]))
   routeCrossings(active?.geometry)
 }
 function reset(){
   request?.abort()
+  closePopup()
   routes=[]
   selected=0
   token=null
@@ -81,7 +73,6 @@ function reset(){
   el('heading').textContent='Plan a ride'
   el('example').hidden=false
   notify()
-  collapseSearch(false)
   summary()
   snap('half')
   draw()
@@ -96,8 +87,10 @@ function fit(){
   map.fitBounds(bounds,{padding,maxZoom:17,duration:450})
 }
 const startRide=rideMode(map,notify,fit)
-const getPoints=search(map,reset,notify)
+const {getPoints,preview,clearPreview}=search(map,reset,notify,()=>routes.length>0)
 function select(i){
+  closePopup()
+  clearPreview()
   selected=i
   Array.from(results.querySelectorAll('button')).forEach((button,j)=>button.setAttribute('aria-current',i===j))
   el('heading').textContent=routes.length>1?'Ride '+(i+1)+' of '+routes.length:'1 ride'
@@ -110,6 +103,30 @@ function select(i){
   summary()
   draw()
 }
+// A single click handler arbitrates between route options, map information and endpoint previews.
+map.on('click',event=>{
+  clearPreview()
+  closePopup()
+  const hit=ids=>{
+    const visible=ids.filter(id=>map.getLayer(id))
+    return visible.length?map.queryRenderedFeatures(event.point,{layers:visible}):[]
+  }
+  const badge=hit(['stations','crossings'])[0]
+  if(badge){inspect(badge,event.lngLat);return}
+  if(document.body.classList.contains('riding'))return
+  const alternative=hit(['alternates','alternates-casing'])[0]
+  if(alternative&&!hit(['active','outline']).length){
+    const i=Number(alternative.properties.routeIndex)
+    if(routes[i]&&i!==selected){select(i);return}
+  }
+  const bikeway=hit(['loop','path','boulevard','lane','traffic'])[0]
+  if(bikeway){inspect(bikeway,event.lngLat);return}
+  if(routes.length){
+    if(innerWidth<768)snap('peek')
+    return
+  }
+  preview(event.lngLat.toArray())
+})
 function render(){
   el('example').hidden=true
   go.textContent='GO'
@@ -155,7 +172,6 @@ function render(){
   }
   results.insertAdjacentHTML('beforeend','<details class="directions"><summary>Turn-by-turn directions</summary><ol></ol></details>')
   select(selected)
-  collapseSearch(true)
   collapseSidebar(false)
   snap('peek')
   el('body').scrollTop=0
