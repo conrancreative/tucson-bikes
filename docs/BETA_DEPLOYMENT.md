@@ -1,3 +1,17 @@
+## Current local checkout and frontend deployment
+
+The checkout is now `~/tucson-bikes`. For a previously packaged beta frontend, use the local beta-only configuration to retain the existing container and Valhalla tiles:
+
+```bash
+cd ~/tucson-bikes
+npm run build
+cp -R dist/. build/beta/web/
+cd deploy/cloudflare
+npx wrangler deploy --config ../../build/wrangler.beta-frontend.jsonc --containers-rollout none
+```
+
+The configuration is local and points to the existing beta host and backend build. The rest of this document contains earlier deployment checkpoints.
+
 ## Source-control checkpoint — December 8, 2026
 
 Reviewed and saved the accumulated source work on `bicycle-access-rules` using Tom Conran <tom@thomaspconran.com>, authenticated as conrancreative. Code commits have been pushed; this documentation checkpoint is the final commit in the same batch. No main merge, deployment, runtime rebuild, database migration or user-record change was performed in this checkpoint task.
