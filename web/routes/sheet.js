@@ -21,7 +21,7 @@ export function sheetControls(sheet,handle,onChange){
     if(!drag)return
     const delta=drag.y-e.clientY
     if(Math.abs(delta)>5)drag.moved=true
-    if(drag.moved)sheet.style.height=Math.max(145,Math.min(innerHeight*.85,drag.height+delta))+'px'
+    if(drag.moved)sheet.style.height=Math.max(88,Math.min(innerHeight*.85,drag.height+delta))+'px'
   })
   function finish(e){
     if(!drag)return
@@ -38,6 +38,6 @@ export function sheetControls(sheet,handle,onChange){
     e.preventDefault()
     snap(detents[e.key==='Home'?0:e.key==='End'?2:Math.max(0,Math.min(2,current()+(e.key==='ArrowUp'?1:-1)))])
   })
-  snap('half')
+  snap('peek')
   return snap
 }

@@ -74,7 +74,8 @@ function reset(){
   el('example').hidden=false
   notify()
   summary()
-  snap('half')
+  el('sheet').classList.remove('has-routes')
+  snap('peek')
   draw()
 }
 function fit(){
@@ -87,7 +88,7 @@ function fit(){
   map.fitBounds(bounds,{padding,maxZoom:17,duration:450})
 }
 const startRide=rideMode(map,notify,fit)
-const {getPoints,preview,clearPreview}=search(map,reset,notify,()=>routes.length>0)
+const {getPoints,preview,clearPreview}=search(map,reset,notify,()=>routes.length>0,()=>snap('half'))
 function select(i){
   closePopup()
   clearPreview()
@@ -173,12 +174,14 @@ function render(){
   results.insertAdjacentHTML('beforeend','<details class="directions"><summary>Turn-by-turn directions</summary><ol></ol></details>')
   select(selected)
   collapseSidebar(false)
-  snap('peek')
+  el('sheet').classList.add('has-routes')
+  snap('half')
   el('body').scrollTop=0
   setTimeout(fit,300)
 }
 for(const b of document.querySelectorAll('[data-mode]')){
   b.onclick=()=>{
+    snap('half')
     if(preset===b.dataset.mode)return
     preset=b.dataset.mode
     for(const btn of b.parentNode.children)btn.setAttribute('aria-pressed',btn===b)
@@ -188,12 +191,14 @@ for(const b of document.querySelectorAll('[data-mode]')){
 el('trip').onsubmit=async e=>{
   e.preventDefault()
   if(routes.length)return startRide(routes[selected])
+  snap('half')
   notify()
   go.disabled=true
   go.textContent='Finding routes…'
   let signal
   try{
     const points=await getPoints()
+    snap('half')
     go.disabled=true
     go.textContent='Finding routes…'
     request?.abort()
@@ -212,7 +217,7 @@ el('trip').onsubmit=async e=>{
       seen.add(leg.shape)
       const via=[...leg.maneuvers].sort((a,b)=>b.length-a.length).find(s=>s.street_names?.[0]&&!s.street_names[0].startsWith('Unnamed'))
       routes.push({miles:leg.summary.length/1.609344,time:leg.summary.time,steps:leg.maneuvers,
-        name:via?'Via '+via.street_names[0]:'Ride '+(routes.length+1),geometry:polyline.toGeoJSON(leg.shape,6)})
+        name:via?'Via '+via.street_names[0].replace(/\bCambell\b/gi,'Campbell'):'Ride '+(routes.length+1),geometry:polyline.toGeoJSON(leg.shape,6)})
     }
     if(preset==='fastest')selected=routes.reduce((best,r,i)=>r.time<routes[best].time?i:best,0)
     render()

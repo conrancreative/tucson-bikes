@@ -316,7 +316,9 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 #prefs button {background:#E8E1D3;color:#0F3D34;font-weight:600}
 #prefs button[aria-pressed=true] {background:#E09F1F;color:#16222A!important;box-shadow:0 1px 3px #0F3D3426}
 #results .route-breakdown,#results .route-elevation {display:none;font-size:10px;line-height:1.4;color:#64706D;font-weight:550;margin-top:3px;white-space:normal}
-#results button[aria-current=true] .route-breakdown:not(:empty),#results button[aria-current=true] .route-elevation:not(:empty) {display:block}
+@media(min-width:768px){
+  #results button[aria-current=true] .route-breakdown:not(:empty),#results button[aria-current=true] .route-elevation:not(:empty) {display:block}
+}
 @media(min-width:768px){
   #sidebar #search {z-index:30;background:#F4EFE6}
   #sidebar #sheet {position:relative;inset:auto;z-index:10;isolation:isolate}
@@ -328,3 +330,18 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 .pin-preview>div {display:flex;gap:6px;margin-top:8px}
 .pin-preview button {min-height:36px;padding:5px 9px;border-radius:8px;background:var(--oatmeal);border:1px solid var(--hairline);font-size:12px;white-space:nowrap;color:var(--pine)}
 .pin-preview button:hover {background:var(--pine);color:white}
+
+/* Mobile detents follow the content of the collapsed panel. */
+@media(max-width:767px){
+  #sheet[data-detent=peek] {height:auto}
+  #sheet[data-detent=peek] #handle {height:26px;min-height:26px}
+  #sheet[data-detent=peek] #sheet-summary {padding:4px 0 10px}
+  #sheet[data-detent=peek] #body {display:none}
+  #sheet[data-detent=peek].has-routes #body {
+    display:block;visibility:visible;pointer-events:auto;flex:none;overflow:visible;padding-bottom:10px
+  }
+  #sheet[data-detent=peek].has-routes :is(#results,#sheet-links) {display:none}
+  #sheet[data-detent=peek] #prefs button {min-height:32px}
+  #map .maplibregl-ctrl-bottom-right {bottom:calc(var(--panel,88px) + var(--bottom))}
+  .riding #map .maplibregl-ctrl-bottom-right {bottom:calc(var(--bottom) + 74px)}
+}

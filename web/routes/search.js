@@ -10,7 +10,7 @@ function place(feature){
   const address=[name===street?'':street,p.city,p.state].filter(Boolean).join(', ')
   return {name,address,xy:feature.geometry.coordinates}
 }
-export function search(map,reset,notify,hasRoute){
+export function search(map,reset,notify,hasRoute,onDestination){
   const fields=[el('start'),el('end')],list=el('suggest')
   const points=[{name:'Current Location',gps:true},null],markers=[]
   let timer,controller,previewMarker,previewPopup
@@ -49,6 +49,7 @@ export function search(map,reset,notify,hasRoute){
     reset()
     close()
     points[i]=p
+    if(i===1&&(p?.xy||p?.gps))onDestination()
     el('clear').hidden=!points.some(point=>point&&(point.xy||!point.gps))
     if(fields[i].value!==(p?.name||''))fields[i].value=p?.name||''
     markers[i]?.remove()
