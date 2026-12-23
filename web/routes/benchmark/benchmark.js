@@ -2,8 +2,8 @@
   const el = id => document.getElementById(id);
   if (!["localhost","127.0.0.1","[::1]"].includes(location.hostname)) { el("run").textContent = "This benchmark is available only in the local preview."; return; }
   let summary, selected, active = 0, pageSize = 20;
-  const outcome = status => ({routed:"Routes returned",integrity_failure:"Loop / validation review",no_connected_route:"No connected route",endpoint_issue:"Endpoint pin issue",search_limit:"Search limit"}[status] || status);
-  async function json(url, options) { const r = await fetch(url, options), data = await r.json(); if (!r.ok) throw new Error(data.error || "Local benchmark unavailable"); return data; }
+  const outcome = status => ({routed:"Routes returned",integrity_failure:"Check route or loop",no_connected_route:"No connected route",endpoint_issue:"Endpoint pin issue",search_limit:"Search limit"}[status] || status);
+  async function json(url, options) { const r = await fetch(url, options), data = await r.json(); if (!r.ok) throw new Error(data.error || "Could not load the local benchmark"); return data; }
   function list() {
     el("cases").replaceChildren();
     const query = el("search").value.toLowerCase(), filter = el("filter").value;
@@ -13,7 +13,7 @@
     rows.sort((a,b) => (a.status === "routed") - (b.status === "routed") || b.flags.length-a.flags.length || a.id.localeCompare(b.id));
     rows.slice(0,pageSize).forEach(c => {
       const button = document.createElement("button"); button.textContent = `${c.id}: ${c.start_name} (${c.start_region}) → ${c.finish_name} (${c.finish_region})`;
-      const info = document.createElement("small"); info.textContent = `${outcome(c.status)} · ${c.options} options · ${c.flags.map(f=>f.replaceAll("_"," ")).join(", ") || "No automatic flags"}${c.review ? " · reviewed" : ""}`;
+      const info = document.createElement("small"); info.textContent = `${outcome(c.status)} · ${c.options} options · ${c.flags.map(f=>f.replaceAll("_"," ")).join(", ") || "No issues flagged"}${c.review ? " · reviewed" : ""}`;
       button.append(info); button.onclick = () => loadCase(c.id); el("cases").append(button);
     });
   }
@@ -33,7 +33,7 @@
     try {
       selected=await json(`/api/routing-benchmark/case/${id}`);active=0;
       el("title").textContent=selected.case.name;
-      el("case-info").textContent=`${id} · ${selected.case.group.replaceAll("_"," ")} · ${outcome(selected.summary.status)} · ${selected.start_place.region} to ${selected.finish_place.region} · frozen ${summary.graph_version}`;
+      el("case-info").textContent=`${id} · ${selected.case.group.replaceAll("_"," ")} · ${outcome(selected.summary.status)} · ${selected.start_place.region} to ${selected.finish_place.region} · saved graph ${summary.graph_version}`;
       el("flags").textContent=[...selected.summary.flags.map(f=>f.replaceAll("_"," ")),selected.summary.error || ""].filter(Boolean).join(" · ");
       el("open-route").href=`/routes/?benchmark=${encodeURIComponent(id)}`;
       const review=summary.cases.find(c=>c.id===id)?.review;

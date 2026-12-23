@@ -25,7 +25,7 @@ export function layers(map,ready,notify){
     const p=feature.properties
     closePopup()
     if(feature.layer.id==='stations'){
-      popup=mapPopup(map,feature.geometry.coordinates,p.name,(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' open docks')
+      popup=mapPopup(map,feature.geometry.coordinates,p.name,(p.bikes_available??'?')+' bikes · '+(p.spots_available??'?')+' open docks')
     }else if(feature.layer.id==='crossings'){
       const intersection=[p.Street,p.Intersecti].filter(Boolean).join(' & ')
       popup=mapPopup(map,feature.geometry.coordinates,intersection||'Mapped crossing',p.SignalType?'Crossing type · '+p.SignalType:'Push-button crossing')
@@ -36,7 +36,7 @@ export function layers(map,ready,notify){
       popup=mapPopup(map,lngLat,name,[facility,categories[p.kind]].filter((value,index,array)=>value&&array.indexOf(value)===index).join(' · '))
     }
   }
-  const inventory=json('/api/bike-routes').catch(()=>{notify('Bikeways unavailable. Route search is still available.');return null})
+  const inventory=json('/api/bike-routes').catch(()=>{notify('Couldn’t load the bikeways. You can still find a route.');return null})
   // The reviewed Prince-to-Loop centerline replaces four offset PAG Bike Route lines.
   const streets=inventory.then(data=>{
     if(!data)return null
@@ -168,7 +168,7 @@ export function layers(map,ready,notify){
       }else{
         let data
         try{data=await json('/tugo')}catch{data=(await inventory)?.stations;if(!data)throw Error();data.stale=true}
-        stationStatus=note.textContent=data.stale?'Cached stations · live counts unavailable':'Station counts as of '+new Date(data.captured_at).toLocaleTimeString()
+        stationStatus=note.textContent=data.stale?'Last known stations · no live counts':'Station counts at '+new Date(data.captured_at).toLocaleTimeString()
         if(data.stale)for(const f of data.features)f.properties.bikes_available=f.properties.spots_available=null
         if(map.getSource(id))map.getSource(id).setData(data)
         else source(id,data)
@@ -176,7 +176,7 @@ export function layers(map,ready,notify){
       }
       if(id!=='stations'&&note.textContent==='Loading…')note.textContent=el('stations').checked?stationStatus:''
       toggle(id)
-    }catch{el(id).checked=false;note.textContent='Layer unavailable. Try again later.'}
+    }catch{el(id).checked=false;note.textContent='Couldn’t load this layer. Try again later.'}
     finally{loading.delete(id)}
   }
   for(const id of ['wards','thefts','stations'])el(id).onchange=()=>load(id)
@@ -187,7 +187,7 @@ export function layers(map,ready,notify){
     source('crossings',collection([]))
     await badge('crossings')
     return data.crossings
-  }).catch(()=>{notify('Crossing markers unavailable. Try again later.');return null})
+  }).catch(()=>{notify('Couldn’t load crossings. Try again later.');return null})
   async function refreshCrossings(){
     const data=await crossingsReady
     if(!data)return

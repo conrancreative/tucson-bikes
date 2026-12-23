@@ -136,7 +136,7 @@ function initRoutePlanner(map,onFocus) {
     }
     form.onsubmit=async event=>{
       event.preventDefault();if(preferenceBusy)return;const negative=preference.reactions[key]?.reaction==='needs_work';
-      if(negative&&issue.value==='other'&&comment.value.trim().length<10){confirmation.textContent='Add a short comment describing the issue.';comment.focus();return;}
+      if(negative&&issue.value==='other'&&comment.value.trim().length<10){confirmation.textContent='Tell me a little about what went wrong.';comment.focus();return;}
       preferenceBusy=true;send.disabled=true;confirmation.textContent='Sending your details…';
       try{
         const crossing=negative&&issue.value==='uncontrolled_crossing';
@@ -175,21 +175,21 @@ function initRoutePlanner(map,onFocus) {
   map.on('click',e=>{if(target===null||busy)return;const index=target;trackProductEvent('map_point_selected',{point:index===0?'start':'destination'});setPoint(index,{label:'Selected on map',coordinates:[e.latlng.lng,e.latlng.lat]});if(index===0){pick(1);el('map-pick-text').textContent='Start selected. Tap the map to set your destination.';}else if(!points[0])pick(0);else{stopPicking();sheet();status('Both points selected. Find your bike routes.','success');}});
   el('plan-edit').onclick=()=>{panel.classList.remove('has-results');el('trip-summary').hidden=true;el('planner-title').textContent='Plan your ride';sheet();el('plan-pick-start').focus();};
   el('plan-copy-coordinates').onclick=async()=>{
-    if(points.some(p=>!p)){status('Choose both points on the map first.');return;}
+    if(points.some(p=>!p)){status('Choose a start and destination on the map first.');return;}
     const coordinateText=points.map((point,index)=>`${index?'Destination':'Start'}: ${point.coordinates[1].toFixed(7)}, ${point.coordinates[0].toFixed(7)}`).join('\n');
-    try{await navigator.clipboard.writeText(coordinateText);status('Trip coordinates copied.','success');}
+    try{await navigator.clipboard.writeText(coordinateText);status('Copied trip coordinates.','success');}
     catch{status('Clipboard access was blocked. Allow clipboard access for localhost and try again.','error');}
   };
   el('plan-swap').onclick=()=>{if(busy)return;trackProductEvent('trip_swapped');points.reverse();pointLabels();discard();drawPins();status('Start and destination swapped.','success');};
   el('plan-clear').onclick=()=>{if(busy)return;trackProductEvent('trip_cleared');stopPicking();points=[null,null];pointLabels();discard();drawPins();sheet();status('Choose your start and destination on the map.');};
   el('route-plan-form').onsubmit=async e=>{
-    e.preventDefault();if(busy)return;if(points.some(p=>!p)){status('Choose both points on the map first.');pick(points[0]?1:0);return;}
+    e.preventDefault();if(busy)return;if(points.some(p=>!p)){status('Choose a start and destination on the map first.');pick(points[0]?1:0);return;}
     const requestStarted=performance.now(),requestId=randomSessionId();
     busy=true;stopPicking();discard();feedbackRequestId=requestId;setProductRouteRequest(requestId);trackProductEvent('route_requested');sheet();const controls=[...document.querySelectorAll('#route-plan-form input,#route-plan-form button,#plan-example,#plan-clear')];controls.forEach(c=>c.disabled=true);status('Finding bicycle-focused routes…');
     try{const response=await fetch('/api/plan-route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({start:points[0].coordinates,finish:points[1].coordinates,request_id:requestId,anonymous_visitor_id:productVisitorId(),anonymous_session_id:productSessionId()})});const data=await response.json();trackProductEvent('route_result',{outcome:response.ok?'success':'error',option_count:data.routes?.length||0,duration_ms:Math.min(300000,Math.round(performance.now()-requestStarted))});feedbackToken=data.feedback_token||null;
       if(!response.ok){status(`${data.error||'No route found.'} Try a nearby public entrance. You can flag this with feedback.`,'warning');return;}
       result=data;active=0;render();status(`${result.routes.length} ride${result.routes.length===1?'':'s'} to compare. Select one to see it on the map.`,'success');
-    }catch{trackProductEvent('route_result',{outcome:'error',option_count:0,duration_ms:Math.min(300000,Math.round(performance.now()-requestStarted))});status('Could not reach the route planner. Your selected points are still here. Please try again.','error');}
+    }catch{trackProductEvent('route_result',{outcome:'error',option_count:0,duration_ms:Math.min(300000,Math.round(performance.now()-requestStarted))});status('Couldn’t reach the route planner. Your selected points are still here. Please try again.','error');}
     finally{busy=false;controls.forEach(c=>c.disabled=false);}
   };
   el('plan-example').onclick=()=>{setPoint(0,{label:'Tucson Hop Shop',coordinates:[-110.9135474,32.2658946]});setPoint(1,{label:'Café Passe',coordinates:[-110.9656672,32.2266999]});el('route-plan-form').requestSubmit();};
@@ -197,6 +197,6 @@ function initRoutePlanner(map,onFocus) {
   if(restoreTrip())return;
   const query=new URLSearchParams(location.search),benchmark=query.get('benchmark');
   if(benchmark&&/^journey-\d{3}$/.test(benchmark)){
-    fetch(`/api/routing-benchmark/case/${benchmark}`).then(async response=>{const saved=await response.json();if(!response.ok)throw Error(saved.error);setPoint(0,{label:saved.start_place.name,coordinates:saved.start_place.coordinates});setPoint(1,{label:saved.finish_place.name,coordinates:saved.finish_place.coordinates});feedbackToken=saved.feedback_token||null;if(saved.result.routes?.length){result=saved.result;active=0;render();}status(`Saved test ride. ${saved.summary.error||'Select an option, or choose your own map points.'}`);}).catch(error=>status(error.message));
+    fetch(`/api/routing-benchmark/case/${benchmark}`).then(async response=>{const saved=await response.json();if(!response.ok)throw Error(saved.error);setPoint(0,{label:saved.start_place.name,coordinates:saved.start_place.coordinates});setPoint(1,{label:saved.finish_place.name,coordinates:saved.finish_place.coordinates});feedbackToken=saved.feedback_token||null;if(saved.result.routes?.length){result=saved.result;active=0;render();}status(`Saved test ride. ${saved.summary.error||'Select an option or pick new map points.'}`);}).catch(error=>status(error.message));
   }else if(query.get('plan')==='hop-shop')el('plan-example').click();
 }

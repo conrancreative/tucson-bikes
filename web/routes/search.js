@@ -27,7 +27,7 @@ export function search(map,reset,notify,hasRoute,onDestination){
     const content=document.createElement('div')
     content.className='pin-preview'
     const title=document.createElement('strong')
-    title.textContent='Choose this location'
+    title.textContent='Set a point here'
     const actions=document.createElement('div')
     for(const [i,label] of ['Set Start','Set Destination'].entries()){
       const button=document.createElement('button')
@@ -72,14 +72,14 @@ export function search(map,reset,notify,hasRoute,onDestination){
     }catch{/* Keep coordinates when offline. */}
   }
   function gps(i){
-    if(!navigator.geolocation)return Promise.reject(Error('Location unavailable. Enter a starting point.'))
+    if(!navigator.geolocation)return Promise.reject(Error('Couldn’t get your location. Enter a start.'))
     return new Promise((resolve,reject)=>{
       const target=points[i]
       navigator.geolocation.getCurrentPosition(({coords:c})=>{
-        if(target!==points[i])return reject(Error('Location changed. Try again.'))
+        if(target!==points[i])return reject(Error('Your location changed. Try again.'))
         set(i,{gps:true,name:'Current Location',xy:[c.longitude,c.latitude]})
         resolve(points[i].xy)
-      },()=>reject(Error('Location unavailable. Enter a place or choose a point on the map.')),{enableHighAccuracy:true,timeout:10000,maximumAge:30000})
+      },()=>reject(Error('Couldn’t get your location. Search for a place or pick a spot on the map.')),{enableHighAccuracy:true,timeout:10000,maximumAge:30000})
     })
   }
   function option(name,address,action){
@@ -93,7 +93,7 @@ export function search(map,reset,notify,hasRoute,onDestination){
     list.replaceChildren()
     list.hidden=false
     option('Current Location','',()=>{set(i,{name:'Current Location',gps:true});gps(i).then(center=>map.easeTo({center,zoom:15})).catch(e=>notify(e.message))})
-    option('Choose on map','',()=>{close();fields[i].blur();notify(hasRoute()?'Clear the trip before choosing a point on the map.':'Tap an empty map location, then choose Set '+(i?'Destination.':'Start.'))})
+    option('Choose on map','',()=>{close();fields[i].blur();notify(hasRoute()?'Clear the trip first to pick a new spot on the map.':'Tap an empty spot on the map and choose Set '+(i?'Destination.':'Start.'))})
   }
   fields.forEach((field,i)=>{
     field.onfocus=()=>{close();field.select();menu(i)}
@@ -112,9 +112,9 @@ export function search(map,reset,notify,hasRoute,onDestination){
           for(const p of data.features.map(place))option(p.name,p.address,()=>{
             set(i,p);map.easeTo({center:p.xy,zoom:14})
           })
-          if(!list.children.length){menu(i);notify('No nearby results. Try another name or address.')}
+          if(!list.children.length){menu(i);notify('No matches nearby. Try another name or address.')}
           list.hidden=false
-        }catch{if(!signal.aborted){menu(i);notify('Search unavailable. Choose a point on the map.')}}
+        }catch{if(!signal.aborted){menu(i);notify('Search isn’t working right now. Pick a spot on the map.')}}
       },250)
     }
     field.onkeydown=e=>{
@@ -139,7 +139,7 @@ export function search(map,reset,notify,hasRoute,onDestination){
     clearPreview()
     close()
     for(const [i,p] of points.entries())if(!p?.xy&&!p?.gps){
-      throw Error('Select a '+(i?'destination':'start')+' from search or tap the map.')
+      throw Error('Choose a '+(i?'destination':'start')+' from the search results or tap the map.')
     }
     for(const [i,p] of points.entries())if(p.gps&&!p.xy)await gps(i)
     return points.map(p=>p.xy)

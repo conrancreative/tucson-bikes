@@ -41,7 +41,7 @@ export function rideMode(map,notify,fit){
   document.querySelector('#stop').onclick=stop
   window.addEventListener('pagehide',()=>{if(ride)stop()})
   return route=>{
-    if(!navigator.geolocation)return notify('GPS needs a secure connection and location permission.')
+    if(!navigator.geolocation)return notify('Allow location access to start a ride. GPS needs a secure connection.')
     ride=route
     document.body.classList.add('riding')
     for(const id of ['traffic','lane','boulevard','path','loop','alternates','alternates-casing','thefts','wards','wards-fill','wards-labels','stations']){
@@ -54,7 +54,7 @@ export function rideMode(map,notify,fit){
     follow=true
     lastCenter=null
     const title=banner.querySelector('strong'),detail=banner.querySelector('p')
-    title.textContent='Locating rider…'
+    title.textContent='Finding your location…'
     detail.textContent='Check signs and crossings.'
     marker=new Marker({color:'#2A7B76'})
     const line=route.geometry.coordinates,lengths=[0]
@@ -76,8 +76,8 @@ export function rideMode(map,notify,fit){
       if(follow)map.easeTo({center,zoom:17,pitch:40,bearing:lastBearing,duration:700})
       const snap=nearest(route.geometry,center,{units:'meters'})
       if(c.accuracy>80||snap.properties.dist>60){
-        title.textContent=c.accuracy>80?'Waiting for a better GPS signal':'Off route'
-        detail.textContent='Check the map before continuing.'
+        title.textContent=c.accuracy>80?'Waiting for a stronger GPS signal':'Off route'
+        detail.textContent='Check the map before you keep riding.'
         return
       }
       const i=snap.properties.index
@@ -88,6 +88,6 @@ export function rideMode(map,notify,fit){
       document.querySelector('#turn-arrow').textContent=instruction.includes('left')?'↰':instruction.includes('right')?'↱':instruction.includes('u-turn')?'↶':'↑'
       const feet=next?(lengths[next.begin_shape_index]-progress)*3.28084:0
       detail.textContent=next?(feet>1000?(feet/5280).toFixed(1)+' mi':Math.round(feet)+' ft')+' ahead':''
-    },()=>{if(ride===route){stop();notify('GPS unavailable. Check location permission and try again.')}},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})
+    },()=>{if(ride===route){stop();notify('Lost GPS. Check location access and try again.')}},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})
   }
 }

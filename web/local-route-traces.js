@@ -90,7 +90,7 @@ async function initLocalRouteTraces(map) {
       status.textContent = `${route.miles.toFixed(2)} draft miles · ${(route.departure_meters / 1609.344).toFixed(2)} mi needs corridor review`;
       const messages = [...route.notes,
         route.endpoint_note || "Start approximated at Prince/Treat.",
-        route.validation_note || "Access, one-way rules, turn restrictions, and crossing quality have not been validated."];
+        route.validation_note || "I haven’t checked access, one-way rules, turn restrictions or crossing quality."];
       const flags = new Set(features.flatMap(feature => feature.properties.flags || []));
       if ([...flags].some(flag => flag.includes("one-way"))) messages.push("Some segments conflict with OSM one-way tags; inspect before using this as directions.");
       if ([...flags].some(flag => flag.includes("Footway"))) messages.push("The draft touches footway geometry. Those connections need shared-use-path verification.");

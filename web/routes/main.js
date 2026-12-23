@@ -12,7 +12,7 @@ createIcons({icons:{MessageSquareText,MapPin,ArrowUpDown,Layers,LocateFixed,Plus
 const el=id=>document.getElementById(id)
 const map=tucsonMap('map')
 const ready=map.once('load')
-const loadTimer=setTimeout(()=>notify('The basemap is slow to load. Directions can still be viewed below.'),15000)
+const loadTimer=setTimeout(()=>notify('The map is taking a while to load. Directions are still available below.'),15000)
 ready.then(()=>clearTimeout(loadTimer))
 function notify(message=''){
   el('notice').textContent=message
@@ -47,7 +47,7 @@ function summary(){
   el('summary-time').textContent=r?Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi':'Plan a ride'
   el('summary-badges').hidden=!r
   if(r){
-    el('low-stress').textContent=r.stress?'~'+Math.round(r.stress.loop+r.stress.path+r.stress.boulevard)+'% Low-Stress':'Low-Stress —'
+    el('low-stress').textContent=r.stress?'~'+Math.round(r.stress.loop+r.stress.path+r.stress.boulevard)+'% Low-Stress':'Low-stress estimate unavailable'
   }
 }
 for(const id of ['sheet','search']){
@@ -141,7 +141,7 @@ function render(){
   results.append(cards)
   for(const [i,r] of routes.entries()){
     const button=document.createElement('button')
-    button.innerHTML='<div class="route-row"><span class="route-name"></span><strong>'+Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi</strong></div><small class="route-meta"><span>Estimating stress…</span></small>'
+    button.innerHTML='<div class="route-row"><span class="route-name"></span><strong>'+Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi</strong></div><small class="route-meta"><span>Checking bike routes…</span></small>'
     button.querySelector('.route-name').textContent=r.name
     const bar=document.createElement('div')
     bar.className='stress-bar'
@@ -153,11 +153,11 @@ function render(){
     const elevation=document.createElement('small')
     elevation.className='route-elevation'
     button.append(elevation)
-    gain(r.geometry.coordinates).then(feet=>{elevation.textContent='Estimated elevation gain · '+feet+' ft'}).catch(()=>{})
+    gain(r.geometry.coordinates).then(feet=>{elevation.textContent='Estimated climb · '+feet+' ft'}).catch(()=>{})
     index.then(tree=>{
       r.stress=tree?breakdown(r.geometry.coordinates,tree):null
       const low=r.stress?Math.round(r.stress.loop+r.stress.path+r.stress.boulevard):null
-      metrics.textContent=low==null?'Stress unavailable':'~'+low+'% low-stress'
+      metrics.textContent=low==null?'No stress estimate':'~'+low+'% low-stress'
       if(r.stress){
         bar.replaceChildren(...Object.entries(r.stress).map(([kind,share])=>{
           const segment=document.createElement('span')
@@ -214,7 +214,7 @@ el('trip').onsubmit=async e=>{
     const response=await fetch('/route',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({preset,locations:points.map(([lon,lat])=>({lon,lat}))}),signal})
     const data=await response.json()
-    if(!response.ok)throw Error(data.error||'No route found. Try a nearby entrance.')
+    if(!response.ok)throw Error(data.error||'Couldn’t find a route. Try a nearby entrance.')
     if(signal.aborted)return
     token=data.feedback_token
     const seen=new Set()
@@ -232,7 +232,7 @@ el('trip').onsubmit=async e=>{
   }catch(error){
     if(signal?.aborted)return
     reset()
-    notify(error instanceof SyntaxError||error instanceof TypeError?'Routing unavailable. Try again shortly.':error.message)
+    notify(error instanceof SyntaxError||error instanceof TypeError?'Couldn’t find routes right now. Try again in a bit.':error.message)
   }finally{if(!signal?.aborted)go.disabled=!hasDestination()}
 }
 initProductFeedback(()=>token?{token,routes,selected}:null)

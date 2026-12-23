@@ -168,7 +168,7 @@ const fmtDate = az => {
     { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 };
 const fmtDay = (az, withYear = true) => {
-  if (!az) return "—";
+  if (!az) return "N/A";
   const d = new Date(az.replace(" ", "T"));
   return isNaN(d) ? az : d.toLocaleDateString("en-US",
     withYear ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" });
@@ -263,7 +263,7 @@ async function loadCrimes() {
     if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
     rows = await res.json();
   } catch (e) {
-    setStatus("Couldn't load data — " + e.message, true);
+    setStatus("Couldn't load data. " + e.message, true);
     return;
   }
 
@@ -288,7 +288,7 @@ async function loadCrimes() {
         `<div class="d">${fmtDate(r.occurred_at_az)}</div>` +
         `<div>${esc(r.address) || "Address withheld"}</div>` +
         `<div class="s">Ward ${esc(r.ward) || "?"}${r.neighborhood ? " · " + esc(r.neighborhood) : ""}</div>` +
-        (approx ? `<div class="approx">Approximate — placed at campus center</div>` : "") +
+        (approx ? `<div class="approx">Approximate location (campus center)</div>` : "") +
         `<div class="case">${esc(r.id)}</div>`
       ));
       rec = { marker, ward: r.ward, source: r.source };
@@ -301,11 +301,11 @@ async function loadCrimes() {
     tr.dataset.source = r.source || "";
     tr.innerHTML =
       `<td>${fmtDate(r.occurred_at_az)}</td>` +
-      `<td class="addr">${esc(r.address) || "—"}${isUA ? `<span class="ua-badge">UA</span>` : ""}` +
+      `<td class="addr">${esc(r.address) || "N/A"}${isUA ? `<span class="ua-badge">UA</span>` : ""}` +
       `<span class="go-map"><span class="go-map-txt">View on map </span>↗</span></td>` +
       `<td><span class="ward-pill" style="background:${wardColor(r.ward)};color:#fff">${esc(r.ward) || "?"}</span></td>` +
-      `<td>${esc(r.neighborhood) || "—"}</td>` +
-      `<td class="case-cell">${esc(r.id) || "—"}</td>`;
+      `<td>${esc(r.neighborhood) || "N/A"}</td>` +
+      `<td class="case-cell">${esc(r.id) || "N/A"}</td>`;
     if (rec) tr.onclick = () => goToMarker(rec);       // click the row → its dot
     tbody.appendChild(tr);
     if (!latest) latest = { r, rec };   // rows are newest-first → first is the latest
@@ -330,48 +330,44 @@ const SOURCES = [
   {
     key: "reported_2026", live: true, method: ["API", "ArcGIS"],
     name: "Tucson Police Department: Reported Crimes",
-    desc: `The City of Tucson's official open-data crime layer, filtered to bicycle ` +
-      `larceny (offense code <span class="code">0606</span>). This is the primary ` +
-      `source for current-year thefts shown on the map.`,
+    desc: `I use the City of Tucson crime data to find reported bike thefts ` +
+      `(offense code <span class="code">0606</span>). This is the main source for this year's theft map.`,
     coverage: "Jan 2026 to present",
-    cadence: "Source updates ~daily; pulled daily at 5:00 AM AZ",
+    cadence: "Updates about once a day. Pulled at 5 AM Tucson time.",
     endpoint: "https://services3.arcgis.com/9coHY2fvuFjG9HQX/arcgis/rest/services/TPDOpenData_ReportedCrimes_2026/FeatureServer/0"
   },
   {
     key: "uapd", live: true, method: ["Scraper", "HTML"],
     name: "University of Arizona Police Department: Daily Activity Log",
-    desc: `The University of Arizona Police Department's Clery Act daily crime and ` +
-      `safety log for the campus area. Scraped, filtered to bicycle larceny, then ` +
-      `geocoded to campus locations.`,
+    desc: `I pull bike thefts from the University of Arizona Police Department's daily Clery Act log ` +
+      `and match them to campus locations.`,
     coverage: "2019 to present",
-    cadence: "Posted daily; scraped daily at 5:00 AM AZ",
+    cadence: "Posted daily. Pulled at 5 AM Tucson time.",
     endpoint: "https://uapd.arizona.edu/public-information/uapd-daily-activity-log"
   },
   {
     key: "incidents_history", live: false, method: ["API", "ArcGIS"],
     name: "Tucson Police Department: Incident Records (2018 to 2025)",
-    desc: `Tucson Police incident records by year, used for the historical ` +
-      `bicycle-theft trend. Backfilled once from the annual open-data layers.`,
+    desc: `Older Tucson Police bike theft records from the annual open-data files. ` +
+      `I imported these once for past-year trends.`,
     coverage: "2018 to 2025",
-    cadence: "Static; backfilled once",
+    cadence: "Imported once",
     endpoint: "https://gis.tucsonaz.gov/arcgis/rest/services/PublicMaps/OpenData_PublicSafety/MapServer (year layers 40, 48, 54, 69, 71, 78, 80, 81)"
   },
   {
     key: "incidents_45day", live: true, method: ["API", "ArcGIS"],
     name: "Tucson Police Department: 45-Day Incidents",
-    desc: `The rolling 45-day window of Tucson Police incident records. Kept as a ` +
-      `backup to fill any gaps if the primary Reported Crimes source falls behind ` +
-      `or drops rows. Stored but not shown on the map, and used as a freshness signal.`,
+    desc: `I keep a backup of Tucson Police incidents from the last 45 days to check for gaps ` +
+      `or delays in the main crime feed. These backup records aren't shown on the map.`,
     coverage: "Rolling last 45 days",
-    cadence: "Updated daily; pulled daily at 5:00 AM AZ",
+    cadence: "Updated daily. Pulled at 5 AM Tucson time.",
     endpoint: "https://gis.tucsonaz.gov/arcgis/rest/services/PublicMaps/OpenData_PublicSafety/MapServer/42"
   },
   {
     key: "cfs_bike", live: true, method: ["API", "ArcGIS"],
     name: "Tucson Police Department: Calls for Service",
-    desc: `The preliminary police dispatch feed (about a two-day lag), filtered to ` +
-      `bicycle-related calls. Kept to catch recent thefts that have not yet appeared ` +
-      `in the primary Reported Crimes source. Stored but not shown on the map.`,
+    desc: `I check recent bike-related calls to Tucson Police for reports that haven't reached ` +
+      `the main crime feed yet. Calls usually lag by about two days and aren't shown on the map.`,
     coverage: "Rolling last 45 days",
     cadence: "Updated daily (~2-day lag); pulled daily",
     endpoint: "https://gis.tucsonaz.gov/arcgis/rest/services/PublicMaps/OpenData_PublicSafety/MapServer/41"
@@ -379,19 +375,17 @@ const SOURCES = [
   {
     key: "geocoding", live: true, method: ["Geocoder"],
     name: "Address Geocoding",
-    desc: `Address-to-coordinate lookups from the U.S. Census geocoder and ` +
-      `OpenStreetMap, plus manual overrides for campus locations the geocoders ` +
-      `cannot place.`,
+    desc: `I match addresses to map coordinates using the U.S. Census geocoder and ` +
+      `OpenStreetMap. I fill in campus locations that the services can't find.`,
     coverage: "All source addresses",
-    cadence: "Runs after each scrape; new addresses only",
+    cadence: "Looks up new addresses after each update.",
     endpoint: "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress · https://nominatim.openstreetmap.org/search",
     latestFromCount: true, countLabel: "Addresses cached", countUnit: ""
   },
   {
     key: "wards", live: false, method: ["Reference"],
     name: "Tucson City Council Ward Boundaries",
-    desc: `Council ward boundaries used to color and filter the map. A static ` +
-      `reference layer from Pima County open data.`,
+    desc: `City council ward boundaries from Pima County open data, used to color and filter the map.`,
     coverage: "Current boundaries",
     cadence: "Static reference",
     endpoint: "https://gisopendata.pima.gov/datasets/PimaMaps::wards-city-of-tucson.geojson",
@@ -401,14 +395,14 @@ const SOURCES = [
 
 // parse a plain YYYY-MM-DD as a local date (avoids the UTC "off by one day" bug)
 const fmtDateOnly = s => {
-  if (!s) return "—";
+  if (!s) return "N/A";
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-US",
     { month: "short", day: "numeric", year: "numeric" });
 };
 // format the AZ-local refresh stamp ("2026-09-01 08:42:…") as "Sep 1, 2026 · 8:42 AM"
 const fmtStamp = az => {
-  if (!az) return "—";
+  if (!az) return "N/A";
   const d = new Date(az.replace(" ", "T"));
   if (isNaN(d)) return az;
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) +

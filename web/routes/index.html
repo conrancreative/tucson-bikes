@@ -84,34 +84,31 @@
     <form id="feedback-form">
       <div class="feedback-heading">
         <div>
-          <p class="eyebrow">Help shape swah-veh</p>
+          <p class="eyebrow">Help improve swah-veh</p>
           <h2 id="feedback-title">How did it go?</h2>
         </div><button type="button" id="close-feedback" class="quiet-button" aria-label="Close feedback">Close</button>
       </div>
-      <p class="subtle">Describe what worked, what got in the way, or what you’d change. No account needed.</p>
+      <p class="subtle">Tell me what worked, what got in the way or what you’d change. No account needed.</p>
       <div class="feedback-grid">
-        <div><label for="feedback-category">What are you giving feedback on?</label><select id="feedback-category"
+        <div><label for="feedback-category">What’s this about?</label><select id="feedback-category"
             required></select></div>
-        <div><label for="feedback-issue">What best describes it?</label><select id="feedback-issue" required></select>
+        <div><label for="feedback-issue">What happened?</label><select id="feedback-issue" required></select>
         </div>
       </div>
-      <label for="feedback-impact">How did this affect you?</label><select id="feedback-impact" required></select>
-      <div id="feedback-experience-field"><label for="feedback-experience">How familiar are you with this
-          ride?</label><select id="feedback-experience"></select></div>
-      <div id="feedback-option-field" hidden><label for="feedback-option">Which route option?</label><select
+      <label for="feedback-impact">How much did it get in the way?</label><select id="feedback-impact" required></select>
+      <div id="feedback-experience-field"><label for="feedback-experience">How well do you know this ride?</label><select id="feedback-experience"></select></div>
+      <div id="feedback-option-field" hidden><label for="feedback-option">Which route?</label><select
           id="feedback-option"></select></div>
       <label for="feedback-message">Anything else to add? <span class="subtle">Optional</span></label><textarea
         id="feedback-message" maxlength="4000" rows="3"
-        placeholder="Be as specific as you can. Please leave out names and contact details."></textarea>
-      <label for="feedback-expected"><span id="feedback-expected-label">What would you change or do instead?</span>
+        placeholder="Tell me where or what happened. Leave out names and contact details."></textarea>
+      <label for="feedback-expected"><span id="feedback-expected-label">What would you do differently?</span>
         <span class="subtle">Optional</span></label><textarea id="feedback-expected" maxlength="2000" rows="2"
-        placeholder="For example, a route you’d take instead or a clearer button."></textarea>
+        placeholder="A street you’d take instead or a button that could be clearer."></textarea>
       <label for="feedback-road">Road or crossing <span class="subtle">Optional</span></label><input id="feedback-road"
         maxlength="160" placeholder="An intersection or road name">
-      <p id="feedback-trip-note">When a trip is available, submitting feedback includes its exact start/end points,
-        route options and calculations to help improve routing.</p>
-      <p class="feedback-privacy">Feedback uses random browser and session IDs, with no email or account attached. Email
-        addresses and phone-number patterns in text are removed. Please don’t include other identifying details.</p>
+      <p id="feedback-trip-note">If you have a route open, feedback includes its exact start and finish points, route options and calculations. That helps me improve the planner.</p>
+      <p class="feedback-privacy">Feedback has random browser and session IDs. No email or account is attached. Email addresses and phone numbers in the text are removed. Please leave out other identifying details.</p>
       <div class="honey-field" aria-hidden="true"><label>Website<input id="feedback-website" tabindex="-1"
             autocomplete="off"></label></div>
       <div id="feedback-preview" hidden>

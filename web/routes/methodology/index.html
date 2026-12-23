@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,follow">
   <meta name="theme-color" content="#0F3D34">
   <title>How routes are calculated · swah-veh</title>
-  <meta name="description" content="How swah-veh finds comfortable bike routes in Tucson, from the regional bikeway network to Valhalla's bicycle routing settings.">
+  <meta name="description" content="How I put Tucson's bike network together and use Valhalla to find a comfortable ride.">
   <meta property="og:title" content="How routes are calculated · swah-veh">
   <meta property="og:description" content="Stress-free bike routes in Tucson.">
   <meta property="og:site_name" content="swah-veh">
@@ -32,9 +32,9 @@
   <main>
     <section class="hero" aria-labelledby="page-title">
       <div>
-        <p class="eyebrow">Routing methodology</p>
-        <h1 id="page-title">How routes are calculated.</h1>
-        <p class="intro">A bike route should feel comfortable from the first pedal stroke. swah-veh brings Tucson's bikeways, neighborhood connections and The Loop into a single bicycle routing network.</p>
+        <p class="eyebrow">How it works</p>
+        <h1 id="page-title">How routes are calculated</h1>
+        <p class="intro">I built swah-veh to make it easier to ride Tucson without getting stuck on busy roads. It connects the bike lanes, neighborhood streets and The Loop so you can find a ride that feels right.</p>
       </div>
       <aside class="model-card" aria-label="Current routing model">
         <span class="model-badge">v1.0</span>
@@ -50,106 +50,106 @@
     </section>
 
     <section class="section" aria-labelledby="network-title">
-      <h2 id="network-title">Three parts of the planner</h2>
+      <h2 id="network-title">What goes into a route</h2>
       <div class="architecture-grid">
         <article class="card">
           <span class="card-kicker">Routing</span>
           <h3>Valhalla</h3>
-          <p>Calculates bicycle routes at request time using the selected riding preference. Each result includes travel time, distance and turn-by-turn directions. The engine can return up to three choices, depending on the available network.</p>
+          <p>Valhalla finds bike routes when you pick a start and destination. It uses your riding preference to work out the distance, time and turn-by-turn directions. You'll get up to three options when the network allows it.</p>
         </article>
         <article class="card">
           <span class="card-kicker">Infrastructure</span>
           <h3>Tucson &amp; The Loop</h3>
-          <p>OpenStreetMap provides the connected streets and paths. Pima Association of Governments (PAG) bikeway data, Pima County Loop trails and individually reviewed local connections add facility information and close verified gaps.</p>
+          <p>I start with OpenStreetMap's streets and paths. I add bikeway data from the Pima Association of Governments (PAG), Pima County's Loop trails and local connections I've checked.</p>
         </article>
         <article class="card">
           <span class="card-kicker">Map context</span>
-          <h3>Live &amp; civic layers</h3>
-          <p>TPD and UAPD theft reports, live TuGo station feeds and mapped push-button/HAWK crossings help riders understand their surroundings. These overlays provide context, separate from Valhalla's bicycle costing parameters.</p>
+          <h3>Other map layers</h3>
+          <p>The map shows bike theft reports from TPD and UAPD, live TuGo station counts and push-button crossings. These layers help you plan the ride. Valhalla doesn't use them to score routes.</p>
         </article>
       </div>
-      <div class="notice"><strong>From a pin to a ride.</strong> The planner searches within 150 meters of each endpoint for a usable connection. Check the approach to the routed path, especially at entrances or mid-block pins.</div>
+      <div class="notice"><strong>From your pin to the route.</strong> The planner looks for a bike connection within 150 meters of your start and finish. Check how to reach the route from your pin, especially at trailheads and mid-block entrances.</div>
     </section>
 
     <section class="section" aria-labelledby="costing-title">
       <h2 id="costing-title">Under the hood</h2>
-      <p class="section-intro">Actual request settings for v1.0 — Javelina Trot from the current routing service. A higher road preference permits more road travel, while a higher surface penalty makes rough routes less attractive. Choose the preference that fits today's ride. Future v1.1+ release notes will record changes to the routing parameters and mapped network.</p>
+      <p class="section-intro">These are the actual settings for v1.0: Javelina Trot. Higher road preference makes Valhalla more willing to use busy streets. A higher surface penalty pushes it toward smoother pavement. I'll record tuning and map changes in release notes starting with v1.1.</p>
       <div class="preset-grid">
         <article class="card preset-card">
           <div class="preset-title"><h3>Lowest Stress</h3><span class="default-badge">Default</span></div>
-          <p>Favors paths and quieter connections with more tolerance for extra distance.</p>
+          <p>Favors paths and quieter streets, even if the ride is a little longer.</p>
           <pre><code id="preset-lowest">Loading settings…</code></pre>
         </article>
         <article class="card preset-card">
           <h3>Balanced</h3>
-          <p>Allows more road travel while still discouraging rough surfaces.</p>
+          <p>Takes more roads but still tries to avoid rough surfaces.</p>
           <pre><code id="preset-balanced">Loading settings…</code></pre>
         </article>
         <article class="card preset-card">
           <h3>Fastest</h3>
-          <p>Permits the greatest road use and highlights the quickest returned option.</p>
+          <p>Uses more roads and highlights the quickest option Valhalla finds.</p>
           <pre><code id="preset-fastest">Loading settings…</code></pre>
         </article>
       </div>
       <article class="card parameters">
-        <h3>Engine defaults &amp; request details</h3>
+        <h3>Other Valhalla settings</h3>
         <dl>
-          <div><dt><code>use_hills</code></dt><dd>0.25 <span>Valhalla 3.9.3 default, omitted from all three requests.</span></dd></div>
-          <div><dt><code>cycling_speed</code></dt><dd>18 km/h (11.2 mph) <span>Default flat-road speed for the hybrid bicycle profile. Surface and grade can affect actual estimates.</span></dd></div>
-          <div><dt><code>use_tracks</code></dt><dd>Sent as shown <span>The 3.9.3 bicycle costing parser does not use this field independently.</span></dd></div>
-          <div><dt><code>alternates</code></dt><dd><span id="alternates-count" class="parameter-value">2</span> <span>Requested at the top level. With the main route, up to <b id="route-count">3</b> options may be returned.</span></dd></div>
+          <div><dt><code>use_hills</code></dt><dd>0.25 <span>The Valhalla 3.9.3 default. I don't set this separately for each preset.</span></dd></div>
+          <div><dt><code>cycling_speed</code></dt><dd>18 km/h (11.2 mph) <span>The default speed on flat roads for the hybrid bike profile. Hills and road surfaces change the time estimate.</span></dd></div>
+          <div><dt><code>use_tracks</code></dt><dd>Sent in the JSON <span>Valhalla 3.9.3 doesn't use this setting on its own for bikes.</span></dd></div>
+          <div><dt><code>alternates</code></dt><dd><span id="alternates-count" class="parameter-value">2</span> <span>Sent outside the bicycle settings. Including the main route, up to <b id="route-count">3</b> rides can come back.</span></dd></div>
         </dl>
         <p class="source-note">Reference <a href="https://github.com/valhalla/valhalla/blob/3.9.3/src/sif/bicyclecost.cc" target="_blank" rel="noopener noreferrer">Valhalla 3.9.3 bicycle costing source</a> and <a href="https://valhalla.github.io/valhalla/api/route/api-reference/" target="_blank" rel="noopener noreferrer">API documentation</a>.</p>
         <details class="model-details">
-          <summary>Complete routing metadata</summary>
-          <p>The model is labeled with its public release name. Policy and preset values come directly from the routing service.</p>
+          <summary>Full routing settings</summary>
+          <p>The release name is mine. The route settings and preset numbers come straight from the live routing service.</p>
           <button id="copy-model" type="button" class="secondary-button" disabled>Copy model JSON</button>
           <span id="copy-model-status" role="status" aria-live="polite"></span>
-          <pre><code id="model-json">Loading model metadata…</code></pre>
+          <pre><code id="model-json">Loading routing settings…</code></pre>
         </details>
       </article>
     </section>
 
     <section class="section" aria-labelledby="overrides-title">
       <h2 id="overrides-title">Local Map Overrides</h2>
-      <p class="section-intro">Manual reviews patch real-world Tucson connections that are missing or misclassified in OSM and PAG data.</p>
+      <p class="section-intro">I check local bike routes and fix missing links or incorrect bike-lane labels in OSM and PAG.</p>
       <ul class="card override-list">
         <li>
-          <div><h3>6th Avenue</h3><p>Reviewed separated lanes between Speedway Boulevard and 7th Street.</p></div>
+          <div><h3>6th Avenue</h3><p>Protected bike lanes between Speedway and 7th Street.</p></div>
           <span class="facility-badge protected">Protected lane</span>
         </li>
         <li>
-          <div><h3>North 4th Avenue</h3><p>Separated section north of University Boulevard and reviewed shared-use underpass paths.</p></div>
+          <div><h3>North 4th Avenue</h3><p>Protected lanes north of University and shared-use paths through the underpass.</p></div>
           <span class="facility-badge protected">Protected lane</span>
         </li>
         <li>
-          <div><h3>North Dodge Boulevard</h3><p>Reviewed project from Alvernon Way to Speedway Boulevard, with the green map display and the source bike-lane classification preserved.</p></div>
+          <div><h3>North Dodge Boulevard</h3><p>The map shows the reviewed stretch from Alvernon to Speedway in green. The source still calls it a bike lane.</p></div>
           <span class="facility-badge protected">Protected lane</span>
         </li>
         <li>
-          <div><h3>3rd Street &amp; University Boulevard (UA Campus)</h3><p>Reviewed bike boulevard corridor and bicycle-permitted campus connections.</p></div>
+          <div><h3>3rd Street &amp; University Boulevard (UA Campus)</h3><p>Bike boulevard connections along University and 3rd with paths through campus where bikes are allowed.</p></div>
           <span class="facility-badge boulevard">Bike boulevard</span>
         </li>
         <li>
-          <div><h3>East 9th Street (1st Ave to Park Ave)</h3><p>Continuous boulevard classification, with a walk-bike HAWK crossing at Euclid and existing turn restrictions retained.</p></div>
+          <div><h3>East 9th Street (1st Ave to Park Ave)</h3><p>Continuous boulevard to Park. Walk your bike at the Euclid HAWK and follow the existing turn restrictions.</p></div>
           <span class="facility-badge boulevard">Bike boulevard</span>
         </li>
         <li>
-          <div><h3>North Tucson Boulevard (Prince Rd to The Loop)</h3><p>Reviewed boulevard designation extends to the paved Loop connector.</p></div>
+          <div><h3>North Tucson Boulevard (Prince Rd to The Loop)</h3><p>The bike route runs north from Prince to the paved Loop connector.</p></div>
           <span class="facility-badge boulevard">Bike boulevard</span>
         </li>
         <li>
-          <div><h3>Rillito Loop Connectors (Cactus Blvd, North-Bank Path &amp; Dodge Blvd Ramp)</h3><p>Cactus ends at the south bank. The Country Club bridge, north-bank path, Campbell ramps and marked Dodge crossing provide the mapped connections.</p></div>
+          <div><h3>Rillito Loop Connectors (Cactus Blvd, North-Bank Path &amp; Dodge Blvd Ramp)</h3><p>Cactus ends on the south bank. The Country Club bridge, north-bank path, Campbell ramps and marked Dodge crossing connect the path network.</p></div>
           <span class="facility-badge loop">The Loop</span>
         </li>
         <li>
-          <div><h3>7th Avenue &amp; Toole Avenue Railroad Crossing</h3><p>Existing Toole striped lanes and mapped 7th Avenue approaches retain their individual facility and crossing tags.</p></div>
+          <div><h3>7th Avenue &amp; Toole Avenue Railroad Crossing</h3><p>Toole's striped bike lanes and the 7th Avenue approaches keep their existing lane and crossing tags.</p></div>
           <span class="facility-badge lane">Bike lane</span>
         </li>
       </ul>
       <details class="card override-details">
-        <summary>How the map corrections are applied</summary>
-        <p>Regional data is aligned with OSM within 12 meters and under 20 degrees of bearing difference. Verified, built connections receive appropriate tags such as <code>highway=cycleway</code>, <code>cycleway=lane</code>, <code>cycleway=track</code>, or <code>bicycle_road=yes</code>. Reviewed walking links retain <code>bicycle=dismount</code>. Planned facilities, stairs and restricted access are screened out before routing tiles are built.</p>
+        <summary>How I fix the map</summary>
+        <p>I match the regional bikeway lines to OSM within 12 meters and less than 20 degrees apart. Once I've confirmed a connection actually exists, I apply tags like <code>highway=cycleway</code>, <code>cycleway=lane</code>, <code>cycleway=track</code> or <code>bicycle_road=yes</code>. Where you need to walk the bike, the tag stays <code>bicycle=dismount</code>. I leave planned bike paths, stairs and restricted connections out of the routing tiles.</p>
       </details>
     </section>
 
@@ -165,14 +165,14 @@
             <li><span class="swatch lane"></span>Striped bike lanes</li>
             <li><span class="swatch traffic"></span>More traffic</li>
           </ul>
-          <p>The stress breakdown estimates distance along aligned corridors within 12 meters. Parallel roads can affect this estimate. Climb comes from terrain tiles.</p>
+          <p>The stress bar estimates how much of the ride follows bike routes within 12 meters. A parallel street can throw off the estimate. Climbing estimates come from terrain map tiles.</p>
         </article>
         <article class="card">
-          <h3>Live &amp; civic information</h3>
+          <h3>Other map information</h3>
           <ul>
-            <li><strong>Bike theft hotspots</strong> show geocoded theft reports from the previous 365 days. Reporting delays and missing coordinates affect the display.</li>
-            <li><strong>TuGo stations</strong> show bikes and available docks from the station feed. Cached information may be stale.</li>
-            <li><strong>Push-button crossings</strong> appear along selected routes when within about 25 meters, with a citywide layer available.</li>
+            <li><strong>Bike theft hotspots</strong> show bike thefts reported in the last 365 days with a known map location. Delays and missing addresses can affect what appears.</li>
+            <li><strong>TuGo stations</strong> show bikes and open docks. These counts may be out of date if the feed is offline.</li>
+            <li><strong>Push-button crossings</strong> show up within about 25 meters of the selected route. Turn on the layer to see all of them around town.</li>
           </ul>
         </article>
       </div>
@@ -180,21 +180,20 @@
 
     <section class="section" aria-labelledby="feedback-title">
       <h2 id="feedback-title">Help improve the model</h2>
-      <p>I'd love to know which routes feel right and which connections are missing. Use <strong>Give feedback</strong> on the map to suggest an alternative, identify a problem or tell me which ride works best.</p>
+      <p>Tell me which rides feel good and where the map gets it wrong. Use <strong>Give feedback</strong> on the map to suggest another route, flag a problem or let me know what worked.</p>
       <details class="card privacy">
         <summary>Data and privacy</summary>
-        <p>Search text and dropped pins go to Photon. Basemap and elevation providers receive tile requests. Ride tracking uses the device location until the ride ends.</p>
-        <p>Trip requests and reviewed feedback may include exact endpoints, route calculations and random browser/session identifiers. Detailed research records are retained for 180 days before identifier-free summaries are kept. No email or account is required for feedback.</p>
+        <p>Searches and dropped pins go to Photon. The map and terrain providers receive tile requests. Ride tracking uses your phone's location until you end the ride.</p>
+        <p>Route requests and feedback may include exact start and end points, route calculations and random browser and session IDs. I keep the detailed records for 180 days. After that, I keep summaries without those IDs. You don't need an email or account to give feedback.</p>
       </details>
     </section>
 
     <section class="brand-note card" aria-labelledby="name-title">
       <img src="/assets/swah-veh-logo.svg?no-inline" width="150" height="125" alt="">
       <div>
-        <p class="eyebrow">A little desert attitude</p>
+        <p class="eyebrow">The name</p>
         <h2 id="name-title">Why swah-veh?</h2>
-        <p>It's a cheeky phonetic spelling of the Spanish <em>suave</em>, a nod to the Southern Arizona way of saying smooth, chill and unhurried. The name captures the spirit of a ride with room to breathe.</p>
-        <p>The javelina (collared peccary) is a fitting Tucson mascot. Picture it on a bicycle, cruising the washes and quiet neighborhood streets, taking the comfortable way through town.</p>
+        <p><em>Suave</em> (pronounced <em>swah-veh</em>) means smooth, easygoing and no rush. That is the whole point of taking bike boulevards and quiet neighborhood streets instead of fighting traffic on Grant. The javelina on the logo seemed like the right mascot. They know how to stick to washes and side streets to get around town without dealing with cars.</p>
         <p class="tagline">Stress-free bike routes in Tucson.</p>
       </div>
     </section>

@@ -1,6 +1,6 @@
 const el = id => document.getElementById(id);
 const presets = ['lowest', 'balanced', 'fastest'];
-const publicRelease = 'v1.0 — "Javelina Trot"';
+const publicRelease = 'v1.0: Javelina Trot';
 
 el('back-to-map').addEventListener('click', event => {
   if (!window.opener) return;
@@ -53,7 +53,7 @@ function setupCopy(json) {
       }
       el('copy-model-status').textContent = 'Copied model JSON.';
     } catch {
-      el('copy-model-status').textContent = 'Copy unavailable. Select and copy the JSON manually.';
+      el('copy-model-status').textContent = 'Could not copy. You can select and copy the JSON.';
     }
   });
 }
@@ -63,7 +63,7 @@ async function loadMethodology() {
     const query = new URLSearchParams(location.search);
     const run = query.get('run');
     const response = await fetch('/api/route-methodology' + (run ? '?run=' + encodeURIComponent(run) : ''));
-    if (!response.ok) throw Error('Settings unavailable');
+    if (!response.ok) throw Error('Could not load settings');
     const data = await response.json();
     const model = data.model;
     el('model-status').textContent = ['experimental_uncalibrated', 'in_testing'].includes(model.status)
@@ -88,7 +88,7 @@ async function loadMethodology() {
           alternates: data.policy.alternates
         });
       } else {
-        el('preset-' + preset).textContent = 'Valhalla preset unavailable for this model.';
+        el('preset-' + preset).textContent = 'No Valhalla preset for this model.';
       }
     }
     if (Number.isInteger(data.policy?.alternates)) {
@@ -96,9 +96,9 @@ async function loadMethodology() {
       el('route-count').textContent = String(data.policy.alternates + 1);
     }
   } catch {
-    el('model-status').textContent = 'Settings unavailable';
-    for (const preset of presets) el('preset-' + preset).textContent = 'Settings unavailable.';
-    el('model-json').textContent = 'Settings unavailable.';
+    el('model-status').textContent = 'Could not load settings';
+    for (const preset of presets) el('preset-' + preset).textContent = 'Could not load settings.';
+    el('model-json').textContent = 'Could not load settings.';
   }
 }
 
