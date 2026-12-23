@@ -171,3 +171,18 @@ details > p { margin-top: 10px; }
   .beta { display: none; }
   .back-button { font-size: 12px; }
 }
+
+.data-appendix {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--swahveh-border-hairline);
+  color: var(--swahveh-ink-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.data-appendix h2 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 14px; }
+.data-appendix h3 { font-size: 14px; margin: 16px 0 8px; }
+.data-appendix ul { margin: 0; padding-left: 18px; }
+.data-appendix li + li { margin-top: 6px; }
+.data-appendix a { color: inherit; overflow-wrap: anywhere; }
+.data-appendix code { overflow-wrap: anywhere; }

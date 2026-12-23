@@ -165,14 +165,14 @@
             <li><span class="swatch lane"></span>Striped bike lanes</li>
             <li><span class="swatch traffic"></span>More traffic</li>
           </ul>
-          <p>The stress bar estimates how much of the ride follows bike routes within 12 meters. A parallel street can throw off the estimate. Climbing estimates come from terrain map tiles.</p>
+          <p>The stress bar estimates how much of the ride follows bike routes vs. normal roads and streets.</p>
         </article>
         <article class="card">
           <h3>Other map information</h3>
           <ul>
-            <li><strong>Bike theft hotspots</strong> show bike thefts reported in the last 365 days with a known map location. Delays and missing addresses can affect what appears.</li>
-            <li><strong>TuGo stations</strong> show bikes and open docks. These counts may be out of date if the feed is offline.</li>
-            <li><strong>Push-button crossings</strong> show up within about 25 meters of the selected route. Turn on the layer to see all of them around town.</li>
+            <li><strong>Bike theft hotspots</strong> show bike thefts reported in the last 365 days with a known map location.</li>
+            <li><strong>TuGo stations</strong> show bikes and open docks. Data is ingested hourly via the TuGo API.</li>
+            <li><strong>Push-button crossings</strong> do not show all lights, only HAWK and BikeHAWK push-button crossings.</li>
           </ul>
         </article>
       </div>
@@ -196,6 +196,22 @@
         <p><em>Suave</em> (pronounced <em>swah-veh</em>) means smooth, easygoing and no rush. That is the whole point of taking bike boulevards and quiet neighborhood streets instead of fighting traffic on Grant. The javelina on the logo seemed like the right mascot. They know how to stick to washes and side streets to get around town without dealing with cars.</p>
         <p class="tagline">Stress-free bike routes in Tucson.</p>
       </div>
+    </section>
+    <section class="data-appendix" aria-labelledby="data-sources-title">
+      <h2 id="data-sources-title">Data sources and tools</h2>
+      <h3>Data sources and endpoints</h3>
+      <ul>
+        <li><strong>Tucson Police Department (TPD) and UAPD:</strong> <a href="https://gis.tucsonaz.gov/arcgis/rest/services/PublicMaps/OpenData_PublicSafety/MapServer">City of Tucson Open Data</a>, <a href="https://services3.arcgis.com/9coHY2fvuFjG9HQX/arcgis/rest/services/TPDOpenData_ReportedCrimes_2026/FeatureServer/0">TPD reported crimes</a> and the <a href="https://uapd.arizona.edu/public-information/uapd-daily-activity-log">University of Arizona Police log</a>. Records are pulled daily into Supabase for the bike theft hotspot layer (<code>mart_bike_crimes</code>).</li>
+        <li><strong>Pima Association of Governments (PAG) and Pima County GIS:</strong> The <a href="https://maps.pagregion.com/server/rest/services/TucsonMetroBikeMapVecLive/FeatureServer">regional bikeway and crossing layers</a> and <a href="https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/Community2/MapServer/7">Pima County trail data</a> cover bike lanes, The Loop and HAWK and BikeHAWK crossings. I match these to OpenStreetMap to classify bike facilities. The current crossing feed also includes other crossing types.</li>
+        <li><strong>OpenStreetMap (OSM):</strong> <a href="https://www.openstreetmap.org/">OpenStreetMap</a> supplies the streets, bike access tags, surfaces and trail and bridge geometry. I merge in PAG bike routes to build the routing network.</li>
+        <li><strong>TuGo Bike Share:</strong> The <a href="https://tucson.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json">TuGo GBFS feed</a> provides station information, bike counts and open docks. A Cloudflare Worker refreshes the KV cache hourly for the station layer.</li>
+      </ul>
+      <h3>Routing, search and map tools</h3>
+      <ul>
+        <li><strong>Valhalla:</strong> The <a href="https://valhalla.github.io/valhalla/">open-source routing engine</a> uses tiles built from my merged Tucson and Pima County <code>.osm.pbf</code> file to find bike routes and give turn-by-turn directions.</li>
+        <li><strong>Photon (Komoot):</strong> The <a href="https://photon.komoot.io/">OpenStreetMap-based geocoder</a> searches for addresses, trailheads and businesses as you type.</li>
+        <li><strong>MapLibre GL JS and OpenFreeMap:</strong> <a href="https://maplibre.org/maplibre-gl-js/docs/">MapLibre</a> draws the vector map with the <a href="https://tiles.openfreemap.org/styles/positron">OpenFreeMap Positron basemap</a>. <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a> provide the elevation estimates.</li>
+      </ul>
     </section>
   </main>
   <script type="module" src="./methodology.js"></script>
