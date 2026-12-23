@@ -1,5 +1,7 @@
 ## CURRENT CHECKPOINT — December 22, 2026
 
+- Targeted frontend polish: red search-adjacent clear action, gold active preset, ward overlay off by default with yellow fill and amber outline, selected-route stress percentages and inline elevation, duplicate legends removed. Crossing source filters to 25 m of selected route when global toggle is off. Browser verified 4 crossings on suggested ride, 3 on alternative, 202 globally, 0 after clearing; desktop header and mobile clear passed. Build passed with existing MapLibre size warning.
+
 - Sidebar and map refinements: fixed non-scrolling desktop search header, separately scrolling ride panel, collapsed directions with step counts, independent top-right layer popover with six default-on layers and three default-off overlays, Sky Cerulean boulevards, pastel ward polygons with dashed outlines and centered labels, two-line TuGo popups. Desktop scroll, mobile popover, layer defaults and station popup verified in Chrome. Vite build passed with existing MapLibre size warning.
 
 - Desktop refinement: unified collapsible 390px sidebar at 768px+, mobile three-detent sheet retained. Uniform zoom-dependent bikeway strokes with purple County Loop, five-entry map key, compact route cards, and off-by-default TuGo/crossing badges using existing map inventory (202 crossing features). Desktop and mobile Chrome checks passed, including collapse/expand and toggles. Vite build passed with existing MapLibre size warning.

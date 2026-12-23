@@ -312,3 +312,25 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
   #sidebar #body {flex:none;overflow:visible}
   #options {top:16px;right:72px;max-height:calc(100dvh - 32px)}
 }
+
+/* A clear action stays beside the search inputs and compact destination. */
+#search-entry {display:flex;align-items:center;gap:8px}
+#search-entry #trip,#search-entry #search-summary {flex:1;min-width:0}
+#search-entry #search-summary {width:auto}
+#search-actions {display:grid;flex:none;gap:5px}
+#search-actions button {width:37px;height:37px;min-height:37px;border-radius:50%}
+#search-actions #clear {border:1px solid #FECACA;background:transparent;color:#B91C1C;font-size:24px;line-height:1;font-weight:600}
+#search-actions #clear:hover {background:#FEF2F2;color:#B91C1C}
+#search.collapsed #search-actions #swap {display:none}
+#search.collapsed #search-entry {min-height:42px}
+#search.collapsed #search-summary {border:0}
+#search.collapsed #search-entry {border-top:1px solid var(--hairline)}
+#prefs button {background:#E8E1D3;color:#0F3D34;font-weight:600}
+#prefs button[aria-pressed=true] {background:#E09F1F;color:#16222A!important;box-shadow:0 1px 3px #0F3D3426}
+#results .route-breakdown,#results .route-elevation {display:none;font-size:10px;line-height:1.4;color:#64706D;font-weight:550;margin-top:3px;white-space:normal}
+#results button[aria-current=true] .route-breakdown:not(:empty),#results button[aria-current=true] .route-elevation:not(:empty) {display:block}
+@media(min-width:768px){
+  #sidebar #search {z-index:30;background:#F4EFE6}
+  #sidebar #sheet {position:relative;inset:auto;z-index:10;isolation:isolate}
+  #sidebar.sidebar-collapsed #search-entry {display:none}
+}

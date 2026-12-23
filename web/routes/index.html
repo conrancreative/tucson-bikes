@@ -19,14 +19,16 @@
 <button id="open-feedback" class="ml-auto" aria-label="Give feedback" title="Give feedback"><i data-lucide="message-square-text"></i></button>
 <button id="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
 </header>
+<div id="search-entry">
 <button id="search-summary" hidden aria-expanded="false"><i data-lucide="map-pin"></i><span></span><i data-lucide="chevron-down"></i></button>
 <form id="trip" autocomplete="off">
 <div class="fields">
 <label><span class="dot"></span><input id="start" aria-label="Start" placeholder="Choose a start" value="Current Location"></label>
 <label><i data-lucide="map-pin"></i><input id="end" aria-label="Destination" placeholder="Where to?"></label>
 </div>
-<button id="swap" type="button" aria-label="Swap start and destination"><i data-lucide="arrow-up-down"></i></button>
 </form>
+<div id="search-actions"><button id="swap" type="button" aria-label="Swap start and destination"><i data-lucide="arrow-up-down"></i></button><button id="clear" type="button" aria-label="Clear trip" hidden>×</button></div>
+</div>
 <div id="suggest" hidden></div>
 <p id="notice" role="status" hidden></p>
 </section>
@@ -38,9 +40,8 @@
 <button data-mode="lowest" aria-pressed="true">Lowest Stress</button><button data-mode="balanced">Balanced</button><button data-mode="fastest">Fastest</button>
 </div>
 <div id="results"></div>
-<div class="stress-key" aria-label="Stress breakdown legend"><span>Loop</span><span>Protected / paths</span><span>Boulevards</span><span>Lanes</span><span>Other roads</span></div>
 
-<div class="flex justify-between items-center text-sm"><button id="example">Try an example</button><button id="clear">Clear</button><a href="./methodology/" target="_blank" rel="noopener">How it works</a></div>
+<div class="flex justify-between items-center text-sm"><button id="example">Try an example</button><a href="./methodology/" target="_blank" rel="noopener">How it works</a></div>
 
 </div>
 </aside>
@@ -58,13 +59,12 @@
 <label><span class="layer-swatch boulevard">Bike Boulevards</span><input type="checkbox" checked id="boulevard"></label>
 <label><span class="layer-swatch lane">Striped Bike Lanes</span><input type="checkbox" checked id="lane"></label>
 <label><span class="layer-swatch traffic">More Traffic</span><input type="checkbox" checked id="traffic"></label>
-<label>Ward Boundaries<input type="checkbox" checked id="wards"></label>
+<label>Ward Boundaries<input type="checkbox" id="wards"></label>
 <label>Bike Theft Hotspots<input type="checkbox" id="thefts"></label>
 <label>TuGo Stations<input type="checkbox" id="stations"></label>
-<label>Push-Button Crossings<input type="checkbox" id="crossings"></label>
+<label>All Push-Button Crossings<input type="checkbox" id="crossings"></label>
 <p id="layer-note" role="status"></p>
 </section>
-<div id="legend" class="card" aria-label="Map key"><span>The Loop</span><span>Protected lanes & paths</span><span>Bike boulevards</span><span>Striped bike lanes</span><span>More traffic</span></div>
 <section id="turn" hidden><span id="turn-arrow" aria-hidden="true">↑</span><div><strong></strong><p></p></div></section><section id="ride-controls" class="card" hidden><button id="recenter"><i data-lucide="locate-fixed"></i> Recenter</button><button id="stop">End</button></section>
 </main>
 

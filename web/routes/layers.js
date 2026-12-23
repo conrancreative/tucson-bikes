@@ -1,3 +1,4 @@
+import nearest from '@turf/nearest-point-on-line'
 import {Popup} from '../shared/map.js'
 import {json,reports,publicRows,stress,corridorIndex} from './metrics.js'
 
@@ -89,9 +90,9 @@ export function layers(map,ready,notify){
         source(id,wards)
         const before=map.getLayer('traffic')?'traffic':map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
         map.addLayer({id:'wards-fill',source:id,type:'fill',paint:{
-          'fill-color':['match',['to-string',['get','ward']],'1','#8FB8E8','2','#95C9A3','3','#C6ADE6','4','#E9A6AB','5','#E7C88F','6','#8EC9CD','#B6C2BF'],
-          'fill-opacity':.06}},before)
-        line(id,id,'#5A6562',1.5,{'line-dasharray':[2,2]})
+          'fill-color':'#E09F1F',
+          'fill-opacity':.14}},before)
+        line(id,id,'#B45309',2)
         map.moveLayer(id,before)
         // Use a single interior point near the center of each ward's largest polygon.
         function area(ring){
@@ -122,21 +123,12 @@ export function layers(map,ready,notify){
         map.addLayer({id:'wards-labels',source:'ward-label-geometry',type:'symbol',layout:{
           'text-field':['concat','Ward ',['to-string',['get','ward']]],
           'text-font':['Noto Sans Bold'],'text-size':14,'text-allow-overlap':true,'text-ignore-placement':true
-        },paint:{'text-color':'#465552','text-halo-color':'#F4EFE6','text-halo-width':1.5}},'alternates')
+        },paint:{'text-color':'#84420B','text-halo-color':'#F4EFE6','text-halo-width':1.5}},'alternates')
       }else if(id==='thefts'){
         const points=await thefts()
         source(id,collection(points.map(coordinates=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates}}))))
         map.addLayer({id,type:'heatmap',source:id,paint:{'heatmap-radius':26,'heatmap-opacity':.7,
           'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,240,207,0)',.2,'#ffc473',.55,'#e6502b',1,'#821039']}},'alternates')
-      }else if(id==='crossings'){
-        const data=(await inventory)?.crossings
-        if(!data?.features?.length)throw Error('Crossings unavailable')
-        source(id,data)
-        badge(id,'crossing')
-        map.on('click',id,e=>{
-          const {properties:p,geometry:g}=e.features[0]
-          new Popup().setLngLat(g.coordinates).setText([p.SignalType||'Push-button crossing',p.Street,p.Intersecti].filter(Boolean).join(' · ')).addTo(map)
-        })
       }else{
         let data
         try{data=await json('/tugo')}catch{data=(await inventory)?.stations;if(!data)throw Error();data.stale=true}
@@ -164,8 +156,30 @@ export function layers(map,ready,notify){
     }catch{el(id).checked=false;note.textContent='Layer unavailable. Try again later.'}
     finally{loading.delete(id)}
   }
-  for(const id of ['wards','thefts','stations','crossings'])el(id).onchange=()=>load(id)
+  for(const id of ['wards','thefts','stations'])el(id).onchange=()=>load(id)
   setInterval(()=>{if(el('stations').checked&&!document.hidden)load('stations')},300000)
-  load('wards')
-  return {index,thefts,drawn}
+  let activeGeometry
+  const crossingsReady=Promise.all([drawn,inventory]).then(([,data])=>{
+    if(!data?.crossings?.features?.length)return null
+    source('crossings',collection([]))
+    badge('crossings','crossing')
+    map.on('click','crossings',e=>{
+      const {properties:p,geometry:g}=e.features[0]
+      new Popup().setLngLat(g.coordinates).setText([p.SignalType||'Push-button crossing',p.Street,p.Intersecti].filter(Boolean).join(' · ')).addTo(map)
+    })
+    return data.crossings
+  })
+  async function refreshCrossings(){
+    const data=await crossingsReady
+    if(!data)return
+    const features=el('crossings').checked?data.features:activeGeometry?
+      data.features.filter(f=>f.geometry.type==='Point'&&nearest(activeGeometry,f.geometry.coordinates,{units:'meters'}).properties.dist<=25):[]
+    map.getSource('crossings').setData(collection(features))
+  }
+  function routeCrossings(geometry){
+    activeGeometry=geometry
+    refreshCrossings()
+  }
+  el('crossings').onchange=refreshCrossings
+  return {index,thefts,drawn,routeCrossings}
 }

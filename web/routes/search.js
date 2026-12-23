@@ -23,6 +23,7 @@ export function search(map,reset,notify){
     reset()
     close()
     points[i]=p
+    el('clear').hidden=!points.some(point=>point&&(point.xy||!point.gps))
     if(fields[i].value!==(p?.name||''))fields[i].value=p?.name||''
     active=1-i
     markers[i]?.remove()

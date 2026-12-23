@@ -18,7 +18,7 @@ function notify(message=''){
   el('notice').textContent=message
   el('notice').hidden=!message
 }
-const {index,thefts,drawn}=layers(map,ready,notify)
+const {index,thefts,drawn,routeCrossings}=layers(map,ready,notify)
 const results=el('results'),go=el('go'),initial=go.innerHTML
 let routes=[],selected=0,token,preset='lowest',request
 const snap=sheetControls(el('sheet'),el('handle'))
@@ -65,7 +65,9 @@ el('minus').onclick=()=>map.zoomOut()
 function draw(){
   const feature=r=>({type:'Feature',geometry:r.geometry,properties:{}})
   map.getSource('choices')?.setData(collection(routes.filter((_,i)=>i!==selected).map(feature)))
-  map.getSource('selected')?.setData(collection(routes.length?[feature(routes[selected])]:[]))
+  const active=routes[selected]
+  map.getSource('selected')?.setData(collection(active?[feature(active)]:[]))
+  routeCrossings(active?.geometry)
 }
 function reset(){
   request?.abort()
@@ -122,7 +124,13 @@ function render(destination){
     bar.className='stress-bar'
     button.append(bar)
     const [metrics,risk]=button.querySelectorAll('.route-meta span')
-    gain(r.geometry.coordinates).then(feet=>{button.title='Estimated elevation gain: '+feet+' ft'}).catch(()=>{})
+    const detail=document.createElement('small')
+    detail.className='route-breakdown'
+    button.append(detail)
+    const elevation=document.createElement('small')
+    elevation.className='route-elevation'
+    button.append(elevation)
+    gain(r.geometry.coordinates).then(feet=>{elevation.textContent='Estimated elevation gain · '+feet+' ft'}).catch(()=>{})
     index.then(tree=>{
       r.stress=tree?breakdown(r.geometry.coordinates,tree):null
       const low=r.stress?Math.round(r.stress.loop+r.stress.path+r.stress.boulevard):null
@@ -132,10 +140,13 @@ function render(destination){
           const segment=document.createElement('span')
           segment.className=kind
           segment.style.width=share+'%'
-          segment.title=kind+': '+Math.round(share)+'%'
           return segment
         }))
-        bar.setAttribute('aria-label',Object.entries(r.stress).map(([k,v])=>k+' '+Math.round(v)+'%').join(', '))
+        const labels={loop:'Loop',path:'Protected / paths',boulevard:'Boulevard',lane:'Lane',traffic:'Other roads'}
+        const percentages=Object.entries(r.stress).map(([kind,share])=>[labels[kind],Math.round(share)]).filter(([,share])=>share>0)
+        const text=percentages.map(([label,share])=>share+'% '+label).join(' · ')
+        detail.textContent=text
+        bar.setAttribute('aria-label',text)
       }
       if(routes[selected]===r)summary()
     })
