@@ -3,12 +3,16 @@
   <g fill="none" stroke="#C84B28" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
     <path d="M53 94 A38 38 0 1 0 90 124"/>
     <path d="M187 94 A38 38 0 1 1 151 119"/>
+    <path d="M59 80 Q71 62 94 53 L111 46 L105 40 L123 34 L118 30 Q155 24 169 46 L195 58 L195 68 Q174 73 156 84 Q170 93 177 108 L187 132 Q165 107 150 101 Q139 99 132 93 Q112 105 96 98 Q89 110 69 115 L53 132 L58 106 Q64 101 65 94 Q66 85 67 73 Z" fill="#C84B28" stroke="none"/>
+    <path d="M59 80 Q71 62 94 53 L111 46 L105 40 L123 34 L118 30 Q155 24 169 46 L195 58 L195 68 Q174 73 156 84 Q153 79 150 78"/>
+    <path d="M67 73 Q66 85 65 94 Q64 101 58 106 L53 132 L69 115 Q94 109 99 89"/>
+    <path d="M96 98 Q112 105 132 93"/>
+    <path d="M128 85 Q135 98 150 101 Q165 107 187 132"/>
+    <path d="M156 84 Q170 93 177 108 L187 132"/>
   </g>
-  <!-- Cotton stencil clearance keeps the silhouette and wheels distinct. -->
-  <path d="M59 80 Q71 62 94 53 L111 46 L105 40 L123 34 L118 30 Q155 24 169 46 Q179 54 198 59 Q200 61 196 66 Q178 71 156 84 Q170 93 177 108 L187 132 Q165 107 150 101 Q139 99 132 93 Q112 105 96 98 Q89 110 69 115 L53 132 L58 106 Q64 101 65 94 Q66 85 67 73 Z"
-        stroke="#F4EFE6" stroke-width="5" stroke-linejoin="round"/>
-  <!-- Subtle cloven hoof terminations. -->
-  <path d="M46 124 Q51 121 57 124 L61 129 L62 137 Q62 140 57 140 L55 140 L53 136 L51 140 L47 140 Q44 140 44 137 Z"/>
-  <path d="M180 124 Q185 121 191 124 L195 129 L196 137 Q196 140 191 140 L189 140 L187 136 L185 140 L181 140 Q178 140 178 137 Z"/>
+  <g>
+    <path d="M-7 -8 C-4 -10 1 -10 4 -8 C7 -6 8 -3 8.5 1 C9 4 9 7 6 8 C3 9 -2 9 -6 8 C-8.5 7.5 -9 5 -9 2 C-9 -2 -9 -6 -7 -8 Z" transform="translate(53 132)"/>
+    <path d="M-7 -8 C-4 -10 1 -10 4 -8 C7 -6 8 -3 8.5 1 C9 4 9 7 6 8 C3 9 -2 9 -6 8 C-8.5 7.5 -9 5 -9 2 C-9 -2 -9 -6 -7 -8 Z" transform="translate(187 132)"/>
+  </g>
   <circle cx="167" cy="57" r="3.5" fill="#F4EFE6"/>
 </svg>
