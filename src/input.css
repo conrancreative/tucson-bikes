@@ -11,6 +11,7 @@
    ============================================================ */
 
 @import "tailwindcss" source(none);
+@import "./brand.css";
 @source "../web/index.html";
 @source "../web/app.js";
 @source "../web/routes/index.html";
@@ -20,13 +21,13 @@
 @source "../web/shared/common.js";
 
 @theme {
-  --color-bg: #ffffff;
-  --color-panel: #ffffff;
-  --color-ink: #1a1a1a;
-  --color-ink-2: #6b7280;
+  --color-bg: var(--suave-surface-base);
+  --color-panel: var(--suave-surface-base);
+  --color-ink: var(--suave-ink-primary);
+  --color-ink-2: var(--suave-ink-secondary);
   --color-ink-3: #9ca3af;
-  --color-line: #e5e7eb;
-  --color-inset: #f8fafc;
+  --color-line: var(--suave-border-hairline);
+  --color-inset: var(--suave-surface-elevated);
   --color-accent: #e8833a;
   /* the only real color: theft dots */
   --color-ua: #ab0520;
@@ -911,7 +912,7 @@ a {
   #route-summary { margin: 8px 0; }
 }
 
-/* Tucson Bikes route planner. Scoped so the thefts frontend keeps its layout. */
+/* suave. route planner. Scoped so the thefts frontend keeps its layout. */
 .routes-app { background:#f7f9fa; color:#203b40; font-size:16px; }
 .routes-app [hidden] { display:none !important; }
 .ride-header { height:64px; flex:none; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 24px; border-bottom:1px solid #dce6e8; background:white; z-index:600; }

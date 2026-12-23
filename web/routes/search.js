@@ -1,3 +1,4 @@
+import {brandColor} from '../shared/brand.js'
 import {json} from './metrics.js'
 import {Marker,Popup} from '../shared/map.js'
 
@@ -54,7 +55,7 @@ export function search(map,reset,notify,hasRoute,onDestination){
     if(fields[i].value!==(p?.name||''))fields[i].value=p?.name||''
     markers[i]?.remove()
     if(p?.xy){
-      const marker=new Marker({color:i?'#E09F1F':'#2A7B76',draggable:true}).setLngLat(p.xy).addTo(map)
+      const marker=new Marker({color:i?brandColor('accent-gold'):'#2A7B76',draggable:true}).setLngLat(p.xy).addTo(map)
       marker.getElement().classList.add('endpoint')
       markers[i]=marker
       marker.on('dragend',()=>pin(i,marker.getLngLat().toArray()))

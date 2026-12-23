@@ -1,3 +1,4 @@
+import {brandColor} from '../shared/brand.js'
 import nearest from '@turf/nearest-point-on-line'
 import {Popup} from '../shared/map.js'
 import {json,reports,publicRows,stress,corridorIndex} from './metrics.js'
@@ -61,10 +62,10 @@ export function layers(map,ready,notify){
   const drawn=ready.then(()=>{
     source('choices',collection([]))
     source('selected',collection([]))
-    line('alternates-casing','choices','#0F3D34',7,{'line-opacity':.35})
-    line('alternates','choices','#E09F1F',5,{'line-opacity':.32})
-    line('outline','selected','#0F3D34',10)
-    line('active','selected','#E09F1F',6)
+    line('alternates-casing','choices',brandColor('ink-primary'),7,{'line-opacity':.35})
+    line('alternates','choices',brandColor('accent-gold'),5,{'line-opacity':.32})
+    line('outline','selected',brandColor('ink-primary'),10)
+    line('active','selected',brandColor('accent-gold'),6)
   })
   Promise.all([drawn,streets]).then(([,routes])=>{
     if(!routes)return
@@ -76,7 +77,7 @@ export function layers(map,ready,notify){
     source('streets',collection(features))
     const before=map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
     const width=['interpolate',['linear'],['zoom'],11,2,14,3,16,4.5]
-    for(const [id,color] of [['traffic','#8B9593'],['lane','#D98A1C'],['boulevard','#1D6FA5'],['path','#0F3D34'],['loop','#6D4C9F']]){
+    for(const [id,color] of [['traffic',brandColor('map-traffic')],['lane',brandColor('map-lane')],['boulevard',brandColor('map-boulevard')],['path',brandColor('map-protected')],['loop',brandColor('map-loop')]]){
       line(id,'streets',color,width,id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.55}:{'line-opacity':.84})
       map.setFilter(id,['==',['get','kind'],id])
       map.moveLayer(id,before)
@@ -91,12 +92,12 @@ export function layers(map,ready,notify){
     const ctx=canvas.getContext('2d')
     ctx.beginPath()
     ctx.arc(24,24,20,0,Math.PI*2)
-    ctx.fillStyle=type==='bike'?'#F4EFE6':'#F9E2A3'
+    ctx.fillStyle=type==='bike'?brandColor('surface-base'):'#F9E2A3'
     ctx.fill()
-    ctx.strokeStyle=type==='bike'?'#2A7B76':'#0F3D34'
+    ctx.strokeStyle=type==='bike'?'#2A7B76':brandColor('ink-primary')
     ctx.lineWidth=3
     ctx.stroke()
-    ctx.strokeStyle='#0F3D34'
+    ctx.strokeStyle=brandColor('ink-primary')
     ctx.lineWidth=2.6
     ctx.lineCap='round'
     ctx.lineJoin='round'
@@ -108,7 +109,7 @@ export function layers(map,ready,notify){
       ctx.moveTo(14,30);ctx.lineTo(21,17);ctx.lineTo(27,30);ctx.lineTo(34,30);ctx.lineTo(28,13);ctx.lineTo(33,13)
       ctx.moveTo(21,17);ctx.lineTo(31,18);ctx.moveTo(17,17);ctx.lineTo(23,17);ctx.stroke()
     }else{
-      ctx.beginPath();ctx.arc(24,13,3,0,Math.PI*2);ctx.fillStyle='#0F3D34';ctx.fill()
+      ctx.beginPath();ctx.arc(24,13,3,0,Math.PI*2);ctx.fillStyle=brandColor('ink-primary');ctx.fill()
       ctx.beginPath();ctx.moveTo(24,19);ctx.lineTo(22,28);ctx.lineTo(17,35);ctx.moveTo(22,28);ctx.lineTo(29,35);ctx.moveTo(24,20);ctx.lineTo(31,25);ctx.moveTo(24,20);ctx.lineTo(17,24);ctx.stroke()
     }
     map.addImage(id+'-badge',ctx.getImageData(0,0,48,48),{pixelRatio:2})
@@ -162,7 +163,7 @@ export function layers(map,ready,notify){
         map.addLayer({id:'wards-labels',source:'ward-label-geometry',type:'symbol',layout:{
           'text-field':['concat','Ward ',['to-string',['get','ward']]],
           'text-font':['Noto Sans Bold'],'text-size':14,'text-allow-overlap':true,'text-ignore-placement':true
-        },paint:{'text-color':'#465552','text-halo-color':'#F4EFE6','text-halo-width':1.5}},'alternates')
+        },paint:{'text-color':'#465552','text-halo-color':brandColor('surface-base'),'text-halo-width':1.5}},'alternates')
       }else if(id==='thefts'){
         const points=await thefts()
         source(id,collection(points.map(coordinates=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates}}))))

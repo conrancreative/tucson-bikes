@@ -9,6 +9,14 @@
     {
       "pattern": "beta.thomaspconran.com",
       "custom_domain": true
+    },
+    {
+      "pattern": "suaveroutes.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.suaveroutes.com",
+      "custom_domain": true
     }
   ],
   "assets": {

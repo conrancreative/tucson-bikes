@@ -1,9 +1,10 @@
 import {readTugo} from './tugo.mjs';
 import {HOST,samePassword,session,tester,owner,cookie} from './auth.mjs';
+const allowedOrigins=new Set(['https://'+HOST,'https://suaveroutes.com','https://www.suaveroutes.com']);
 const reads=new Set(['/tugo','/api/bike-routes','/api/route-methodology','/api/tugo-stations']);
 const routing=new Set(['/api/plan-route','/route']);
 const writes=new Set([...routing,'/api/product-feedback','/api/product-events']);
-const assets=new Set(['/routes/','/routes/index.html','/routes/methodology/','/routes/methodology/index.html','/routes/methodology/methodology.js','/styles.css','/shared/common.js','/route-planner.js','/product-usage.js','/analytics-config.js','/product-feedback.js','/feedback-questions.json','/bike-routes.js','/quiet-basemap.js']);
+const assets=new Set(['/og-image.png','/routes/','/routes/index.html','/routes/methodology/','/routes/methodology/index.html','/routes/methodology/methodology.js','/styles.css','/shared/common.js','/route-planner.js','/product-usage.js','/analytics-config.js','/product-feedback.js','/feedback-questions.json','/bike-routes.js','/quiet-basemap.js']);
 export function privateResponse(response){
  const safe=new Response(response.body,response);safe.headers.set('Cache-Control','no-store');
  safe.headers.set('X-Robots-Tag','noindex, nofollow');safe.headers.set('X-Content-Type-Options','nosniff');
@@ -11,15 +12,15 @@ export function privateResponse(response){
  return safe;
 }
 function loginPage(error=''){
- return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tucson Bikes · Beta access</title><style>body{font:16px/1.45 system-ui;margin:0;padding:24px;background:#f5f8f8;color:#213e46}main{max-width:360px;margin:12vh auto}input,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;margin:8px 0;border:1px solid #aac1c7;border-radius:8px}button{background:#145b68;color:white}p{font-size:14px}</style><main><h1>🚲 Tucson Bikes</h1><p>Enter your tester password to plan a ride.</p><form action="/login" method="post"><label for="password">Beta password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button>Continue</button></form><p role="status">'+error+'</p></main>',{headers:{'Content-Type':'text/html; charset=utf-8'}});
+ return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>suave. · Beta access</title><style>body{font:16px/1.45 system-ui;margin:0;padding:24px;background:#F4EFE6;color:#0F3D34}main{max-width:360px;margin:12vh auto}input,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;margin:8px 0;border:1px solid #DCD4C4;border-radius:8px}button{background:#0F3D34;color:white}p{font-size:14px}</style><main><h1>suave.</h1><p>Enter your tester password to plan a ride.</p><form action="/login" method="post"><label for="password">Beta password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button>Continue</button></form><p role="status">'+error+'</p></main>',{headers:{'Content-Type':'text/html; charset=utf-8'}});
 }
 export async function handle(request,env,services){
  const url=new URL(request.url),path=url.pathname;
- if(url.hostname!==HOST)return new Response('Not found',{status:404});
+ if(!allowedOrigins.has(url.origin))return new Response('Not found',{status:404});
  if(path==='/login'){
   if(request.method==='GET')return loginPage();
   if(request.method!=='POST')return new Response('Method not allowed',{status:405});
-  if(request.headers.get('Origin')!=='https://'+HOST)return new Response('Forbidden',{status:403});
+  if(request.headers.get('Origin')!==url.origin)return new Response('Forbidden',{status:403});
   if(!env.BETA_PASSWORD||!env.SESSION_SECRET||!env.LOGIN_LIMITER)return new Response('Access is not configured',{status:503});
   const {success}=await env.LOGIN_LIMITER.limit({key:request.headers.get('CF-Connecting-IP')||'unknown'});
   if(!success)return new Response('Please try again in a minute',{status:429});
@@ -29,7 +30,9 @@ export async function handle(request,env,services){
   if(!await samePassword(password,env.BETA_PASSWORD))return loginPage('That password did not match.');
   return new Response(null,{status:303,headers:{Location:'/routes/','Set-Cookie':cookie(await session(env.SESSION_SECRET))}});
  }
- const isAsset=assets.has(path)||/^\/assets\/[\w.-]+\.(js|css|woff2)$/.test(path);
+ const isBrandAsset=/^\/assets\/(?:suave-logo|favicon|apple-touch-icon|icon-192|icon-512|app-store-icon-1024)(?:-[\w-]+)?\.(?:svg|png|ico)$/.test(path)
+  ||/^\/assets\/manifest-[\w-]+\.json$/.test(path);
+ const isAsset=assets.has(path)||isBrandAsset||/^\/assets\/[\w.-]+\.(js|css|woff2)$/.test(path);
  const research=path==='/research/'||path==='/api/research-summary';
  if(!['GET','HEAD','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
  if(research){
@@ -45,7 +48,7 @@ export async function handle(request,env,services){
  if(path==='/')return new Response(null,{status:302,headers:{Location:'/routes/'}});
  if(writes.has(path)){
   if(request.method!=='POST')return new Response('Method not allowed',{status:405});
-  if(request.headers.get('Origin')!=='https://'+HOST)return new Response('Forbidden',{status:403});
+  if(request.headers.get('Origin')!==url.origin)return new Response('Forbidden',{status:403});
   const limit=routing.has(path)?4096:24576;
   if(Number(request.headers.get('Content-Length')||0)>limit)return new Response('Too large',{status:413});
  }else if(request.method==='POST')return new Response('Method not allowed',{status:405});
@@ -69,6 +72,9 @@ export async function handle(request,env,services){
  }
  const forwarded=new Request(request);forwarded.headers.delete('Authorization');forwarded.headers.delete('Cookie');
  forwarded.headers.delete('Cf-Access-Jwt-Assertion');forwarded.headers.delete('X-Research-Owner');
+ // The private backend accepts the original beta origin. Normalize only
+ // after validating the browser's same-origin POST against the public host.
+ if(writes.has(path))forwarded.headers.set('Origin','https://'+HOST);
  forwarded.headers.set('X-Backend-Token',env.BACKEND_TOKEN);
  if(research)forwarded.headers.set('X-Research-Owner','verified');
  return services.proxy(forwarded);

@@ -132,3 +132,24 @@ test('compiled MapLibre workers and TuGo stay behind the beta gate',async()=>{
  const kv={get:async()=>({features:[],captured_at:new Date().toISOString()})}
  assert.equal((await handle(await request('/tugo'),{...env,TUGO_DATA:kv},services)).status,200)
 })
+
+test('suave domains retain tester login, same-origin writes and gated brand assets',async()=>{
+ for(const domain of ['https://suaveroutes.com','https://www.suaveroutes.com']){
+  const login=new Request(domain+'/login',{method:'POST',headers:{Origin:domain},body:'password=test-only-password'});
+  const response=await handle(login,env,services);
+  assert.equal(response.status,303);
+  const sessionCookie=response.headers.get('Set-Cookie').split(';')[0];
+  const asset=domain+'/assets/suave-logo-Abc123.svg';
+  assert.equal((await handle(new Request(asset),env,services)).status,303);
+  assert.equal((await handle(new Request(asset,{headers:{Cookie:sessionCookie}}),env,services)).status,200);
+  const manifest=domain+'/assets/manifest-Abc123.json';
+  assert.equal((await handle(new Request(manifest,{headers:{Cookie:sessionCookie}}),env,services)).status,200);
+  for(const [requestOrigin,status] of [[domain,200],[origin,403],['https://attacker.example',403]]){
+   const write=new Request(domain+'/route',{method:'POST',headers:{Origin:requestOrigin,Cookie:sessionCookie},body:'{}'});
+   assert.equal((await handle(write,env,{...services,proxy:async forwarded=>{
+    assert.equal(forwarded.headers.get('Origin'),origin);
+    return new Response('ok');
+   }})).status,status);
+  }
+ }
+});

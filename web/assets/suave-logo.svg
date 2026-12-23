@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" fill="#C84B28">
+  <title>suave. javelina bicycle</title>
+  <g fill="none" stroke="#C84B28" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M53 94 A38 38 0 1 0 90 124"/>
+    <path d="M187 94 A38 38 0 1 1 151 119"/>
+  </g>
+  <!-- Cotton stencil clearance keeps the silhouette and wheels distinct. -->
+  <path d="M59 80 Q71 62 94 53 L111 46 L105 40 L123 34 L118 30 Q155 24 169 46 Q179 54 198 59 Q200 61 196 66 Q178 71 156 84 Q170 93 177 108 L187 132 Q165 107 150 101 Q139 99 132 93 Q112 105 96 98 Q89 110 69 115 L53 132 L58 106 Q64 101 65 94 Q66 85 67 73 Z"
+        stroke="#F4EFE6" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Subtle cloven hoof terminations. -->
+  <path d="M46 124 Q51 121 57 124 L61 129 L62 137 Q62 140 57 140 L55 140 L53 136 L51 140 L47 140 Q44 140 44 137 Z"/>
+  <path d="M180 124 Q185 121 191 124 L195 129 L196 137 Q196 140 191 140 L189 140 L187 136 L185 140 L181 140 Q178 140 178 137 Z"/>
+  <circle cx="167" cy="57" r="3.5" fill="#F4EFE6"/>
+</svg>

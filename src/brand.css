@@ -1,0 +1,15 @@
+/* Canonical suave. palette. See docs/BRAND_PALETTE.md. */
+:root {
+  --suave-surface-base: #F4EFE6;
+  --suave-surface-elevated: #E8E1D3;
+  --suave-border-hairline: #DCD4C4;
+  --suave-ink-primary: #0F3D34;
+  --suave-ink-secondary: #52606D;
+  --suave-brand-terracotta: #C84B28;
+  --suave-accent-gold: #E09F1F;
+  --suave-map-loop: #6D4C9F;
+  --suave-map-protected: #0F3D34;
+  --suave-map-boulevard: #1D6FA5;
+  --suave-map-lane: #D98A1C;
+  --suave-map-traffic: #8B9593;
+}

@@ -22,7 +22,7 @@ export async function refreshTugo(env,fetcher=fetch){
  async function get(url){
   const parsed=new URL(url);
   if(parsed.protocol!=='https:'||parsed.hostname!=='tucson.publicbikesystem.net')throw Error('Unexpected TuGo feed host');
-  const response=await fetcher(url,{headers:{Accept:'application/json','User-Agent':'Tucson Bikes station refresh'},signal:AbortSignal.timeout(15000)});
+  const response=await fetcher(url,{headers:{Accept:'application/json','User-Agent':'suave. station refresh'},signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw Error('TuGo source request failed');
   return response.json();
  }
