@@ -4,7 +4,8 @@
   "private": true,
   "description": "Tucson Bikes route planner and theft map",
   "scripts": {
-    "build": "vite build",
+    "validate:pois": "node scripts/validate-pois.mjs",
+    "build": "npm run validate:pois && vite build",
     "dev": "vite --host 127.0.0.1 --open /routes/",
     "preview": "vite preview --host 127.0.0.1",
     "serve": "npm run preview",

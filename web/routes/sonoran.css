@@ -32,6 +32,7 @@ h1,h2,#handle{font-weight:850;letter-spacing:-.045em;font-size:23px}
 #end{border-top:1px solid #eee}
 #swap{width:42px;border-radius:50%;background:var(--swahveh-surface-elevated)}
 #suggest{overflow:auto;max-height:40dvh;padding-top:8px}
+#suggest .search-fallback{display:block;border-top:1px solid var(--swahveh-border-hairline);padding:10px 8px;font-size:14px;text-decoration:underline}
 #suggest button{width:100%;text-align:left;display:block;border-top:1px solid #ddd;padding:8px;font-size:15px}
 small,#layer-note,#options p,#notice{display:block;font-size:13px;font-weight:500;color:var(--swahveh-ink-secondary)}
 #notice,#options p{margin-top:10px}

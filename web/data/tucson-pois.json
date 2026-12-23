@@ -1,0 +1,1252 @@
+[
+  {
+    "name": "BICAS",
+    "aliases": [
+      "Bicycle Inter-Community Art & Salvage"
+    ],
+    "category": "Bike shop",
+    "address": "2001 North 7th Avenue, Tucson area, AZ",
+    "lat": 32.246362,
+    "lon": -110.970694
+  },
+  {
+    "name": "Broadway Bicycles",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "140 South Sarnoff Drive, Tucson, AZ",
+    "lat": 32.219948,
+    "lon": -110.815862
+  },
+  {
+    "name": "Campfire Cycling",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "15 East Toole Avenue, Tucson, AZ",
+    "lat": 32.226554,
+    "lon": -110.971271
+  },
+  {
+    "name": "Copper Spoke Cycles",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "5626 East Broadway Boulevard, Tucson, AZ",
+    "lat": 32.221163,
+    "lon": -110.871921
+  },
+  {
+    "name": "Fair Wheel Bikes",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.227654,
+    "lon": -110.954425
+  },
+  {
+    "name": "Hello Bicycle",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.267398,
+    "lon": -110.91401
+  },
+  {
+    "name": "JJ Bicycles",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "640 North Stone Avenue, Tucson, AZ",
+    "lat": 32.229917,
+    "lon": -110.971443
+  },
+  {
+    "name": "Oro Valley Bicycle",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "12925 North Oracle Road, Oro Valley, AZ",
+    "lat": 32.440928,
+    "lon": -110.935083
+  },
+  {
+    "name": "Roadrunner Bicycles",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.222009,
+    "lon": -110.861077
+  },
+  {
+    "name": "Sabino Cycles",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "7045 East Tanque Verde Road, Tucson, AZ",
+    "lat": 32.252116,
+    "lon": -110.841782
+  },
+  {
+    "name": "Transit Cycles",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "267 South Avenida del Convento, Tucson, AZ",
+    "lat": 32.217819,
+    "lon": -110.984513
+  },
+  {
+    "name": "Tucson Endurance Performance Center",
+    "aliases": [],
+    "category": "Bike shop",
+    "address": "7261 East Speedway Boulevard, Tucson, AZ",
+    "lat": 32.235966,
+    "lon": -110.838129
+  },
+  {
+    "name": "Barrio Brewing Co.",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "800 East 16th Street, Tucson, AZ",
+    "lat": 32.214365,
+    "lon": -110.959457
+  },
+  {
+    "name": "Borderlands Brewing Co.",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "119 East Toole Avenue, Tucson, AZ",
+    "lat": 32.225985,
+    "lon": -110.970252
+  },
+  {
+    "name": "Brick Box Brewery",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "220 East Broadway Boulevard, Tucson, AZ",
+    "lat": 32.220945,
+    "lon": -110.966541
+  },
+  {
+    "name": "Crooked Tooth Brewing Co.",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "228 E. 6th Street, Tucson, AZ",
+    "lat": 32.227537,
+    "lon": -110.967738
+  },
+  {
+    "name": "Fini's Landing",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "Tucson area, AZ",
+    "lat": 32.310195,
+    "lon": -110.893113
+  },
+  {
+    "name": "Gentle Ben's Brewing Company",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "865 East University Boulevard, Tucson, AZ",
+    "lat": 32.232052,
+    "lon": -110.958174
+  },
+  {
+    "name": "Nimbus Brewing Company",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "3850 East 44th Street, Tucson, AZ",
+    "lat": 32.184659,
+    "lon": -110.910097
+  },
+  {
+    "name": "Sky Bar",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "536 North 4th Avenue, Tucson, AZ",
+    "lat": 32.228707,
+    "lon": -110.96545
+  },
+  {
+    "name": "Tap & Bottle Downtown",
+    "aliases": [
+      "Tap & Bottle",
+      "Tap and Bottle"
+    ],
+    "category": "Brewery or pub",
+    "address": "403 North 6th Avenue, Tucson, AZ",
+    "lat": 32.226659,
+    "lon": -110.968795
+  },
+  {
+    "name": "Tap & Bottle North",
+    "aliases": [
+      "Tap + Bottle",
+      "Tap and Bottle North"
+    ],
+    "category": "Brewery or pub",
+    "address": "Tucson area, AZ",
+    "lat": 32.338633,
+    "lon": -110.976711
+  },
+  {
+    "name": "The Royal Room",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "Tucson area, AZ",
+    "lat": 32.227572,
+    "lon": -110.968518
+  },
+  {
+    "name": "The Shanty",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "Tucson area, AZ",
+    "lat": 32.224025,
+    "lon": -110.965382
+  },
+  {
+    "name": "Tucson Hop Shop",
+    "aliases": [
+      "hop shop"
+    ],
+    "category": "Brewery or pub",
+    "address": "3230 North Dodge Boulevard, Tucson area, AZ",
+    "lat": 32.265895,
+    "lon": -110.913547
+  },
+  {
+    "name": "Union Public House",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "4340 North Campbell Avenue, Tucson, AZ",
+    "lat": 32.286067,
+    "lon": -110.94274
+  },
+  {
+    "name": "Westbound",
+    "aliases": [],
+    "category": "Brewery or pub",
+    "address": "Tucson area, AZ",
+    "lat": 32.217997,
+    "lon": -110.984594
+  },
+  {
+    "name": "Barista Del Barrio",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.234803,
+    "lon": -110.989781
+  },
+  {
+    "name": "Black Crown Coffee",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "4024 East Speedway Boulevard, Tucson area, AZ",
+    "lat": 32.235959,
+    "lon": -110.906699
+  },
+  {
+    "name": "Cafe Maggie",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.231482,
+    "lon": -110.965882
+  },
+  {
+    "name": "Caffe Luce",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "245 East Congress Street, Tucson, AZ",
+    "lat": 32.222191,
+    "lon": -110.967262
+  },
+  {
+    "name": "Cartel Coffee Lab Downtown",
+    "aliases": [
+      "Cartel downtown",
+      "Cartel Coffee Lab"
+    ],
+    "category": "Coffee shop",
+    "address": "210 E Broadway Boulevard, Tucson, AZ",
+    "lat": 32.220993,
+    "lon": -110.966408
+  },
+  {
+    "name": "Coffee Times",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "3401 East Speedway Boulevard, Tucson, AZ",
+    "lat": 32.236427,
+    "lon": -110.920182
+  },
+  {
+    "name": "Coffee X Change",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "6841 East Camino Principal, Tucson, AZ",
+    "lat": 32.250583,
+    "lon": -110.8464
+  },
+  {
+    "name": "Crave Coffee Bar",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "4530 East Broadway Boulevard, Tucson, AZ",
+    "lat": 32.221138,
+    "lon": -110.89596
+  },
+  {
+    "name": "Crema Coffee",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "3725 West Ina Road, Tucson, AZ",
+    "lat": 32.336229,
+    "lon": -111.04385
+  },
+  {
+    "name": "Decibel Coffee Works",
+    "aliases": [
+      "Decibel",
+      "MSA coffee"
+    ],
+    "category": "Coffee shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.218007,
+    "lon": -110.984443
+  },
+  {
+    "name": "Exo Roast Co.",
+    "aliases": [
+      "Exo Coffee"
+    ],
+    "category": "Coffee shop",
+    "address": "403 North 6th Avenue, Tucson, AZ",
+    "lat": 32.226522,
+    "lon": -110.968785
+  },
+  {
+    "name": "HeeMee Coffee + Bakery on Congress",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "20, Ste #110 East Congress Street, Tucson area, AZ",
+    "lat": 32.221774,
+    "lon": -110.970807
+  },
+  {
+    "name": "HeeMee Coffee + Bakery on University",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "800, STE 4 East University Boulevard, Tucson area, AZ",
+    "lat": 32.231542,
+    "lon": -110.959328
+  },
+  {
+    "name": "Le Buzz Café",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "9121 East Tanque Verde Road, Tucson, AZ",
+    "lat": 32.259144,
+    "lon": -110.797522
+  },
+  {
+    "name": "Presta Coffee Roasters",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "100 South Avenida del Convento, Tucson, AZ",
+    "lat": 32.219899,
+    "lon": -110.985804
+  },
+  {
+    "name": "Raging Sage",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.251315,
+    "lon": -110.943679
+  },
+  {
+    "name": "Red Captain Coffee Company",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.280011,
+    "lon": -110.971857
+  },
+  {
+    "name": "Roadrunner Coffee",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.382049,
+    "lon": -111.047423
+  },
+  {
+    "name": "Scented Leaf Tea House - Congress",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "308 East Congress Street, Tucson, AZ",
+    "lat": 32.222006,
+    "lon": -110.966641
+  },
+  {
+    "name": "Scented Leaf Tea House - University",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "943, #165 East University Boulevard, Tucson area, AZ",
+    "lat": 32.231833,
+    "lon": -110.957023
+  },
+  {
+    "name": "Seven Cups",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "Tucson area, AZ",
+    "lat": 32.227652,
+    "lon": -110.934757
+  },
+  {
+    "name": "Time Market",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "444 East University Boulevard, Tucson area, AZ",
+    "lat": 32.231457,
+    "lon": -110.964312
+  },
+  {
+    "name": "Yellow Brick Coffee",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "800 North Country Club Road, Tucson, AZ",
+    "lat": 32.233659,
+    "lon": -110.926411
+  },
+  {
+    "name": "Armory Park Center",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "Tucson area, AZ",
+    "lat": 32.219264,
+    "lon": -110.967397
+  },
+  {
+    "name": "Blacklidge Community Collective",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "657 East Saint Mary's Road, Tucson, AZ",
+    "lat": 32.228169,
+    "lon": -110.979746
+  },
+  {
+    "name": "Children’s Museum Oro Valley",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "Tucson area, AZ",
+    "lat": 32.338017,
+    "lon": -110.978941
+  },
+  {
+    "name": "Degrazia Gallery in the Sun",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "6300 North Swan Road, Tucson, AZ",
+    "lat": 32.321908,
+    "lon": -110.891529
+  },
+  {
+    "name": "Donna Liggins Community Center",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "Tucson area, AZ",
+    "lat": 32.246949,
+    "lon": -110.96804
+  },
+  {
+    "name": "El Pueblo Senior Center",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "Tucson area, AZ",
+    "lat": 32.161629,
+    "lon": -110.969736
+  },
+  {
+    "name": "Fred Archer Community Center",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "1665 South La Cholla Boulevard, Tucson, AZ",
+    "lat": 32.201968,
+    "lon": -111.010484
+  },
+  {
+    "name": "San Pedro Chapel",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "Tucson area, AZ",
+    "lat": 32.260738,
+    "lon": -110.880913
+  },
+  {
+    "name": "Santa Rosa Neighborhood Center",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "Tucson area, AZ",
+    "lat": 32.208448,
+    "lon": -110.975197
+  },
+  {
+    "name": "The Mini Time Machine Museum",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "4455 East Camp Lowell Drive, Tucson area, AZ",
+    "lat": 32.265539,
+    "lon": -110.895623
+  },
+  {
+    "name": "Tohono Chul",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "7366 North Paseo del Norte, Tucson, AZ",
+    "lat": 32.339839,
+    "lon": -110.980764
+  },
+  {
+    "name": "Tucson Children's Museum",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "200 South 6th Avenue, Tucson, AZ",
+    "lat": 32.219202,
+    "lon": -110.969171
+  },
+  {
+    "name": "Tucson Museum of Art",
+    "aliases": [],
+    "category": "Community or cultural center",
+    "address": "140 North Main Avenue, Tucson, AZ",
+    "lat": 32.223477,
+    "lon": -110.975057
+  },
+  {
+    "name": "Flowing Wells Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "1730 West Wetmore Road, Tucson, AZ",
+    "lat": 32.28749,
+    "lon": -111.00253
+  },
+  {
+    "name": "Frank De La Cruz-El Pueblo Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "Tucson area, AZ",
+    "lat": 32.162568,
+    "lon": -110.970173
+  },
+  {
+    "name": "Himmel Branch Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "Tucson area, AZ",
+    "lat": 32.234586,
+    "lon": -110.931604
+  },
+  {
+    "name": "Joel D. Valdez Main Library",
+    "aliases": [
+      "Pima County Public Library",
+      "Downtown library"
+    ],
+    "category": "Library",
+    "address": "Tucson area, AZ",
+    "lat": 32.223704,
+    "lon": -110.972088
+  },
+  {
+    "name": "Martha Cooper Branch Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "1377 North Catalina Avenue, Tucson, AZ",
+    "lat": 32.239347,
+    "lon": -110.899482
+  },
+  {
+    "name": "Murphy Wilmot Branch Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "530 North Wilmot Road, Tucson, AZ",
+    "lat": 32.22784,
+    "lon": -110.857258
+  },
+  {
+    "name": "Nanini Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "7300 North Shannon Road, Tucson, AZ",
+    "lat": 32.339868,
+    "lon": -111.028227
+  },
+  {
+    "name": "Oro Valley Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "Oro Valley, AZ",
+    "lat": 32.408946,
+    "lon": -110.994321
+  },
+  {
+    "name": "Quincie Douglas Library",
+    "aliases": [
+      "Quincie Douglas"
+    ],
+    "category": "Library",
+    "address": "Tucson area, AZ",
+    "lat": 32.192864,
+    "lon": -110.948087
+  },
+  {
+    "name": "Sam Lena Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "South Tucson, AZ",
+    "lat": 32.202498,
+    "lon": -110.968001
+  },
+  {
+    "name": "Santa Rosa Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "Tucson area, AZ",
+    "lat": 32.208568,
+    "lon": -110.974312
+  },
+  {
+    "name": "W. Anne Gibson-Esmond Station Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "10931 East Mary Ann Cleveland Way, Tucson area, AZ",
+    "lat": 32.085736,
+    "lon": -110.758717
+  },
+  {
+    "name": "Woods Branch Library",
+    "aliases": [],
+    "category": "Library",
+    "address": "3455 North First Avenue, Tucson, AZ",
+    "lat": 32.269915,
+    "lon": -110.961567
+  },
+  {
+    "name": "Five Points Market & Restaurant",
+    "aliases": [
+      "5 Points",
+      "Five Points"
+    ],
+    "category": "Market",
+    "address": "756 South Stone Avenue, Tucson, AZ",
+    "lat": 32.212174,
+    "lon": -110.968977
+  },
+  {
+    "name": "Food Conspiracy Co-op",
+    "aliases": [],
+    "category": "Market",
+    "address": "412 North 4th Avenue, Tucson, AZ",
+    "lat": 32.226976,
+    "lon": -110.965443
+  },
+  {
+    "name": "Johnny Gibson's Downtown Market",
+    "aliases": [],
+    "category": "Market",
+    "address": "11 South 6th Avenue, Tucson, AZ",
+    "lat": 32.221769,
+    "lon": -110.968454
+  },
+  {
+    "name": "Lee Lee Oriental Supermarket",
+    "aliases": [],
+    "category": "Market",
+    "address": "Tucson area, AZ",
+    "lat": 32.324149,
+    "lon": -111.009904
+  },
+  {
+    "name": "Mercado San Agustin",
+    "aliases": [
+      "mercado courtyard"
+    ],
+    "category": "Market",
+    "address": "100 South Avenida del Convento, Tucson, AZ",
+    "lat": 32.22005,
+    "lon": -110.9859
+  },
+  {
+    "name": "Mercado San Agustin / MSA Annex",
+    "aliases": [
+      "msa",
+      "msa annex",
+      "mercado",
+      "mercado san agustin"
+    ],
+    "category": "Market",
+    "address": "267 South Avenida del Convento, Tucson, AZ",
+    "lat": 32.217997,
+    "lon": -110.984594
+  },
+  {
+    "name": "Old Town Artisans",
+    "aliases": [],
+    "category": "Market",
+    "address": "Tucson area, AZ",
+    "lat": 32.224252,
+    "lon": -110.974243
+  },
+  {
+    "name": "Oro Valley Farmers Market",
+    "aliases": [],
+    "category": "Market",
+    "address": "Oro Valley area, AZ",
+    "lat": 32.406043,
+    "lon": -110.950365
+  },
+  {
+    "name": "Rancheros Market",
+    "aliases": [],
+    "category": "Market",
+    "address": "Oro Valley area, AZ",
+    "lat": 32.499313,
+    "lon": -110.925369
+  },
+  {
+    "name": "St. Philip's Plaza",
+    "aliases": [
+      "St Philips Plaza",
+      "St Phillips Plaza",
+      "Loop access"
+    ],
+    "category": "Market",
+    "address": "4280 North Campbell Avenue, Tucson, AZ",
+    "lat": 32.285019,
+    "lon": -110.943122
+  },
+  {
+    "name": "Armory Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.219366,
+    "lon": -110.967727
+  },
+  {
+    "name": "Branding Iron Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.144292,
+    "lon": -111.110183
+  },
+  {
+    "name": "Catalina Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.233495,
+    "lon": -110.966564
+  },
+  {
+    "name": "Children's Memorial Park",
+    "aliases": [
+      "Loop access"
+    ],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.295198,
+    "lon": -110.98449
+  },
+  {
+    "name": "Chuck Ford Lakeside Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.187342,
+    "lon": -110.819222
+  },
+  {
+    "name": "Crossroads at Silverbell District Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "7548 North Silverbell Road, Tucson area, AZ",
+    "lat": 32.34805,
+    "lon": -111.094733
+  },
+  {
+    "name": "El Pueblo Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.160495,
+    "lon": -110.969394
+  },
+  {
+    "name": "Feliz Paseos Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.240503,
+    "lon": -111.059314
+  },
+  {
+    "name": "Flowing Wells Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.305823,
+    "lon": -111.025194
+  },
+  {
+    "name": "Fort Lowell Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.260226,
+    "lon": -110.871345
+  },
+  {
+    "name": "Himmel Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.233652,
+    "lon": -110.934032
+  },
+  {
+    "name": "Iron Horse Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.222055,
+    "lon": -110.96286
+  },
+  {
+    "name": "Jacobs Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.267816,
+    "lon": -110.988504
+  },
+  {
+    "name": "James D. Kriegh Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "23 West Calle Concordia, Oro Valley, AZ",
+    "lat": 32.376794,
+    "lon": -110.968838
+  },
+  {
+    "name": "Joaquin Murrieta Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.24285,
+    "lon": -111.005697
+  },
+  {
+    "name": "Julian Wash Greenway",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.174836,
+    "lon": -110.941163
+  },
+  {
+    "name": "Mehl Foothills Park",
+    "aliases": [
+      "Loop access"
+    ],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.27593,
+    "lon": -110.905837
+  },
+  {
+    "name": "Menlo Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.226701,
+    "lon": -110.991072
+  },
+  {
+    "name": "Michael Perry Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "2755 South Pantano Parkway, Tucson, AZ",
+    "lat": 32.189179,
+    "lon": -110.804319
+  },
+  {
+    "name": "Morris K. Udall Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.248627,
+    "lon": -110.837914
+  },
+  {
+    "name": "Naranja Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "801 West Naranja Drive, Oro Valley, AZ",
+    "lat": 32.415609,
+    "lon": -110.984914
+  },
+  {
+    "name": "Paseo Del Rio Neighborhood Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.299305,
+    "lon": -110.999987
+  },
+  {
+    "name": "Reid Park",
+    "aliases": [
+      "Gene C. Reid Park"
+    ],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.209277,
+    "lon": -110.922219
+  },
+  {
+    "name": "Rillito Park and Racetrack",
+    "aliases": [
+      "Rillito Farmers Market",
+      "Rillito Loop access"
+    ],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.290047,
+    "lon": -110.956519
+  },
+  {
+    "name": "Rio Vista Natural Resources Park",
+    "aliases": [
+      "Rio Vista Park",
+      "Loop access"
+    ],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.279657,
+    "lon": -110.933817
+  },
+  {
+    "name": "Riverfront Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "551 West Lambert Lane, Oro Valley, AZ",
+    "lat": 32.396884,
+    "lon": -110.977446
+  },
+  {
+    "name": "Roy P Drachman - Agua Caliente Regional Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.28146,
+    "lon": -110.732481
+  },
+  {
+    "name": "Sam Lena Recreation Area",
+    "aliases": [
+      "South Tucson park"
+    ],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.182615,
+    "lon": -110.930251
+  },
+  {
+    "name": "Santa Cruz River Park",
+    "aliases": [
+      "Loop access"
+    ],
+    "category": "Park",
+    "address": "1418 North Riverview Boulevard, Tucson, AZ",
+    "lat": 32.241463,
+    "lon": -110.989685
+  },
+  {
+    "name": "Silverlake Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.217541,
+    "lon": -111.130714
+  },
+  {
+    "name": "Steam Pump Ranch",
+    "aliases": [],
+    "category": "Park",
+    "address": "10901 North Oracle Road, Oro Valley, AZ",
+    "lat": 32.405718,
+    "lon": -110.950131
+  },
+  {
+    "name": "Sweetwater Wetlands",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.278526,
+    "lon": -111.025811
+  },
+  {
+    "name": "Vista del Rio Park",
+    "aliases": [],
+    "category": "Park",
+    "address": "Tucson area, AZ",
+    "lat": 32.261705,
+    "lon": -110.829984
+  },
+  {
+    "name": "36th Street Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.192317,
+    "lon": -111.037119
+  },
+  {
+    "name": "Big Wash Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Oro Valley area, AZ",
+    "lat": 32.44956,
+    "lon": -110.944603
+  },
+  {
+    "name": "Camino De Oeste Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.226297,
+    "lon": -111.062786
+  },
+  {
+    "name": "Canyon Loop Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Oro Valley area, AZ",
+    "lat": 32.425664,
+    "lon": -110.907928
+  },
+  {
+    "name": "El Camino del Cerro Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.28873,
+    "lon": -111.121043
+  },
+  {
+    "name": "Gates Pass Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.223123,
+    "lon": -111.101413
+  },
+  {
+    "name": "Golder Ranch Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Oro Valley area, AZ",
+    "lat": 32.474802,
+    "lon": -110.892354
+  },
+  {
+    "name": "Honeybee Canyon Park Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Oro Valley area, AZ",
+    "lat": 32.457399,
+    "lon": -110.964498
+  },
+  {
+    "name": "Kennedy Park Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.182578,
+    "lon": -111.015628
+  },
+  {
+    "name": "Linda Vista Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Oro Valley area, AZ",
+    "lat": 32.380729,
+    "lon": -110.961124
+  },
+  {
+    "name": "Painted Hills Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.227547,
+    "lon": -111.038589
+  },
+  {
+    "name": "Richard E. Genser Starr Pass Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.205345,
+    "lon": -111.046753
+  },
+  {
+    "name": "Roy Schoonover Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.115381,
+    "lon": -110.839821
+  },
+  {
+    "name": "Sabino Canyon Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.309362,
+    "lon": -110.822012
+  },
+  {
+    "name": "Sweetwater Preserve Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.278897,
+    "lon": -111.082271
+  },
+  {
+    "name": "Tortolita Preserve Trailhead",
+    "aliases": [],
+    "category": "Trailhead",
+    "address": "Tucson area, AZ",
+    "lat": 32.439397,
+    "lon": -111.098306
+  },
+  {
+    "name": "Tumamoc Hill Trailhead",
+    "aliases": [
+      "tumamoc",
+      "tumamoc hill",
+      "desert laboratory trailhead"
+    ],
+    "category": "Trailhead",
+    "address": "West Anklam Road, Tucson, AZ",
+    "lat": 32.226113,
+    "lon": -111.001018
+  },
+  {
+    "name": "FlixBus Tucson University of Arizona",
+    "aliases": [],
+    "category": "Transit",
+    "address": "Tucson area, AZ",
+    "lat": 32.228024,
+    "lon": -110.95417
+  },
+  {
+    "name": "Ronstadt Transit Center",
+    "aliases": [],
+    "category": "Transit",
+    "address": "Tucson area, AZ",
+    "lat": 32.22274,
+    "lon": -110.968076
+  },
+  {
+    "name": "Roy Laos Transit Center",
+    "aliases": [],
+    "category": "Transit",
+    "address": "Tucson area, AZ",
+    "lat": 32.162455,
+    "lon": -110.971459
+  },
+  {
+    "name": "Tohono Tadai Transit Center",
+    "aliases": [],
+    "category": "Transit",
+    "address": "Tucson area, AZ",
+    "lat": 32.2888,
+    "lon": -110.968783
+  },
+  {
+    "name": "Tucson Amtrak Station",
+    "aliases": [
+      "Amtrak",
+      "Tucson train station"
+    ],
+    "category": "Transit",
+    "address": "Tucson area, AZ",
+    "lat": 32.223126,
+    "lon": -110.966709
+  },
+  {
+    "name": "Tucson Greyhound Bus Depot",
+    "aliases": [],
+    "category": "Transit",
+    "address": "801 East 12th Street, Tucson, AZ",
+    "lat": 32.220326,
+    "lon": -110.959138
+  },
+  {
+    "name": "Arizona Health Sciences Library",
+    "aliases": [],
+    "category": "UA landmark",
+    "address": "Tucson area, AZ",
+    "lat": 32.240007,
+    "lon": -110.946783
+  },
+  {
+    "name": "Arizona Stadium",
+    "aliases": [
+      "UA stadium",
+      "University of Arizona stadium"
+    ],
+    "category": "UA landmark",
+    "address": "Tucson area, AZ",
+    "lat": 32.228958,
+    "lon": -110.949
+  },
+  {
+    "name": "Arizona State Museum",
+    "aliases": [],
+    "category": "UA landmark",
+    "address": "1013, Tucson, AZ",
+    "lat": 32.232542,
+    "lon": -110.955763
+  },
+  {
+    "name": "Highland Quad",
+    "aliases": [],
+    "category": "UA landmark",
+    "address": "Tucson area, AZ",
+    "lat": 32.229027,
+    "lon": -110.952042
+  },
+  {
+    "name": "Laboratory of Tree-Ring Research",
+    "aliases": [],
+    "category": "UA landmark",
+    "address": "1215 East Lowell Street, Tucson, AZ",
+    "lat": 32.229006,
+    "lon": -110.952551
+  },
+  {
+    "name": "University of Arizona Main Mall",
+    "aliases": [
+      "UA Main Mall",
+      "U of A Mall"
+    ],
+    "category": "UA landmark",
+    "address": "Tucson area, AZ",
+    "lat": 32.231893,
+    "lon": -110.952567
+  }
+]

@@ -1,9 +1,33 @@
 import {brandColor} from '../shared/brand.js'
 import {json} from './metrics.js'
 import {Marker,Popup} from '../shared/map.js'
+import tucsonPois from '../data/tucson-pois.json'
 
 const el=id=>document.getElementById(id)
 const photon='https://photon.komoot.io/'
+const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
+  .replace(/\s+and\s+|\s*&\s*/g,' & ').replace(/\s+/g,' ').trim()
+const localPlaces=tucsonPois.map(({name,aliases=[],address,lat,lon})=>({
+  name,address,xy:[lon,lat],terms:[name,...aliases].map(normalize)
+}))
+function localMatches(q){
+  const term=normalize(q)
+  const rank=p=>p.terms.includes(term)?0:p.terms.some(t=>t.startsWith(term))?1:2
+  return localPlaces.filter(p=>p.terms.some(t=>t.includes(term)))
+    .sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name)).slice(0,8)
+}
+function mergePlaces(local,remote){
+  const results=[...local]
+  for(const p of remote){
+    if(!p.name||!Array.isArray(p.xy)||!p.xy.every(Number.isFinite))continue
+    const terms=[normalize(p.name)]
+    const duplicate=results.some(existing=>
+      (existing.terms||[normalize(existing.name)]).some(t=>terms.includes(t))
+      && Math.hypot(existing.xy[0]-p.xy[0],existing.xy[1]-p.xy[1])<0.003)
+    if(!duplicate)results.push(p)
+  }
+  return results.slice(0,8)
+}
 function place(feature){
   const p=feature.properties
   const street=[p.housenumber,p.street].filter(Boolean).join(' ')
@@ -98,23 +122,44 @@ export function search(map,reset,notify,hasRoute,onDestination){
   fields.forEach((field,i)=>{
     field.onfocus=()=>{close();field.select();menu(i)}
     field.onclick=()=>{if(list.hidden)menu(i)}
+    function showMatches(places,q,{finished=false,failed=false}={}){
+      list.replaceChildren()
+      for(const p of places)option(p.name,p.address,()=>{
+        set(i,p);map.easeTo({center:p.xy,zoom:14})
+      })
+      if(finished&&places.length<2){
+        if(!places.length)menu(i)
+        if(q.length>=3){
+          // Public Nominatim forbids autocomplete. Let riders explicitly open
+          // OSM's own search when the local list and Photon have few matches.
+          const link=document.createElement('a')
+          link.href='https://www.openstreetmap.org/search?'+new URLSearchParams({query:q+' Tucson, Arizona'})
+          link.target='_blank'
+          link.rel='noopener noreferrer'
+          link.className='search-fallback'
+          link.textContent='Search OpenStreetMap'
+          list.append(link)
+        }
+        if(!places.length)notify(failed?'Search is temporarily unavailable. Try a spot on the map.':'No matches nearby. Try another name or address.')
+      }
+      list.hidden=!list.children.length
+    }
     field.oninput=()=>{
       set(i,field.value?{name:field.value}:null)
-      const q=field.value.trim()
+      const q=field.value.trim().replace(/\s+and\s+/gi,' & ')
       if(q.length<2)return menu(i)
+      const local=localMatches(q)
+      showMatches(local,q)
       controller=new AbortController()
       const signal=controller.signal
       timer=setTimeout(async()=>{
         try{
-          const data=await json(photon+'api/?'+new URLSearchParams({q,lang:'en',limit:6,lat:32.2226,lon:-110.9747,bbox:'-111.4,31.85,-110.55,32.65'}),{signal})
+          const data=await json(photon+'api/?'+new URLSearchParams({q,lang:'en',limit:8,lat:32.2226,lon:-110.9747,bbox:'-111.35,32.05,-110.65,32.50'}),{signal})
           if(signal.aborted)return
-          list.replaceChildren()
-          for(const p of data.features.map(place))option(p.name,p.address,()=>{
-            set(i,p);map.easeTo({center:p.xy,zoom:14})
-          })
-          if(!list.children.length){menu(i);notify('No matches nearby. Try another name or address.')}
-          list.hidden=false
-        }catch{if(!signal.aborted){menu(i);notify('Search isn’t working right now. Pick a spot on the map.')}}
+          showMatches(mergePlaces(local,data.features.map(place)),q,{finished:true})
+        }catch{
+          if(!signal.aborted)showMatches(local,q,{finished:true,failed:true})
+        }
       },250)
     }
     field.onkeydown=e=>{
