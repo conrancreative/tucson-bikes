@@ -29,7 +29,18 @@ function collapseSidebar(collapsed){
   el('sidebar-toggle').setAttribute('aria-label',collapsed?'Expand sidebar':'Collapse sidebar')
 }
 el('sidebar-toggle').onclick=()=>collapseSidebar(!el('sidebar').classList.contains('sidebar-collapsed'))
-el('layers').onclick=()=>{collapseSidebar(false);snap('full');requestAnimationFrame(()=>el('options').scrollIntoView({block:'start',behavior:'smooth'}))}
+function showLayers(open){
+  el('options').hidden=!open
+  el('layers').setAttribute('aria-expanded',String(open))
+}
+el('layers').onclick=()=>showLayers(el('options').hidden)
+el('close-layers').onclick=()=>{showLayers(false);el('layers').focus()}
+document.addEventListener('pointerdown',event=>{
+  if(!el('options').contains(event.target)&&!el('layers').contains(event.target))showLayers(false)
+})
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!el('options').hidden){showLayers(false);el('layers').focus()}
+})
 function collapseSearch(collapsed){
   el('search').classList.toggle('collapsed',collapsed)
   el('search-summary').hidden=!collapsed
@@ -87,6 +98,7 @@ function select(i){
   selected=i
   Array.from(results.querySelectorAll('button')).forEach((button,j)=>button.setAttribute('aria-current',i===j))
   el('heading').textContent=routes.length>1?'Ride '+(i+1)+' of '+routes.length:'1 ride'
+  results.querySelector('.directions summary').textContent='Turn-by-turn directions ('+routes[i].steps.length+' steps)'
   results.querySelector('ol').replaceChildren(...routes[i].steps.map(s=>{
     const li=document.createElement('li')
     li.textContent=s.instruction
@@ -131,7 +143,7 @@ function render(destination){
     button.onclick=()=>{select(i);fit()}
     cards.append(button)
   }
-  results.insertAdjacentHTML('beforeend','<section class="directions"><h2>Turn-by-turn directions</h2><ol></ol></section>')
+  results.insertAdjacentHTML('beforeend','<details class="directions"><summary>Turn-by-turn directions</summary><ol></ol></details>')
   select(selected)
   collapseSearch(true)
   collapseSidebar(false)

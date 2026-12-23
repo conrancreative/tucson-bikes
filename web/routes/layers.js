@@ -12,12 +12,14 @@ export function layers(map,ready,notify){
     layout:{'line-join':'round','line-cap':id==='traffic'?'butt':'round'},
     paint:{'line-color':color,'line-width':width,...extra}})
   const source=(id,data)=>map.addSource(id,{type:'geojson',data})
-  const toggle=id=>map.setLayoutProperty(id,'visibility',el(id).checked?'visible':'none')
-  const network=()=>{
-    for(const id of ['traffic','lane','boulevard','path','loop'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',el('network').checked?'visible':'none')
-    el('legend').hidden=!el('network').checked
+  const bikeways=['traffic','lane','boulevard','path','loop']
+  const toggle=id=>{
+    const ids=id==='wards'?['wards','wards-fill','wards-labels']:[id]
+    for(const layer of ids)if(map.getLayer(layer)){
+      map.setLayoutProperty(layer,'visibility',el(id).checked&&!document.body.classList.contains('riding')?'visible':'none')
+    }
   }
-  el('network').onchange=network
+  for(const id of bikeways)el(id).onchange=()=>toggle(id)
   const drawn=ready.then(()=>{
     source('choices',collection([]))
     source('selected',collection([]))
@@ -35,12 +37,12 @@ export function layers(map,ready,notify){
     source('streets',collection(features))
     const before=map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
     const width=['interpolate',['linear'],['zoom'],11,2,14,3,16,4.5]
-    for(const [id,color] of [['traffic','#8B9593'],['lane','#D98A1C'],['boulevard','#2A7B76'],['path','#0F3D34'],['loop','#6D4C9F']]){
+    for(const [id,color] of [['traffic','#8B9593'],['lane','#D98A1C'],['boulevard','#1D6FA5'],['path','#0F3D34'],['loop','#6D4C9F']]){
       line(id,'streets',color,width,id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.55}:{'line-opacity':.84})
       map.setFilter(id,['==',['get','kind'],id])
       map.moveLayer(id,before)
     }
-    network()
+    for(const id of bikeways)toggle(id)
   })
   let theftData
   const thefts=()=>theftData??=reports().catch(e=>{theftData=null;throw e})
@@ -73,16 +75,54 @@ export function layers(map,ready,notify){
     map.addImage(id+'-badge',ctx.getImageData(0,0,48,48),{pixelRatio:2})
     map.addLayer({id,type:'symbol',source:id,layout:{'icon-image':id+'-badge','icon-allow-overlap':true}})
   }
+  const loading=new Set()
   async function load(id){
     await drawn
     if(map.getLayer(id)&&(!el(id).checked||id!=='stations'))return toggle(id)
-    if(!el(id).checked)return
+    if(!el(id).checked||loading.has(id))return
+    loading.add(id)
     note.textContent='Loading…'
     try{
       if(id==='wards'){
         const rows=await publicRows('api_wards?select=ward,council_member,geometry')
-        source(id,wardsToGeoJSON(rows))
-        line(id,id,'#0F3D34',2,{'line-dasharray':[4,3]})
+        const wards=wardsToGeoJSON(rows)
+        source(id,wards)
+        const before=map.getLayer('traffic')?'traffic':map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
+        map.addLayer({id:'wards-fill',source:id,type:'fill',paint:{
+          'fill-color':['match',['to-string',['get','ward']],'1','#8FB8E8','2','#95C9A3','3','#C6ADE6','4','#E9A6AB','5','#E7C88F','6','#8EC9CD','#B6C2BF'],
+          'fill-opacity':.06}},before)
+        line(id,id,'#5A6562',1.5,{'line-dasharray':[2,2]})
+        map.moveLayer(id,before)
+        // Use a single interior point near the center of each ward's largest polygon.
+        function area(ring){
+          return Math.abs(ring.reduce((sum,p,i)=>{const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-q[0]*p[1]},0))
+        }
+        const labels=wards.features.map(f=>{
+          const polygons=f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates]
+          const polygon=polygons.reduce((largest,p)=>area(p[0])>area(largest[0])?p:largest)
+          const ring=polygon[0]
+          const latitudes=ring.map(p=>p[1])
+          const y=(Math.min(...latitudes)+Math.max(...latitudes))/2
+          const intersections=[]
+          for(const boundary of polygon){
+            for(let i=1;i<boundary.length;i++){
+              const [ax,ay]=boundary[i-1], [bx,by]=boundary[i]
+              if((ay>y)!==(by>y))intersections.push(ax+(bx-ax)*(y-ay)/(by-ay))
+            }
+          }
+          intersections.sort((a,b)=>a-b)
+          let longest=0,x=ring[0][0]
+          for(let i=1;i<intersections.length;i+=2){
+            const width=intersections[i]-intersections[i-1]
+            if(width>longest){longest=width;x=(intersections[i]+intersections[i-1])/2}
+          }
+          return {...f,geometry:{type:'Point',coordinates:longest?[x,y]:ring[0]}}
+        })
+        source('ward-label-geometry',collection(labels))
+        map.addLayer({id:'wards-labels',source:'ward-label-geometry',type:'symbol',layout:{
+          'text-field':['concat','Ward ',['to-string',['get','ward']]],
+          'text-font':['Noto Sans Bold'],'text-size':14,'text-allow-overlap':true,'text-ignore-placement':true
+        },paint:{'text-color':'#465552','text-halo-color':'#F4EFE6','text-halo-width':1.5}},'alternates')
       }else if(id==='thefts'){
         const points=await thefts()
         source(id,collection(points.map(coordinates=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates}}))))
@@ -108,16 +148,24 @@ export function layers(map,ready,notify){
           badge(id,'bike')
           map.on('click',id,e=>{
             const {properties:p,geometry:g}=e.features[0]
-            new Popup().setLngLat(g.coordinates).setText(p.name+' · '+(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' docks').addTo(map)
+            const content=document.createElement('div')
+            content.className='station-popup'
+            const title=document.createElement('strong')
+            title.textContent=p.name
+            const counts=document.createElement('small')
+            counts.textContent=(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' open docks'
+            content.append(title,counts)
+            new Popup().setLngLat(g.coordinates).setDOMContent(content).addTo(map)
           })
         }
       }
       if(id!=='stations'&&note.textContent==='Loading…')note.textContent=el('stations').checked?stationStatus:''
       toggle(id)
     }catch{el(id).checked=false;note.textContent='Layer unavailable. Try again later.'}
+    finally{loading.delete(id)}
   }
   for(const id of ['wards','thefts','stations','crossings'])el(id).onchange=()=>load(id)
   setInterval(()=>{if(el('stations').checked&&!document.hidden)load('stations')},300000)
-  el('key').innerHTML=el('legend').innerHTML
+  load('wards')
   return {index,thefts,drawn}
 }

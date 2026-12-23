@@ -1,5 +1,7 @@
 ## CURRENT CHECKPOINT — December 22, 2026
 
+- Sidebar and map refinements: fixed non-scrolling desktop search header, separately scrolling ride panel, collapsed directions with step counts, independent top-right layer popover with six default-on layers and three default-off overlays, Sky Cerulean boulevards, pastel ward polygons with dashed outlines and centered labels, two-line TuGo popups. Desktop scroll, mobile popover, layer defaults and station popup verified in Chrome. Vite build passed with existing MapLibre size warning.
+
 - Desktop refinement: unified collapsible 390px sidebar at 768px+, mobile three-detent sheet retained. Uniform zoom-dependent bikeway strokes with purple County Loop, five-entry map key, compact route cards, and off-by-default TuGo/crossing badges using existing map inventory (202 crossing features). Desktop and mobile Chrome checks passed, including collapse/expand and toggles. Vite build passed with existing MapLibre size warning.
 
 - ¡Vamos! frontend refresh: cotton/oatmeal cards, pine controls, gold route with pine casing, teal boulevards, slate dashed traffic, three pointer-draggable sheet detents (20/46/85%), estimated stress segments, compact search, and live ride HUD with Recenter/End. Live ride temporarily hides context overlays. Mobile Chrome smoke check passed with simulated GPS; Vite build passed with the existing MapLibre bundle-size warning.
