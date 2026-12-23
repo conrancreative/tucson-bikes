@@ -134,31 +134,36 @@ def match_segment(record,ways):
 def import_projects(connection,payload,apply=False):
     source=payload['source_url']
     records=[r for i,row in enumerate(payload['rows'],2) if (r:=normalize_row(row,source,i))]
+    return match_projects(connection, records, source, 'tucson_3mi', apply, payload.get('complete_snapshot'))
+
+
+def match_projects(connection, records, source, scope, apply=False, complete_snapshot=False, junction_ways=()):
+    """Match normalized project records against the specified local OSM snapshot."""
     if len({r['project_id'] for r in records})!=len(records):
         raise ValueError('Duplicate project segment rows')
     with connection.cursor() as cursor:
         verify_local(cursor)
-        cursor.execute("select extract_sha256 from osm_network_snapshots where scope_key='tucson_3mi'")
+        cursor.execute("select extract_sha256 from osm_network_snapshots where scope_key=%s", (scope,))
         snapshot=cursor.fetchone()[0]
         cursor.execute("""select osm_id,node_ids,tags,st_asgeojson(geom)::json from raw_osm_ways
-            where scope_key='tucson_3mi' and (tags ? 'name' or tags->>'junction'='roundabout')
+            where scope_key=%s and (tags ? 'name' or tags->>'junction'='roundabout' or osm_id=any(%s))
             and tags->>'highway' in ('primary','primary_link','secondary','secondary_link','tertiary','tertiary_link',
-                'residential','unclassified','living_street','service','cycleway') order by osm_id""")
+                'residential','unclassified','living_street','service','cycleway') order by osm_id""", (scope, list(junction_ways)))
         ways=[{'id':i,'nodes':nodes,'tags':tags,'coordinates':geo['coordinates']} for i,nodes,tags,geo in cursor]
         matches=[(r,*match_segment(r,ways)) for r in records]
         way_tags={w['id']:w['tags'] for w in ways}
         summary=[{'project_id':r['project_id'],'road':r['road_name'],'from':r['start_cross_street'],'to':r['end_cross_street'],
                   'type':r['facility_type'],'speed_mph':r['speed_mph'],'lanes':r['lanes'],'matched_edges':len(keys)} for r,keys,_ in matches]
         if not apply:return summary
-        if payload.get('complete_snapshot'):
+        if complete_snapshot:
             cursor.execute("update ref_bike_project_overrides set status='inactive',updated_at=now() where source_url=%s and not(project_id::text=any(%s)) and status!='inactive'",
                            (source,[r['project_id'] for r in records]))
         for r,keys,geometry in matches:
             cursor.execute("""insert into ref_bike_project_overrides
                 (project_id,scope_key,source_url,source_row,road_name,start_cross_street,end_cross_street,facility_type,
                  direction,status,observed_on,speed_limit_mph,vehicle_lane_count,evidence,exceptions,source_record,network_extract_sha256,geom)
-                values (%s,'tucson_3mi',%s,%s,%s,%s,%s,%s,%s,'completed',%s,%s,%s,%s,%s,%s,%s,st_setsrid(st_geomfromgeojson(%s),4326))
-                on conflict(project_id) do update set source_row=excluded.source_row,facility_type=excluded.facility_type,
+                values (%s,%s,%s,%s,%s,%s,%s,%s,%s,'completed',%s,%s,%s,%s,%s,%s,%s,st_setsrid(st_geomfromgeojson(%s),4326))
+                on conflict(project_id) do update set scope_key=excluded.scope_key,source_row=excluded.source_row,facility_type=excluded.facility_type,
                  status='completed',observed_on=excluded.observed_on,speed_limit_mph=excluded.speed_limit_mph,
                  vehicle_lane_count=excluded.vehicle_lane_count,evidence=excluded.evidence,exceptions=excluded.exceptions,
                  source_record=excluded.source_record,network_extract_sha256=excluded.network_extract_sha256,
@@ -168,7 +173,7 @@ def import_projects(connection,payload,apply=False):
                    or ref_bike_project_overrides.source_row is distinct from excluded.source_row
                    or ref_bike_project_overrides.network_extract_sha256 is distinct from excluded.network_extract_sha256
                    or not st_equals(ref_bike_project_overrides.geom,excluded.geom)""",
-                (r['project_id'],source,r['source_row'],r['road_name'],r['start_cross_street'],r['end_cross_street'],r['facility_type'],
+                (r['project_id'],scope,source,r['source_row'],r['road_name'],r['start_cross_street'],r['end_cross_street'],r['facility_type'],
                  r['direction'],r['observed_on'],r['speed_mph'],r['lanes'],r.get('evidence_url_or_notes'),r.get('exceptions'),Json(r),snapshot,json.dumps(geometry)))
             cursor.execute('delete from bike_project_override_edges where project_id=%s',(r['project_id'],))
             execute_values(cursor,'insert into bike_project_override_edges(project_id,way_id,node_a,node_b,is_junction) values %s',

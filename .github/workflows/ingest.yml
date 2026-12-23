@@ -16,6 +16,8 @@ on:
 
 jobs:
   ingest:
+    outputs:
+      map_ready: ${{ steps.bikeways.outcome == 'success' && steps.layers.outcome == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,19 +65,107 @@ jobs:
         run: python geocode_uapd.py
 
       - name: Refresh PAG bikeway network preview
+        id: bikeways
         continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python pull_pag_bikeways.py
 
       - name: Refresh remaining PAG bike map layers + legacy Tugo stations
+        id: layers
         continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python pull_pag_bikemap_layers.py
 
-      - name: Refresh bicycle stress and roadway context
-        continue-on-error: true
+  network:
+    needs: ingest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 90
+    steps:
+      - name: Require successful GIS refreshes
+        if: needs.ingest.outputs.map_ready != 'true'
+        run: |
+          echo "::error::PAG refresh failed. Refusing to package stale map inputs."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install GIS tools and start private runner PostGIS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-16-postgis-3 osmium-tool
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "PYTHONPATH=$PWD" >> "$GITHUB_ENV"
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          db=$(mktemp -d)
+          initdb -D "$db/data" -A trust -E UTF8 --locale=C
+          pg_ctl -D "$db/data" -o "-k $db -h ''" -l "$db/server.log" start
+          createdb -h "$db" tucson_bikes_local
+          echo "DATABASE_URL=postgresql:///tucson_bikes_local?host=$db" >> "$GITHUB_ENV"
+          for schema in sql/{06_ref_wards,18_pag_bikeways,19_pag_bikemap_and_tugo,20_roadway_context,21_osm_network,22_bikeway_catalog,23_bike_project_overrides,24_verified_existing_facilities,20_osm_pag_conflation}.sql; do
+            psql -X -h "$db" -d tucson_bikes_local -v ON_ERROR_STOP=1 -f "$schema"
+          done
+
+      - name: Read refreshed GIS inputs from the ingestion database
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INGEST_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python .github/scripts/copy_map_inputs.py
+
+      # The hosted crime database has no private roadway tables.
+      - name: Refresh bicycle stress and roadway context
         run: python pull_roadway_context.py
+
+      - name: Download and verify the Arizona OSM snapshot
+        run: |
+          mkdir -p "$HOME/.cache/tucson-bikes"
+          cd "$HOME/.cache/tucson-bikes"
+          url=https://download.geofabrik.de/north-america/us/arizona/arizona-latest.osm.pbf
+          curl -fsSL --retry 3 -O "$url.md5"
+          curl -fsSL --retry 3 -O "$url"
+          md5sum --check arizona-latest.osm.pbf.md5
+          osmium fileinfo arizona-latest.osm.pbf
+
+      - name: Refresh County Loop and match reviewed projects to current OSM
+        run: python .github/scripts/prepare_network.py
+
+      - name: Build the conflated Tucson and Loop network
+        run: python build_osm_pag_conflation.py
+
+      - name: Build matching Valhalla tiles and frontend map assets
+        run: |
+          ./run_valhalla_local.sh --build-only
+          npm ci --no-audit --no-fund
+          npm run build
+          python export_beta_bundle.py
+
+      - name: Require 1,200 Loop records and 100% protected 6th Avenue
+        run: |
+          python .github/scripts/check_network.py
+          mkdir -p build/network
+          cp "$HOME"/.local/share/tucson-bikes/osrm/tucson-loop-conflation/{network.osm.pbf,conflation_summary.json,osm_facilities.geojson} build/network/
+
+      # Keep the gated map and matching tiles together. Deployment remains separate.
+      - name: Save verified network and beta build
+        uses: actions/upload-artifact@v4
+        with:
+          name: tucson-loop-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            build/beta/
+            build/network/
+            deploy/cloudflare/wrangler.jsonc
