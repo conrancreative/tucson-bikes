@@ -1,3 +1,7 @@
+## Current checkout (December 23, 2026)
+
+The canonical local checkout is `/Users/tom/tucson-bikes` and origin is `https://github.com/conrancreative/tucson-bikes.git`. The former checkout path is a compatibility symlink. Refer to the CURRENT CHECKPOINT in [docs/WORKING_CONTEXT.md](docs/WORKING_CONTEXT.md) and [docs/BETA_DEPLOYMENT.md](docs/BETA_DEPLOYMENT.md) for the current runtime and frontend deployment procedure. The checkpoints below preserve historical decisions.
+
 ## Source-control checkpoint — December 8, 2026
 
 Reviewed and saved the accumulated source work on `bicycle-access-rules` using Tom Conran <tom@thomaspconran.com>, authenticated as conrancreative. Code commits have been pushed; this documentation checkpoint is the final commit in the same batch. No main merge, deployment, runtime rebuild, database migration or user-record change was performed in this checkpoint task.

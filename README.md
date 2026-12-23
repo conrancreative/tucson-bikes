@@ -1,5 +1,10 @@
 # Tucson Bike Crime Pipeline
 
+## Current local development
+
+The checkout on Tom’s Mac is `~/tucson-bikes`, with GitHub remote `conrancreative/tucson-bikes`. Local development tools are in `$HOME/.local/share/dev-tools/bin`. The current planner uses Vite and Valhalla. See [the current checkpoint](docs/WORKING_CONTEXT.md) and [beta deployment instructions](docs/BETA_DEPLOYMENT.md) for the active setup.
+
+
 The shared Tucson Bikes foundation, beta environment, naming proposal, and
 learning milestones are documented in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
