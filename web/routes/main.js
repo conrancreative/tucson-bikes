@@ -1,7 +1,7 @@
 import {createIcons,MessageSquareText,MapPin,ArrowUpDown,Layers,LocateFixed,Plus,Minus,ChevronDown,Route,Navigation,X} from 'lucide'
 import polyline from '@mapbox/polyline'
 import {tucsonMap,LngLatBounds} from '../shared/map.js'
-import {gain,breakdown,meters} from './metrics.js'
+import {gain,breakdown} from './metrics.js'
 import {layers,collection} from './layers.js'
 import {search} from './search.js'
 import {rideMode} from './ride.js'
@@ -18,7 +18,7 @@ function notify(message=''){
   el('notice').textContent=message
   el('notice').hidden=!message
 }
-const {index,thefts,drawn,routeCrossings}=layers(map,ready,notify)
+const {index,drawn,routeCrossings}=layers(map,ready,notify)
 const results=el('results'),go=el('go'),initial=go.innerHTML
 let routes=[],selected=0,token,preset='lowest',request
 const snap=sheetControls(el('sheet'),el('handle'))
@@ -44,17 +44,18 @@ document.addEventListener('keydown',event=>{
 function collapseSearch(collapsed){
   el('search').classList.toggle('collapsed',collapsed)
   el('search-summary').hidden=!collapsed
+  el('expand-search').hidden=!collapsed
   el('search-summary').setAttribute('aria-expanded',String(!collapsed))
+  el('expand-search').setAttribute('aria-expanded',String(!collapsed))
   el('search-summary').querySelector('span').textContent=el('end').value||'Edit trip'
 }
-el('search-summary').onclick=()=>collapseSearch(false)
+el('search-summary').onclick=el('expand-search').onclick=()=>collapseSearch(false)
 function summary(){
   const r=routes[selected]
   el('summary-time').textContent=r?Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi':'Plan a ride'
   el('summary-badges').hidden=!r
   if(r){
     el('low-stress').textContent=r.stress?'~'+Math.round(r.stress.loop+r.stress.path+r.stress.boulevard)+'% Low-Stress':'Low-Stress —'
-    el('risk').textContent=r.risk===undefined?'Theft reports…':r.risk===null?'Theft reports unavailable':r.risk+' thefts · ¼ mi / yr'
   }
 }
 for(const id of ['sheet','search']){
@@ -109,21 +110,20 @@ function select(i){
   summary()
   draw()
 }
-function render(destination){
+function render(){
   el('example').hidden=true
   go.textContent='GO'
-  const nearby=thefts().then(points=>points.filter(p=>meters(p,destination)<=402.336).length).catch(()=>null)
   const cards=document.createElement('div')
   cards.className='cards'
   results.append(cards)
   for(const [i,r] of routes.entries()){
     const button=document.createElement('button')
-    button.innerHTML='<div class="route-row"><span class="route-name"></span><strong>'+Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi</strong></div><small class="route-meta"><span>Estimating stress…</span><span>Checking thefts…</span></small>'
+    button.innerHTML='<div class="route-row"><span class="route-name"></span><strong>'+Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi</strong></div><small class="route-meta"><span>Estimating stress…</span></small>'
     button.querySelector('.route-name').textContent=r.name
     const bar=document.createElement('div')
     bar.className='stress-bar'
     button.append(bar)
-    const [metrics,risk]=button.querySelectorAll('.route-meta span')
+    const metrics=button.querySelector('.route-meta span')
     const detail=document.createElement('small')
     detail.className='route-breakdown'
     button.append(detail)
@@ -150,7 +150,6 @@ function render(destination){
       }
       if(routes[selected]===r)summary()
     })
-    nearby.then(n=>{r.risk=n; risk.textContent=n==null?'Theft reports unavailable':n+' thefts nearby';if(routes[selected]===r)summary()})
     button.onclick=()=>{select(i);fit()}
     cards.append(button)
   }
@@ -200,7 +199,7 @@ el('trip').onsubmit=async e=>{
         name:via?'Via '+via.street_names[0]:'Ride '+(routes.length+1),geometry:polyline.toGeoJSON(leg.shape,6)})
     }
     if(preset==='fastest')selected=routes.reduce((best,r,i)=>r.time<routes[best].time?i:best,0)
-    render(points[1])
+    render()
     drawn.then(draw)
   }catch(error){
     if(signal?.aborted)return

@@ -20,21 +20,21 @@
 <button id="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
 </header>
 <div id="search-entry">
-<button id="search-summary" hidden aria-expanded="false"><i data-lucide="map-pin"></i><span></span><i data-lucide="chevron-down"></i></button>
+<button id="search-summary" hidden aria-expanded="false"><i data-lucide="map-pin"></i><span></span></button>
 <form id="trip" autocomplete="off">
 <div class="fields">
 <label><span class="dot"></span><input id="start" aria-label="Start" placeholder="Choose a start" value="Current Location"></label>
 <label><i data-lucide="map-pin"></i><input id="end" aria-label="Destination" placeholder="Where to?"></label>
 </div>
 </form>
-<div id="search-actions"><button id="swap" type="button" aria-label="Swap start and destination"><i data-lucide="arrow-up-down"></i></button><button id="clear" type="button" aria-label="Clear trip" hidden>×</button></div>
+<div id="search-actions"><button id="expand-search" type="button" aria-label="Expand trip search" aria-expanded="false" hidden><i data-lucide="chevron-down"></i></button><button id="swap" type="button" aria-label="Swap start and destination"><i data-lucide="arrow-up-down"></i></button><button id="clear" type="button" aria-label="Clear trip" hidden>×</button></div>
 </div>
 <div id="suggest" hidden></div>
 <p id="notice" role="status" hidden></p>
 </section>
 <aside id="sheet" class="card" data-detent="half">
 <button id="handle" aria-expanded="true" aria-controls="body"><span class="grabber"></span><span class="sr-only" id="heading">Plan a ride</span></button>
-<div id="sheet-summary"><div id="ride-summary"><strong id="summary-time">Plan a ride</strong><div id="summary-badges" hidden><span id="low-stress"></span><span id="risk"></span></div></div><button id="go" class="cta" form="trip">Find routes</button></div>
+<div id="sheet-summary"><div id="ride-summary"><strong id="summary-time">Plan a ride</strong><div id="summary-badges" hidden><span id="low-stress"></span></div></div><button id="go" class="cta" form="trip">Find routes</button></div>
 <div id="body">
 <div id="prefs" class="flex" aria-label="Riding preference">
 <button data-mode="lowest" aria-pressed="true">Lowest Stress</button><button data-mode="balanced">Balanced</button><button data-mode="fastest">Fastest</button>

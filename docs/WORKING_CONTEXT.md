@@ -1,5 +1,7 @@
 ## CURRENT CHECKPOINT — December 22, 2026
 
+- Final frontend polish: removed route-card theft counts and requests until the hotspot layer is enabled; aligned compact search chevron and clear controls; restored six distinct ward pastel fills at 0.12 opacity with gray outlines, off by default; shared two-line crossing and station popup layout. Desktop/mobile browser checks passed, including crossing popup and theft-layer-only data fetch. Build passed with existing MapLibre size warning.
+
 - Targeted frontend polish: red search-adjacent clear action, gold active preset, ward overlay off by default with yellow fill and amber outline, selected-route stress percentages and inline elevation, duplicate legends removed. Crossing source filters to 25 m of selected route when global toggle is off. Browser verified 4 crossings on suggested ride, 3 on alternative, 202 globally, 0 after clearing; desktop header and mobile clear passed. Build passed with existing MapLibre size warning.
 
 - Sidebar and map refinements: fixed non-scrolling desktop search header, separately scrolling ride panel, collapsed directions with step counts, independent top-right layer popover with six default-on layers and three default-off overlays, Sky Cerulean boulevards, pastel ward polygons with dashed outlines and centered labels, two-line TuGo popups. Desktop scroll, mobile popover, layer defaults and station popup verified in Chrome. Vite build passed with existing MapLibre size warning.

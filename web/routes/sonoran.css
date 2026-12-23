@@ -334,3 +334,8 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
   #sidebar #sheet {position:relative;inset:auto;z-index:10;isolation:isolate}
   #sidebar.sidebar-collapsed #search-entry {display:none}
 }
+
+/* Align both compact search actions on the same row and centerline. */
+#search.collapsed #search-actions {display:flex;align-items:center;gap:6px;flex-shrink:0}
+#search-actions #expand-search {background:transparent;color:var(--pine)}
+#search.collapsed #search-entry {align-items:center}

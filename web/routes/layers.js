@@ -4,6 +4,17 @@ import {json,reports,publicRows,stress,corridorIndex} from './metrics.js'
 
 const el=id=>document.getElementById(id)
 export const collection=features=>({type:'FeatureCollection',features})
+// Share the same two-line layout for station and crossing information.
+function mapPopup(map,coordinates,name,description){
+  const content=document.createElement('div')
+  content.className='station-popup'
+  const title=document.createElement('strong')
+  title.textContent=name
+  const detail=document.createElement('small')
+  detail.textContent=description
+  content.append(title,detail)
+  new Popup().setLngLat(coordinates).setDOMContent(content).addTo(map)
+}
 export function layers(map,ready,notify){
   let stationStatus=''
   const inventory=json('/api/bike-routes').catch(()=>{notify('Bikeways unavailable. Route search is still available.');return null})
@@ -90,9 +101,10 @@ export function layers(map,ready,notify){
         source(id,wards)
         const before=map.getLayer('traffic')?'traffic':map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
         map.addLayer({id:'wards-fill',source:id,type:'fill',paint:{
-          'fill-color':'#E09F1F',
-          'fill-opacity':.14}},before)
-        line(id,id,'#B45309',2)
+          'fill-color':['match',['to-string',['get','ward']],
+            '1','#8FB8E8','2','#95C9A3','3','#C6ADE6','4','#E9A6AB','5','#E7C88F','6','#8EC9CD','#B6C2BF'],
+          'fill-opacity':.12}},before)
+        line(id,id,'#5A6562',1.5)
         map.moveLayer(id,before)
         // Use a single interior point near the center of each ward's largest polygon.
         function area(ring){
@@ -123,7 +135,7 @@ export function layers(map,ready,notify){
         map.addLayer({id:'wards-labels',source:'ward-label-geometry',type:'symbol',layout:{
           'text-field':['concat','Ward ',['to-string',['get','ward']]],
           'text-font':['Noto Sans Bold'],'text-size':14,'text-allow-overlap':true,'text-ignore-placement':true
-        },paint:{'text-color':'#84420B','text-halo-color':'#F4EFE6','text-halo-width':1.5}},'alternates')
+        },paint:{'text-color':'#465552','text-halo-color':'#F4EFE6','text-halo-width':1.5}},'alternates')
       }else if(id==='thefts'){
         const points=await thefts()
         source(id,collection(points.map(coordinates=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates}}))))
@@ -140,14 +152,7 @@ export function layers(map,ready,notify){
           badge(id,'bike')
           map.on('click',id,e=>{
             const {properties:p,geometry:g}=e.features[0]
-            const content=document.createElement('div')
-            content.className='station-popup'
-            const title=document.createElement('strong')
-            title.textContent=p.name
-            const counts=document.createElement('small')
-            counts.textContent=(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' open docks'
-            content.append(title,counts)
-            new Popup().setLngLat(g.coordinates).setDOMContent(content).addTo(map)
+            mapPopup(map,g.coordinates,p.name,(p.bikes_available??'—')+' bikes · '+(p.spots_available??'—')+' open docks')
           })
         }
       }
@@ -165,7 +170,9 @@ export function layers(map,ready,notify){
     badge('crossings','crossing')
     map.on('click','crossings',e=>{
       const {properties:p,geometry:g}=e.features[0]
-      new Popup().setLngLat(g.coordinates).setText([p.SignalType||'Push-button crossing',p.Street,p.Intersecti].filter(Boolean).join(' · ')).addTo(map)
+      const intersection=[p.Street,p.Intersecti].filter(Boolean).join(' & ')
+      mapPopup(map,g.coordinates,intersection||'Mapped crossing',
+        p.SignalType?'Crossing type · '+p.SignalType:'Push-button crossing')
     })
     return data.crossings
   })
@@ -181,5 +188,5 @@ export function layers(map,ready,notify){
     refreshCrossings()
   }
   el('crossings').onchange=refreshCrossings
-  return {index,thefts,drawn,routeCrossings}
+  return {index,drawn,routeCrossings}
 }
