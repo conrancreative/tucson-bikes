@@ -24,6 +24,7 @@ export const meters=(a,b)=>Math.hypot(...vector(a,b))
 export function stress(p){
   // The requested green project highlight is display-only. Keep the source facility intact.
   if(p.source==='project_override'&&p.source_id==='0cf9e397-190c-5c2a-b6a7-1ac7a5783995')return 'path'
+  if(p.source==='rillito_loop')return 'loop'
   if(p.source==='county_loop'&&['Shared-Use Path','Loop soft-surface trail'].includes(p.facility_type))return 'loop'
   if(['Shared-Use Path','Separated Bike Lane'].includes(p.facility_type))return 'path'
   if(['Bike Boulevard','Enhanced Bike Route'].includes(p.facility_type))return 'boulevard'
@@ -35,7 +36,7 @@ export function stress(p){
 export function corridorIndex(features,all=false){
   const segments=[]
   for(const {properties:p,geometry:g} of features){
-    if(!all&&p.facility_type!=='Bike Boulevard'&&!(p.source==='county_loop'&&stress(p)==='loop'))continue
+    if(!all&&p.facility_type!=='Bike Boulevard'&&stress(p)!=='loop')continue
     for(const line of g.type==='LineString'?[g.coordinates]:g.coordinates){
       for(let i=1;i<line.length;i++){
         const a=line[i-1],b=line[i],v=vector(a,b)

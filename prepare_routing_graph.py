@@ -104,6 +104,9 @@ def prepare(connection, raw_scope="tucson_3mi"):
         if e["status"] not in ("supported", "ordinary_street_pending") or not e["direction_resolved"]:
             excluded[e["reason"]] += 1
             continue
+        if e.get('plaza_access') == 'drive':
+            candidates.append(e)
+            continue
         service = e["tags"].get("service")
         if service in ("driveway", "parking_aisle", "drive-through", "emergency_access") and e["evidence"]["source"] not in ("pag","project_override"):
             excluded["non_through_service_road"] += 1
@@ -141,6 +144,11 @@ def prepare(connection, raw_scope="tucson_3mi"):
             information['reviewed_facility'] = facility
         else:
             information = classify_edge(edge, model)
+        if edge.get('plaza_access') == 'walk':
+            information.update(plaza_walk=True, name='Walk bike · Campbell Avenue')
+            information['warnings'].append('Walk the bike along the Campbell sidewalk.')
+        elif edge.get('plaza_access') == 'drive':
+            information['name'] = "St. Philip’s Plaza"
         if edge.get('walk_crossing'):
             information.update(walk_crossing=True, name='Walk bike · 9th Street HAWK')
             information['warnings'].append('Dismount and walk across Euclid at the signal.')

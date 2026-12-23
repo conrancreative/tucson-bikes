@@ -34,7 +34,17 @@ export function layers(map,ready,notify){
     }
   }
   const inventory=json('/api/bike-routes').catch(()=>{notify('Bikeways unavailable. Route search is still available.');return null})
-  const index=inventory.then(data=>data&&corridorIndex(data.routes.features,true))
+  // The reviewed Prince-to-Loop centerline replaces four offset PAG Bike Route lines.
+  const streets=inventory.then(data=>{
+    if(!data)return null
+    const features=data.routes.features
+    const reviewed=new Set(features.filter(({properties:p})=>
+      p.source==='reviewed_corridor'&&p.facility_type==='Bike Boulevard'
+    ).map(f=>f.properties.source_id))
+    if(!reviewed.has('377922841')||!reviewed.has('112752339'))return features
+    return features.filter(f=>![7680,7681,7682,7683].includes(f.id))
+  })
+  const index=streets.then(features=>features&&corridorIndex(features,true))
   const note=el('layer-note')
   const line=(id,source,color,width,extra={})=>map.addLayer({id,source,type:'line',
     layout:{'line-join':'round','line-cap':id==='traffic'?'butt':'round'},
@@ -56,10 +66,10 @@ export function layers(map,ready,notify){
     line('outline','selected','#0F3D34',10)
     line('active','selected','#E09F1F',6)
   })
-  Promise.all([drawn,inventory]).then(([,data])=>{
-    if(!data)return
+  Promise.all([drawn,streets]).then(([,routes])=>{
+    if(!routes)return
     const features=[]
-    for(const f of data.routes.features){
+    for(const f of routes){
       const kind=stress(f.properties)
       if(kind)features.push({type:'Feature',geometry:f.geometry,properties:{kind,street:f.properties.street||'',bikeway_name:f.properties.bikeway_name||'',facility_type:f.properties.facility_type||''}})
     }

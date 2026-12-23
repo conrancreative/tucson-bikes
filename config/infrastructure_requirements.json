@@ -22,7 +22,7 @@
     },
     {
       "name": "North Tucson Boulevard",
-      "facility": "Bike Route",
+      "facility": "Bike Boulevard",
       "ways": [377922841, 112752339],
       "evidence": "PAG 7680–7683, Prince to the asphalt spur. Shared traffic, excluding same-name side streets."
     },
@@ -36,6 +36,21 @@
   "campus_bicycle_ways": [16913084, 16913088, 529300886, 700341633],
   "paved_loop_spurs": [231404914],
   "reviewed_map_links": [924590883, 16900064, 50525553],
+  "rillito_loop_ways": [232239030, 70114887, 646098272, 32023360, 317296772, 317296773, 315702879, 315702878, 231945598, 231404936],
+  "campbell_plaza_access": {
+    "evidence": "PAG 5804 and 5990 ramps meet the east sidewalk. Walk bicycles between ramps and the plaza driveway. PAG 7903 follows the separate Campbell roadway. Cactus PAG 7844 ends on the south bank. Cross east via Country Club Bridge.",
+    "walk": {
+      "1029477828": [9491262108, 9491262097, 9491262098, 9491262099, 9491262100, 9491262090],
+      "1029477826": [9491262090, 9491262091],
+      "1056078755": [9491262091, 9703912119, 9703855115, 9703855116, 9703912117, 9703912118],
+      "1056078757": [9703912118, 9703912127, 9703912128]
+    },
+    "drive": {
+      "315421388": [3265128684, 9703912127, 3215364124, 3215364126, 3215364125],
+      "315421391": [3215364130, 3215364131, 9703912129, 9703912128, 3215364129],
+      "315421399": [3215364142, 3215364137, 3215364130, 3215364125]
+    }
+  },
   "euclid_hawk": {
     "pag_crossing": 69,
     "pag_route": 427,

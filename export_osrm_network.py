@@ -54,6 +54,10 @@ def curated_tags(raw, edge, bidirectional):
             tags['cycleway']='shared_lane'
         else:
             tags['lcn']='yes'
+    if edge.get('plaza_walk'):
+        if raw.get('highway') != 'footway' or raw.get('footway') not in ('sidewalk', 'crossing') or 'bicycle' in raw:
+            raise ValueError('Expected Campbell pedestrian access')
+        tags.update(highway='footway', bicycle='dismount', foot='yes')
     if edge.get('walk_crossing'):
         if raw.get('footway') != 'crossing' or raw.get('highway') != 'footway' or 'bicycle' in raw:
             raise ValueError('Expected a reviewed pedestrian crossing')

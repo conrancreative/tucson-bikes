@@ -121,3 +121,32 @@ class ValhallaTests(unittest.TestCase):
                     options = [result, *result.get('alternates', [])] if preset == 'fastest' else [result]
                     self.assertTrue(any('Walk bike' in str(option['trip']['legs'][0]['maneuvers'])
                                         for option in options))
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_rillito_plaza_connections(self):
+        south = (-110.94331, 32.28357)
+        north = (-110.94314, 32.28452)
+        plaza = (-110.94274, 32.2860672)
+        country_club = (-110.92788, 32.28161)
+        prince = (-110.935222, 32.27227)
+        for a, b, limit in [(south, north, .35), (north, south, .35),
+                            (north, plaza, .45), (plaza, north, .45),
+                            (country_club, plaza, 2.2), (prince, plaza, 3.0)]:
+            with self.subTest(start=a, finish=b):
+                payload = {'preset': 'lowest', 'locations': [dict(lon=x, lat=y) for x, y in (a, b)]}
+                leg = router.route(payload, port=8002)['trip']['legs'][0]
+                points = router.coordinates(leg['shape'])
+                self.assertLess(leg['summary']['length'], limit)
+                self.assertGreater(min(lon for lon, lat in points), -110.945)
+                if b == plaza:
+                    self.assertLess(abs(points[-1][0] - plaza[0]), .0003)
+                if a == prince:
+                    names = [name for m in leg['maneuvers'] for name in m.get('street_names', [])]
+                    self.assertEqual(names[0], 'North Tucson Boulevard')
+                    self.assertIn('Rillito River Path', names)
+                    self.assertIn('St. Philip’s Plaza', names)
+                if a == country_club:
+                    self.assertIn('Country Club Bridge', str(leg['maneuvers']))
+                    self.assertIn('Rillito River Path', str(leg['maneuvers']))
+                if a in (south, north) and b in (south, north):
+                    self.assertTrue(any(m['travel_mode'] == 'pedestrian' for m in leg['maneuvers']))

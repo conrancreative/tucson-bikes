@@ -784,6 +784,7 @@ def build(connection, raw_scope=SCOPE):
     on_street_connectors=requirements.get('pag_on_street_connectors',{})
     corridors = {}
     walks = set()
+    plaza = {}
     campus = set()
     spurs = set()
     if regional:
@@ -792,6 +793,10 @@ def build(connection, raw_scope=SCOPE):
                 corridors[way] = review, None
             for way, chain in review.get('partial', {}).items():
                 corridors[int(way)] = review, set(zip(chain, chain[1:]))
+        for mode in ('walk', 'drive'):
+            for way, chain in requirements['campbell_plaza_access'][mode].items():
+                for a, b in zip(chain, chain[1:]):
+                    plaza[int(way), a, b] = mode
         campus = set(requirements['campus_bicycle_ways'])
         spurs = set(requirements['paved_loop_spurs'])
         hawk = requirements['euclid_hawk']
@@ -1035,6 +1040,14 @@ def build(connection, raw_scope=SCOPE):
             if review and (tags.get('name') != review['name'] or kind not in ROADS
                            or (review['facility'] == 'Separated Bike Lane' and tags.get('cycleway:both') != 'track')):
                 raise ValueError(f'Recheck corridor way {identifier}')
+            access_link = plaza.get((identifier, a, b))
+            if access_link:
+                expected = 'footway' if access_link == 'walk' else 'service'
+                if (kind != expected or tags.get('access', 'yes') != 'yes' or tags.get('vehicle')
+                        or 'bicycle' in tags or tags.get('foot', 'yes') != 'yes'
+                        or any(tagged_nodes.get(n, {}).get('foot', 'yes') != 'yes' for n in (a, b))
+                        or access_link == 'walk' and (matches or tags.get('footway') not in ('sidewalk', 'crossing'))):
+                    raise ValueError(f'Recheck Campbell access on {identifier}')
             walk = (identifier, a, b) in walks
             if walk and (kind != 'footway' or tags.get('footway') != 'crossing'
                          or 'bicycle' in tags or tags.get('foot', 'yes') != 'yes'
@@ -1064,9 +1077,12 @@ def build(connection, raw_scope=SCOPE):
                 if kind != 'pedestrian' or tags.get('bicycle') not in ('designated', 'yes'):
                     raise ValueError(f'Recheck campus bicycle access on {identifier}')
                 reviewed_tags = {**tags, 'bicycle': 'yes'}
-            if walk:
+            if walk or access_link == 'walk':
                 # Check pedestrian passage and barriers. Export as dismount only.
                 reviewed_tags = {**tags, 'highway': 'pedestrian', 'bicycle': 'yes'}
+                # Check this walk-only segment as pedestrian access. Keep the
+                # original sidewalk/crossing subtype for dismount export.
+                reviewed_tags.pop('footway', None)
             state, reason = edge_status(reviewed_tags, effective_matches, [tagged_nodes.get(a, {}), tagged_nodes.get(b, {})], osm_routes[identifier])
             if direction_review:
                 state, reason = "review", direction_review
@@ -1075,11 +1091,11 @@ def build(connection, raw_scope=SCOPE):
                     raise ValueError(f"Inconsistent coordinates for shared OSM node {node}")
                 nodes[node] = {"coordinates": point, "metric": metric}
             evidence = bicycle_evidence(tags, effective_matches, osm_routes[identifier])
-            if walk:
+            if walk or access_link == 'walk':
                 if state != 'supported':
-                    raise ValueError(f'Blocked Euclid walking connection {identifier}: {reason}')
+                    raise ValueError(f'Blocked walking connection {identifier}: {reason}')
                 evidence = {'source': 'osm', 'bicycle_candidate': True, 'facility_types': [],
-                            'reason': 'walk_bike_at_hawk'}
+                            'reason': 'walk_bike_at_hawk' if walk else 'walk_bike_at_campbell'}
                 reason = evidence['reason']
             partial_memberships=partial_boulevard_memberships(line,tags,candidates,matches) if state=='supported' and evidence['bicycle_candidate'] else []
             if project:
@@ -1093,6 +1109,8 @@ def build(connection, raw_scope=SCOPE):
                               "meters": round(meters, 3), "status": state, "reason": reason,
                               "direction_resolved": not direction_review, "tags": tags,
                               "agency_matches": matches, "evidence": evidence})
+                if access_link:
+                    edges[-1]['plaza_access'] = access_link
                 if review and not project:
                     edges[-1]['reviewed_corridor'] = review['facility']
                 if walk:
@@ -1107,6 +1125,10 @@ def build(connection, raw_scope=SCOPE):
         if way_index and way_index % 10000 == 0:
             print(f"Inspected {way_index:,} source ways", flush=True)
     if regional:
+        connected = {(e['way_id'], e['from'], e['to']) for e in edges
+                     if e.get('plaza_access') and e['status'] in ('supported', 'ordinary_street_pending')}
+        if not plaza.keys() <= connected:
+            raise ValueError(f'Recheck plaza access: {plaza.keys() - connected}')
         actual = {(e['way_id'], e['from'], e['to']) for e in edges if e.get('walk_crossing')}
         if actual != walks | {(way, b, a) for way, a, b in walks}:
             raise ValueError('Recheck Euclid HAWK crosswalk geometry and directions')

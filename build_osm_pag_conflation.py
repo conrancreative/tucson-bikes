@@ -246,7 +246,8 @@ def write_osm_facilities(output, graph):
     kinds={'shared_use_path':'Shared-Use Path','separated_bike_lane':'Separated Bike Lane',
            'bike_lane':'Bike Lane','bike_boulevard':'Bike Boulevard','signed_bike_route':'Bike Route'}
     config = json.loads((ROOT/'config/infrastructure_requirements.json').read_text())
-    links = set(config['reviewed_map_links'])
+    loop_ways = set(config['rillito_loop_ways'])
+    links = set(config['reviewed_map_links']) | loop_ways
     features=[]
     seen=set()
     for edge in graph['edges']:
@@ -254,7 +255,8 @@ def write_osm_facilities(output, graph):
             continue
         if edge['source']!='osm' and not edge.get('reviewed_facility') and edge['way_id'] not in links:
             continue
-        kind=kinds.get(edge['category'])
+        on_loop = edge['way_id'] in loop_ways and edge['highway'] == 'cycleway'
+        kind = 'Shared-Use Path' if on_loop else kinds.get(edge['category'])
         if not kind:
             continue
         seen.add(edge['physical_id'])
@@ -262,9 +264,12 @@ def write_osm_facilities(output, graph):
             kind='Shared lane (mixed traffic)'
         elif kind=='Bike Lane' and ((edge['speed_mph'] or 0)>=35 or edge['highway'] in ('primary','secondary','trunk')):
             kind='Bike lane on busy road'
+        source = 'reviewed_corridor' if edge.get('reviewed_facility') else 'osm'
+        if on_loop:
+            source = 'rillito_loop'
         features.append({'type':'Feature','id':'osm-'+edge['physical_id'],
             'geometry':{'type':'LineString','coordinates':[graph['nodes'][edge[k]]['coordinates'] for k in ('from','to')]},
-            'properties':{'source':'reviewed_corridor' if edge.get('reviewed_facility') else 'osm','source_id':str(edge['way_id']),'street':edge['name'],'facility_type':kind}})
+            'properties':{'source':source,'source_id':str(edge['way_id']),'street':edge['name'],'facility_type':kind}})
     (output/'osm_facilities.geojson').write_text(json.dumps({'type':'FeatureCollection','features':features},separators=(',',':')))
 
 
