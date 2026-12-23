@@ -88,7 +88,7 @@
     "ADMIN_EMAIL": "tom@thomaspconran.com",
     "ACCESS_TEAM_DOMAIN": "billowing-snow-d603.cloudflareaccess.com",
     "ACCESS_AUD": "e499a65107cb96391be204c047c5b2fe39c17b96281721fcd4f088ce2326587b",
-    "BACKEND_BUILD": "75348687f2481ebff73e9a052949b18111ad2a65167eaf8e8fc06fd30a7f3c7e"
+    "BACKEND_BUILD": "9d250c46c1a3439862644a76bab6475d413541d3182fcb85869b95ca43104ed9"
   },
   "account_id": "8d873f67f68bf917fd9b6cc0c50c0187",
   "kv_namespaces": [
