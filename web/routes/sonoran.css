@@ -143,7 +143,7 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 #summary-badges #low-stress {background:#E6F0EC;color:var(--pine)}
 #go {width:auto;min-width:82px;padding-inline:17px;margin:0;flex:none;background:var(--swahveh-ink-primary);color:#FFFFFF;font-size:19px;border:1px solid transparent;cursor:pointer;transition:background-color .18s ease,color .18s ease,border-color .18s ease}
 #go:enabled:hover {background:#165246}
-#go:disabled {background:var(--swahveh-surface-elevated);color:var(--swahveh-map-traffic)!important;border-color:var(--swahveh-border-hairline);cursor:not-allowed;opacity:1}
+#go:disabled {background:#7D9790;color:#FFFFFF!important;cursor:not-allowed;opacity:1}
 @media(prefers-reduced-motion:reduce){#go{transition:none}}
 #body {flex:1;min-height:0;max-height:none;overflow-y:auto;padding-bottom:12px;overscroll-behavior:contain}
 #sheet[data-detent=peek] #body {visibility:hidden;pointer-events:none}
@@ -317,8 +317,13 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 #search-actions button {width:37px;height:37px;min-height:37px;border-radius:50%}
 #search-actions #clear {border:1px solid #FECACA;background:transparent;color:#B91C1C;font-size:24px;line-height:1;font-weight:600}
 #search-actions #clear:hover {background:#FEF2F2;color:#B91C1C}
-#prefs button {background:var(--swahveh-surface-elevated);color:var(--swahveh-ink-primary);font-weight:600}
+#prefs button {background:var(--swahveh-surface-elevated);color:var(--swahveh-ink-primary);font-weight:600;transition:background-color .18s ease,color .18s ease}
 #prefs button[aria-pressed=true] {background:var(--swahveh-accent-gold);color:#16222A!important;box-shadow:0 1px 3px color-mix(in srgb,var(--swahveh-ink-primary) 15%,transparent)}
+#prefs:has(button:disabled) {cursor:not-allowed}
+#prefs button:disabled {color:color-mix(in srgb,var(--swahveh-ink-primary) 45%,transparent)!important;cursor:not-allowed;pointer-events:none;opacity:1}
+#prefs button:disabled[aria-pressed=true] {background:color-mix(in srgb,var(--swahveh-accent-gold) 30%,transparent);color:color-mix(in srgb,var(--swahveh-ink-primary) 50%,transparent)!important;box-shadow:none}
+@media(prefers-reduced-motion:reduce){#prefs button{transition:none}}
+
 #results .route-breakdown,#results .route-elevation {display:none;font-size:10px;line-height:1.4;color:var(--swahveh-ink-secondary);font-weight:550;margin-top:3px;white-space:normal}
 @media(min-width:768px){
   #results button[aria-current=true] .route-breakdown:not(:empty),#results button[aria-current=true] .route-elevation:not(:empty) {display:block}

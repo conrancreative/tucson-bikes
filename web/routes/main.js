@@ -20,6 +20,7 @@ function notify(message=''){
 }
 const {index,drawn,routeCrossings,inspect,closePopup}=layers(map,ready,notify)
 const results=el('results'),go=el('go'),initial=go.innerHTML
+const presets=Array.from(document.querySelectorAll('#prefs [data-mode]'))
 let routes=[],selected=0,token,preset='lowest',request
 const snap=sheetControls(el('sheet'),el('handle'))
 function collapseSidebar(collapsed){
@@ -90,6 +91,7 @@ function fit(){
 const startRide=rideMode(map,notify,fit)
 const {getPoints,preview,clearPreview,hasDestination}=search(map,reset,notify,()=>routes.length>0,confirmed=>{
   go.disabled=!confirmed
+  for(const button of presets)button.disabled=!confirmed
   if(confirmed)snap('half')
 })
 function select(i){
@@ -182,8 +184,9 @@ function render(){
   el('body').scrollTop=0
   setTimeout(fit,300)
 }
-for(const b of document.querySelectorAll('[data-mode]')){
+for(const b of presets){
   b.onclick=()=>{
+    if(b.disabled||!hasDestination())return
     snap('half')
     if(preset===b.dataset.mode)return
     preset=b.dataset.mode
