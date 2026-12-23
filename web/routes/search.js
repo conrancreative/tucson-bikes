@@ -125,7 +125,7 @@ export function search(map,reset,notify,hasRoute,onDestination){
       }
     }
   })
-  document.addEventListener('pointerdown',e=>{if(!el('search').contains(e.target))close()})
+  document.addEventListener('pointerdown',e=>{if(!el('search').contains(e.target)&&!el('go').contains(e.target))close()})
   el('search').onkeydown=e=>{if(e.key==='Escape')close()}
   el('swap').onclick=()=>{const [a,b]=points;set(0,b);set(1,a)}
   el('clear').onclick=()=>{set(1,null);set(0,{name:'Current Location',gps:true})}

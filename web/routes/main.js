@@ -20,6 +20,29 @@ function notify(message=''){
 }
 const {index,drawn,routeCrossings,inspect,closePopup}=layers(map,ready,notify)
 const results=el('results'),go=el('go'),initial=go.innerHTML
+const destinationHelper=el('destination-helper')
+let helperTimer
+function hideDestinationHelper(){
+  clearTimeout(helperTimer)
+  destinationHelper.hidden=true
+}
+function promptForDestination(){
+  collapseSidebar(false)
+  hideDestinationHelper()
+  destinationHelper.hidden=false
+  helperTimer=setTimeout(hideDestinationHelper,3000)
+  // Focus in the tap handler so mobile Safari can open its keyboard.
+  el('end').focus({preventScroll:true})
+}
+function syncFindRoutes(confirmed){
+  go.disabled=false
+  go.setAttribute('aria-disabled',String(!confirmed))
+}
+go.addEventListener('click',event=>{
+  if(hasDestination())return
+  event.preventDefault()
+  promptForDestination()
+})
 const presets=Array.from(document.querySelectorAll('#prefs [data-mode]'))
 let routes=[],selected=0,token,preset='lowest',request
 const snap=sheetControls(el('sheet'),el('handle'))
@@ -70,7 +93,8 @@ function reset(){
   token=null
   results.replaceChildren()
   go.innerHTML=initial
-  go.disabled=!hasDestination()
+  syncFindRoutes(hasDestination())
+  hideDestinationHelper()
   el('heading').textContent='Plan a ride'
   el('example').hidden=false
   notify()
@@ -90,7 +114,8 @@ function fit(){
 }
 const startRide=rideMode(map,notify,fit)
 const {getPoints,preview,clearPreview,hasDestination}=search(map,reset,notify,()=>routes.length>0,confirmed=>{
-  go.disabled=!confirmed
+  syncFindRoutes(confirmed)
+  hideDestinationHelper()
   for(const button of presets)button.disabled=!confirmed
   if(confirmed)snap('half')
 })
@@ -196,7 +221,7 @@ for(const b of presets){
 }
 el('trip').onsubmit=async e=>{
   e.preventDefault()
-  if(!hasDestination())return
+  if(!hasDestination()){promptForDestination();return}
   if(routes.length)return startRide(routes[selected])
   snap('half')
   notify()
@@ -233,7 +258,7 @@ el('trip').onsubmit=async e=>{
     if(signal?.aborted)return
     reset()
     notify(error instanceof SyntaxError||error instanceof TypeError?'Couldn’t find routes right now. Try again in a bit.':error.message)
-  }finally{if(!signal?.aborted)go.disabled=!hasDestination()}
+  }finally{if(!signal?.aborted)syncFindRoutes(hasDestination())}
 }
 initProductFeedback(()=>token?{token,routes,selected}:null)
 if(new URLSearchParams(location.search).get('plan')==='hop-shop')el('example').click()
