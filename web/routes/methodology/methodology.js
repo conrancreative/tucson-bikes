@@ -1,29 +1,103 @@
-(async()=>{
-  const el=id=>document.getElementById(id),query=new URLSearchParams(location.search),run=query.get('run');
-  try{
-    const response=await fetch('/api/route-methodology'+(run?'?run='+encodeURIComponent(run):''));if(!response.ok)throw Error();const data=await response.json(),m=data.model;
-    el('version').textContent=m.version+(data.evaluation?' · Saved evaluation: '+data.evaluation:'');
-    el('model-status').textContent=m.status==='experimental_uncalibrated'?'In testing':m.status.replaceAll('_',' ');
+const el = id => document.getElementById(id);
+const presets = ['lowest', 'balanced', 'fastest'];
 
-    if(['beta.thomaspconran.com','swahveh.com','www.swahveh.com','swah-veh.com','www.swah-veh.com'].includes(location.hostname)){
-      const date=data.deployment?.deployed_at;
-      el('deployment-date').textContent=date?'Deployed '+new Date(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Deployed · date unavailable';
-    }
-    const json=JSON.stringify(data,null,2);
-    el('model-json').textContent=json;
-    const copy=el('copy-model');copy.disabled=false;
-    copy.addEventListener('click',async()=>{
-      const text=json;
-      try{
-        if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);
-        else{
-          const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();
-          try{if(!document.execCommand('copy'))throw Error();}finally{area.remove();}
+el('back-to-map').addEventListener('click', event => {
+  if (!window.opener) return;
+  event.preventDefault();
+  window.close();
+  // Browsers may restrict script-initiated closing for tabs opened by other means.
+  setTimeout(() => { window.location.assign('/routes/'); }, 100);
+});
+
+function showJSON(element, value) {
+  const json = JSON.stringify(value, null, 2);
+  const tokens = /"(?:\\.|[^"\\])*"(?:\s*:)?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b/g;
+  const fragment = document.createDocumentFragment();
+  let previous = 0;
+  for (const match of json.matchAll(tokens)) {
+    fragment.append(json.slice(previous, match.index));
+    const span = document.createElement('span');
+    const token = match[0];
+    span.className = token.startsWith('"')
+      ? (token.endsWith(':') ? 'json-key' : 'json-string')
+      : (/^-?\d/.test(token) ? 'json-number' : 'json-literal');
+    span.textContent = token;
+    fragment.append(span);
+    previous = match.index + token.length;
+  }
+  fragment.append(json.slice(previous));
+  element.replaceChildren(fragment);
+  return json;
+}
+
+function setupCopy(json) {
+  const button = el('copy-model');
+  button.disabled = false;
+  button.addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(json);
+      } else {
+        const area = document.createElement('textarea');
+        area.value = json;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.append(area);
+        area.select();
+        try {
+          if (!document.execCommand('copy')) throw Error('Copy unavailable');
+        } finally {
+          area.remove();
         }
-        el('copy-model-status').textContent='Copied model JSON.';
-      }catch{el('copy-model-status').textContent='Copy unavailable. Select and copy the JSON manually.';}
-    });
-    const detail=document.querySelector('.model-details');
-    detail.addEventListener('toggle',()=>{detail.querySelector('summary').textContent=detail.open?'Hide model details':'Show model details';});
-  }catch{el('version').textContent='The model settings couldn’t be loaded. Please refresh and try again.';}
-})();
+      }
+      el('copy-model-status').textContent = 'Copied model JSON.';
+    } catch {
+      el('copy-model-status').textContent = 'Copy unavailable. Select and copy the JSON manually.';
+    }
+  });
+}
+
+async function loadMethodology() {
+  try {
+    const query = new URLSearchParams(location.search);
+    const run = query.get('run');
+    const response = await fetch('/api/route-methodology' + (run ? '?run=' + encodeURIComponent(run) : ''));
+    if (!response.ok) throw Error('Settings unavailable');
+    const data = await response.json();
+    const model = data.model;
+    el('version').textContent = 'Internal model · ' + model.version + (data.evaluation ? ' · Saved evaluation: ' + data.evaluation : '');
+    el('model-status').textContent = ['experimental_uncalibrated', 'in_testing'].includes(model.status)
+      ? 'In testing' : (model.status || 'unknown').replaceAll('_', ' ');
+
+    if (['beta.thomaspconran.com', 'swahveh.com', 'www.swahveh.com', 'swah-veh.com', 'www.swah-veh.com'].includes(location.hostname)) {
+      const date = data.deployment?.deployed_at;
+      el('deployment-date').textContent = date
+        ? 'Deployed ' + new Date(date).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'})
+        : 'Deployed · date unavailable';
+    }
+
+    setupCopy(showJSON(el('model-json'), data));
+    for (const preset of presets) {
+      const options = data.rider_presets?.[preset];
+      if (model.engine === 'valhalla' && options && Number.isInteger(data.policy?.alternates)) {
+        showJSON(el('preset-' + preset), {
+          costing: 'bicycle',
+          costing_options: {bicycle: options},
+          alternates: data.policy.alternates
+        });
+      } else {
+        el('preset-' + preset).textContent = 'Valhalla preset unavailable for this model.';
+      }
+    }
+    if (Number.isInteger(data.policy?.alternates)) {
+      el('alternates-count').textContent = String(data.policy.alternates);
+      el('route-count').textContent = String(data.policy.alternates + 1);
+    }
+  } catch {
+    el('version').textContent = 'The current model settings could not be loaded. Refresh to try again.';
+    for (const preset of presets) el('preset-' + preset).textContent = 'Settings unavailable.';
+    el('model-json').textContent = 'Settings unavailable.';
+  }
+}
+
+loadMethodology();

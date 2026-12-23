@@ -1,505 +1,190 @@
 <!doctype html>
 <html lang="en" class="methodology-root">
-
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,follow">
-  <link rel="stylesheet" href="../../../src/input.css">
   <meta name="theme-color" content="#0F3D34">
   <title>How routes are calculated · swah-veh</title>
-  <link rel="manifest" href="/manifest.json?no-inline" crossorigin="use-credentials">
+  <meta name="description" content="How swah-veh finds comfortable bike routes in Tucson, from the regional bikeway network to Valhalla's bicycle routing settings.">
   <meta property="og:title" content="How routes are calculated · swah-veh">
   <meta property="og:description" content="Stress-free bike routes in Tucson.">
   <meta property="og:site_name" content="swah-veh">
+  <link rel="manifest" href="/manifest.json?no-inline" crossorigin="use-credentials">
   <link rel="icon" type="image/x-icon" sizes="32x32" href="/assets/favicon.ico?no-inline">
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?no-inline">
-<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?no-inline">
-<link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png?no-inline">
-<link rel="icon" type="image/png" sizes="1024x1024" href="/assets/app-store-icon-1024.png?no-inline">
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?no-inline">
-  <style>
-    :root {
-      font-family: system-ui, sans-serif;
-      color: var(--swahveh-ink-primary);
-      background: var(--swahveh-surface-base);
-      line-height: 1.65
-    }
-
-    body {
-      margin: 0
-    }
-
-    main {
-      max-width: 860px;
-      margin: auto;
-      padding: 32px 22px 70px
-    }
-
-    a {
-      color: var(--swahveh-ink-primary)
-    }
-
-    h1 {
-      font-size: 2rem;
-      line-height: 1.2
-    }
-
-    h2 {
-      font-size: 1.3rem;
-      margin-top: 32px
-    }
-
-    h3 {
-      font-size: 1.05rem
-    }
-
-    .release-note { padding: 18px 0 22px; border-top: .5px solid var(--swahveh-border-hairline); border-bottom: .5px solid var(--swahveh-border-hairline); }
-    .release-note .release-date { display: block; margin: 0 0 8px; color: var(--swahveh-ink-secondary); font-size: .8rem; font-weight: 600; }
-    .release-note h3 { margin: 0 0 9px; font-size: 1.1rem; line-height: 1.3; }
-    .release-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .release-category { padding: 3px 8px; border-radius: 4px; background: var(--swahveh-surface-elevated); color: var(--swahveh-ink-primary); font-size: .72rem; line-height: 1.35; font-weight: 600; }
-    .release-model { color: var(--swahveh-ink-secondary); font-size: .75rem; }
-    .release-note p, .release-note li { font-size: .88rem; line-height: 1.45; }
-    .release-note p { margin: 0 0 10px; }
-    .release-note ul { padding-left: 18px; margin: 0 0 10px; }
-    .release-note li + li { margin-top: 5px; }
-    .release-note .release-caveat { margin: 0; font-size: .78rem; color: var(--swahveh-ink-secondary); }
-
-    .formula {
-      background: var(--swahveh-surface-elevated);
-      padding: 18px;
-      border-radius: 5px;
-      font-size: 1.05rem;
-      overflow-wrap: anywhere
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: .95rem
-    }
-
-    th,
-    td {
-      text-align: left;
-      padding: 10px;
-      border: .5px solid var(--swahveh-border-hairline)
-    }
-
-    tbody {
-      background: #fff
-    }
-
-    th {
-      background: var(--swahveh-surface-elevated)
-    }
-
-    code {
-      background: var(--swahveh-surface-elevated);
-      padding: 2px 5px
-    }
-
-    li {
-      margin-bottom: 7px
-    }
-
-    .notice {
-      background: #fff0da;
-      padding: 16px;
-      border-radius: 7px
-    }
-
-    small {
-      color: var(--swahveh-ink-secondary)
-    }
-
-    #version {
-      overflow-wrap: anywhere
-    }
-
-    .table-scroll {
-      overflow: auto;
-      margin: 16px 0 28px
-    }
-
-    .table-scroll+h3 {
-      margin-top: 28px
-    }
-
-    button {
-      font: inherit;
-      cursor: pointer
-    }
-
-    details summary {
-      cursor: pointer;
-      font-weight: 650
-    }
-
-    pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font-size: 13px
-    }
-
-    .model-callout {
-      margin: 24px 0;
-      padding: 20px;
-      border: 1px solid var(--swahveh-border-hairline);
-      border-radius: 10px;
-      background: var(--swahveh-surface-elevated);
-      box-shadow: 0 3px 12px color-mix(in srgb, var(--swahveh-ink-primary) 4%, transparent)
-    }
-
-    .model-callout-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap
-    }
-
-    .model-callout-heading strong {
-      font-size: 16px
-    }
-
-    .model-badge {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 9px;
-      border: 1px solid #d9b878;
-      border-radius: 20px;
-      background: #fff1d5;
-      color: #775219
-    }
-
-    .model-callout #version {
-      margin: 10px 0;
-      font-family: ui-monospace, monospace;
-      font-size: 13px;
-      color: var(--swahveh-ink-primary)
-    }
-
-    .model-callout p:last-child {
-      margin-bottom: 0;
-      font-size: 14px;
-      line-height: 1.4
-    }
-
-    .model-details {
-      margin-top: 16px;
-      border-top: 1px solid var(--swahveh-border-hairline);
-      padding-top: 12px
-    }
-
-    .model-details summary {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      list-style: none;
-      font-size: 14px
-    }
-
-    .model-details summary::before {
-      content: "▸"
-    }
-
-    .model-details[open] summary::before {
-      content: "▾"
-    }
-
-    .routes-app .model-copy {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 500;
-      padding: 5px 0;
-      border: 0;
-      color: var(--swahveh-ink-primary);
-      background: transparent;
-      min-height: 44px
-    }
-
-    .model-copy:hover {
-      text-decoration: underline;
-      text-underline-offset: 3px
-    }
-
-    .model-copy svg {
-      flex: none;
-      width: 12px;
-      height: 12px
-    }
-
-    .model-details pre {
-      max-height: 420px;
-      overflow: auto;
-      background: #fff;
-      padding: 12px;
-      border: 1px solid var(--swahveh-border-hairline);
-      border-radius: 6px
-    }
-
-    .model-details #copy-model-status {
-      display: block;
-      font-size: 12px;
-      margin-top: 6px
-    }
-
-    .model-details summary:focus-visible {
-      outline: 2px solid var(--swahveh-ink-primary);
-      outline-offset: 4px
-    }
-
-    .backlog-table {
-      table-layout: fixed;
-      width: 100%;
-      margin: 16px 0 28px
-    }
-
-    .backlog-table th:nth-child(1) {
-      width: 20%
-    }
-
-    .backlog-table th:nth-child(2) {
-      width: 48%
-    }
-
-    .backlog-table th:nth-child(3) {
-      width: 15%
-    }
-
-    .backlog-table th:nth-child(4) {
-      width: 17%
-    }
-
-    .backlog-table th,
-    .backlog-table td {
-      white-space: normal;
-      overflow-wrap: anywhere;
-      vertical-align: top
-    }
-
-    .backlog-table p {
-      margin: 0 0 12px
-    }
-
-    .backlog-table p:last-child {
-      margin-bottom: 0
-    }
-
-    .backlog-status {
-      display: inline-block;
-      padding: 3px 8px;
-      border: 1px solid var(--swahveh-border-hairline);
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1.4;
-      background: var(--swahveh-surface-elevated);
-      color: var(--swahveh-ink-secondary)
-    }
-
-    .backlog-status[data-status="working"] {
-      background: #eaf3ff;
-      color: #245384;
-      border-color: #c4d9ed
-    }
-
-    .backlog-status[data-status="testing"] {
-      background: #fff3dc;
-      color: #7a4c0a;
-      border-color: #e8d4ad
-    }
-
-    .backlog-status[data-status="deployed"] {
-      background: #e9f3ee;
-      color: #216146;
-      border-color: #bed8c8
-    }
-
-    .backlog-key {
-      font-size: 13px;
-      color: var(--swahveh-ink-secondary)
-    }
-
-    @media(max-width:640px) {
-      .backlog-table {
-        font-size: 13px
-      }
-
-      .backlog-table thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%)
-      }
-
-      .backlog-table tbody,
-      .backlog-table tr {
-        display: block;
-        width: 100%
-      }
-
-      .backlog-table tr {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        border: .5px solid var(--swahveh-border-hairline);
-        margin-bottom: 12px
-      }
-
-      .backlog-table td {
-        display: block;
-        min-width: 0;
-        border: 0;
-        padding: 10px
-      }
-
-      .backlog-table td:nth-child(1),
-      .backlog-table td:nth-child(2) {
-        grid-column: 1/-1
-      }
-
-      .backlog-table td::before {
-        content: attr(data-label);
-        display: block;
-        font-size: 12px;
-        font-weight: 650;
-        color: var(--swahveh-ink-secondary);
-        margin-bottom: 5px
-      }
-
-      .backlog-table td:nth-child(n+3) {
-        border-top: .5px solid var(--swahveh-border-hairline)
-      }
-    }
-
-    .model-title {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      flex-wrap: wrap
-    }
-
-    .model-title small {
-      font-size: 11px;
-      font-weight: 400;
-      line-height: 1.4
-    }
-  </style>
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?no-inline">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?no-inline">
+  <link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png?no-inline">
+  <link rel="icon" type="image/png" sizes="1024x1024" href="/assets/app-store-icon-1024.png?no-inline">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?no-inline">
+  <link rel="stylesheet" href="./methodology.css">
 </head>
-
-<body class="routes-app methodology-page">
-  <header class="ride-header"><a class="ride-brand" href="../" aria-label="swah-veh route planner"><img src="/assets/swah-veh-logo.svg?no-inline" width="38" height="32" alt=""><strong>swah-veh</strong><span class="alpha-label">Beta</span></a></header>
-  <main><a href="../">Back to the route planner</a>
-    <h1>How your bike route is chosen</h1>
-    <p>The goal is to keep you on bike infrastructure as much as possible, with comfortable connections between it.
-      Here’s how the options are compared. I’d love your feedback on the choices and the numbers behind them.</p>
-    <section class="model-callout" aria-label="Routing model and testing status">
-      <div class="model-callout-heading">
-        <div class="model-title"><strong>Routing model</strong><small id="deployment-date">Local preview</small></div><span id="model-status" class="model-badge">In
-          testing</span>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a class="brand" href="/routes/" aria-label="swah-veh route planner">
+        <img src="/assets/swah-veh-logo.svg?no-inline" width="44" height="37" alt="">
+        <strong>swah-veh</strong><span class="beta">Beta</span>
+      </a>
+      <a class="back-button" id="back-to-map" href="/routes/"><span aria-hidden="true">←</span> Back to map</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Routing methodology</p>
+        <h1 id="page-title">How routes are calculated.</h1>
+        <p class="intro">A bike route should feel comfortable from the first pedal stroke. swah-veh brings Tucson's bikeways, neighborhood connections and The Loop into a single bicycle routing network.</p>
       </div>
-      <p id="version" role="status">Loading the model…</p>
-      <p>I’m testing these preferences with riders. They do not measure crash risk.</p>
-      <details class="model-details">
-        <summary>Show model details</summary>
-        <p>Review or copy the routing settings.</p><button
-          id="copy-model" type="button" class="model-copy" disabled><svg viewBox="0 0 24 24" width="14" height="14"
-            fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <rect x="8" y="8" width="12" height="13" rx="2" />
-            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" />
-          </svg><span>Copy table and model JSON</span></button><span id="copy-model-status" role="status"
-          aria-live="polite"></span>
-        <pre id="model-json"></pre>
+      <aside class="model-card" aria-label="Current routing model">
+        <span class="model-badge">v1.0</span>
+        <h2>Javelina Trot</h2>
+        <p>Routing model</p>
+        <dl>
+          <div><dt>Engine</dt><dd>Valhalla</dd></div>
+          <div><dt>Status</dt><dd id="model-status">In testing</dd></div>
+          <div><dt>Environment</dt><dd id="deployment-date">Local preview</dd></div>
+        </dl>
+        <p class="model-version" id="version" role="status">Loading engine settings…</p>
+      </aside>
+    </section>
+
+    <section class="section" aria-labelledby="network-title">
+      <h2 id="network-title">Three parts of the planner</h2>
+      <div class="architecture-grid">
+        <article class="card">
+          <span class="card-kicker">Routing</span>
+          <h3>Valhalla</h3>
+          <p>Calculates bicycle routes at request time using the selected riding preference. Each result includes travel time, distance and turn-by-turn directions. The engine can return up to three choices, depending on the available network.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">Infrastructure</span>
+          <h3>Tucson &amp; The Loop</h3>
+          <p>OpenStreetMap provides the connected streets and paths. Pima Association of Governments (PAG) bikeway data, Pima County Loop trails and individually reviewed local connections add facility information and close verified gaps.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">Map context</span>
+          <h3>Live &amp; civic layers</h3>
+          <p>TPD and UAPD theft reports, live TuGo station feeds and mapped push-button/HAWK crossings help riders understand their surroundings. These overlays provide context, separate from Valhalla's bicycle costing parameters.</p>
+        </article>
+      </div>
+      <div class="notice"><strong>From a pin to a ride.</strong> The planner searches within 150 meters of each endpoint for a usable connection. Check the approach to the routed path, especially at entrances or mid-block pins.</div>
+    </section>
+
+    <section class="section" aria-labelledby="costing-title">
+      <h2 id="costing-title">Under the hood</h2>
+      <p class="section-intro">Actual request settings from the current routing service. A higher road preference permits more road travel, while a higher surface penalty makes rough routes less attractive. Choose the preference that fits today's ride.</p>
+      <div class="preset-grid">
+        <article class="card preset-card">
+          <div class="preset-title"><h3>Lowest Stress</h3><span class="default-badge">Default</span></div>
+          <p>Favors paths and quieter connections with more tolerance for extra distance.</p>
+          <pre><code id="preset-lowest">Loading settings…</code></pre>
+        </article>
+        <article class="card preset-card">
+          <h3>Balanced</h3>
+          <p>Allows more road travel while still discouraging rough surfaces.</p>
+          <pre><code id="preset-balanced">Loading settings…</code></pre>
+        </article>
+        <article class="card preset-card">
+          <h3>Fastest</h3>
+          <p>Permits the greatest road use and highlights the quickest returned option.</p>
+          <pre><code id="preset-fastest">Loading settings…</code></pre>
+        </article>
+      </div>
+      <article class="card parameters">
+        <h3>Engine defaults &amp; request details</h3>
+        <dl>
+          <div><dt><code>use_hills</code></dt><dd>0.25 <span>Valhalla 3.9.3 default, omitted from all three requests.</span></dd></div>
+          <div><dt><code>cycling_speed</code></dt><dd>18 km/h (11.2 mph) <span>Default flat-road speed for the hybrid bicycle profile. Surface and grade can affect actual estimates.</span></dd></div>
+          <div><dt><code>use_tracks</code></dt><dd>Sent as shown <span>The 3.9.3 bicycle costing parser does not use this field independently.</span></dd></div>
+          <div><dt><code>alternates</code></dt><dd><span id="alternates-count" class="parameter-value">2</span> <span>Requested at the top level. With the main route, up to <b id="route-count">3</b> options may be returned.</span></dd></div>
+        </dl>
+        <p class="source-note">Reference <a href="https://github.com/valhalla/valhalla/blob/3.9.3/src/sif/bicyclecost.cc" target="_blank" rel="noopener noreferrer">Valhalla 3.9.3 bicycle costing source</a> and <a href="https://valhalla.github.io/valhalla/api/route/api-reference/" target="_blank" rel="noopener noreferrer">API documentation</a>.</p>
+        <details class="model-details">
+          <summary>Complete routing metadata</summary>
+          <p>The response includes the internal engine model identifier, policy and preset values.</p>
+          <button id="copy-model" type="button" class="secondary-button" disabled>Copy model JSON</button>
+          <span id="copy-model-status" role="status" aria-live="polite"></span>
+          <pre><code id="model-json">Loading model metadata…</code></pre>
+        </details>
+      </article>
+    </section>
+
+    <section class="section" aria-labelledby="overrides-title">
+      <h2 id="overrides-title">Local knowledge, built into the map</h2>
+      <p class="section-intro">The regional source data is compared against existing OSM geometry using a proximity threshold of 12 meters and bearing alignment under 20 degrees. Matched ways receive the appropriate bike-facility tags. Missing segments are added only where the mapped or reviewed evidence supports a built, connected path. Planned facilities, construction, stairs and restricted access are screened out before the routing tiles are built.</p>
+      <div class="notice"><strong>Tag and access rules.</strong> A shared-use path is exported as <code>highway=cycleway</code> with designated bicycle access. Striped and protected lanes retain <code>cycleway=lane</code> or <code>cycleway=track</code>. Bike boulevards keep their street geometry with <code>bicycle_road=yes</code> and shared-lane markings. Reviewed walking links retain <code>bicycle=dismount</code>. Raw evidence and existing turn restrictions are preserved.</div>
+      <div class="override-grid">
+        <article class="card">
+          <span class="facility-badge protected">Protected lanes</span>
+          <h3>6th Avenue &amp; North 4th Avenue</h3>
+          <p>Retain the reviewed protected 6th Avenue lane and the actual separated portion of North 4th Avenue. Shared traffic sections keep their underlying classification.</p>
+        </article>
+        <article class="card">
+          <span class="facility-badge boulevard">Bike boulevards</span>
+          <h3>3rd Street / University &amp; 9th Street</h3>
+          <p>Connect the reviewed campus and neighborhood corridors. At Euclid, the 9th Street HAWK includes a walk-bike crossing while existing turn restrictions remain.</p>
+        </article>
+        <article class="card">
+          <span class="facility-badge loop">The Loop</span>
+          <h3>Rillito bridges &amp; ramps</h3>
+          <p>Use mapped crossings at Country Club and Campbell, with walk-bike sidewalk connections where bicycle access is unconfirmed. The approved Dodge crossing restores continuity along the south bank.</p>
+        </article>
+        <article class="card">
+          <span class="facility-badge boulevard">Local connectors</span>
+          <h3>Tucson Boulevard &amp; park paths</h3>
+          <p>Review the Prince-to-Loop boulevard and paved spur, Bear Down/Highland links, and verified park paths. Match the actual mapped nodes and avoid invented river or grade-separated crossings.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="context-title">
+      <h2 id="context-title">Reading the map and ride cards</h2>
+      <div class="context-grid">
+        <article class="card">
+          <h3>Bike infrastructure</h3>
+          <ul class="map-key">
+            <li><span class="swatch loop"></span>The Loop</li>
+            <li><span class="swatch protected"></span>Protected lanes &amp; paths</li>
+            <li><span class="swatch boulevard"></span>Bike boulevards</li>
+            <li><span class="swatch lane"></span>Striped bike lanes</li>
+            <li><span class="swatch traffic"></span>More traffic</li>
+          </ul>
+          <p>The stress breakdown estimates distance along aligned corridors within 12 meters. Parallel roads can affect this estimate. Climb comes from terrain tiles.</p>
+        </article>
+        <article class="card">
+          <h3>Live &amp; civic information</h3>
+          <ul>
+            <li><strong>Bike theft hotspots</strong> show geocoded theft reports from the previous 365 days. Reporting delays and missing coordinates affect the display.</li>
+            <li><strong>TuGo stations</strong> show bikes and available docks from the station feed. Cached information may be stale.</li>
+            <li><strong>Push-button crossings</strong> appear along selected routes when within about 25 meters, with a citywide layer available.</li>
+          </ul>
+        </article>
+      </div>
+      <p class="notice">Street conditions, closures and rider preferences change. Stress estimates are a guide to infrastructure and traffic exposure and do not measure crash risk. Inspect crossings and approaches before riding.</p>
+    </section>
+
+    <section class="section" aria-labelledby="feedback-title">
+      <h2 id="feedback-title">Help improve the model</h2>
+      <p>I'd love to know which routes feel right and which connections are missing. Use <strong>Give feedback</strong> on the map to suggest an alternative, identify a problem or tell me which ride works best.</p>
+      <details class="card privacy">
+        <summary>Data and privacy</summary>
+        <p>Search text and dropped pins go to Photon. Basemap and elevation providers receive tile requests. Ride tracking uses the device location until the ride ends.</p>
+        <p>Trip requests and reviewed feedback may include exact endpoints, route calculations and random browser/session identifiers. Detailed research records are retained for 180 days before identifier-free summaries are kept. No email or account is required for feedback.</p>
       </details>
     </section>
-    <h2>How the planner finds a ride</h2>
-    <p>Valhalla uses the Tucson bicycle network built from OpenStreetMap, PAG bikeways and reviewed local projects.
-      The map includes The Loop beyond the city limits. Some mapped trails have gaps or access restrictions.</p>
-    <p>The planner looks for a nearby bicycle connection within 150 meters of each pin.
-      Check the approach from your pin to the route. The estimate covers the routed portion only.</p>
-    <h2>Reading a ride card</h2>
-    <p>Lowest Stress favors quieter connections. Balanced gives roads more weight. Fastest favors direct travel and highlights the quickest returned option. These preferences cannot guarantee a specific travel time or traffic level.</p>
-    <p>Climb is estimated from Mapzen terrain tiles. The Loop and bike boulevard share estimates the distance alongside aligned mapped corridors within 12 meters. Nearby parallel roads can affect it.</p>
-    <p>The Bike Theft Hotspots map layer shows geocoded reports from the previous 365 days. Reporting delays and missing coordinates affect the map.</p>
-    <p>Search text and dropped pins go to Photon. Map and elevation providers receive tile requests. Ride tracking uses device location until the ride ends. Feedback can include exact trip points when shown in its review.</p>
-    <h2>Why routes differ</h2>
-    <p>The bicycle profile favors quieter roads and bike facilities and discourages rough surfaces.
-      A ride can still include busy streets or unprotected turns. Check posted restrictions and closures before riding.</p>
-    <p>Valhalla estimates travel time and looks for up to two alternatives. Where routes overlap heavily or few
-      connections exist, you may see only one option. Open a route’s directions to compare turns.</p>
-    <section aria-labelledby="changelog-title" id="changelog">
-      <h2 id="changelog-title">What’s changed</h2>
-      <article class="release-note" aria-labelledby="release-feedback-title">
-        <time class="release-date" datetime="2026-12-07">December 7, 2026</time>
-        <h3 id="release-feedback-title">Quicker feedback on each route</h3>
-        <div class="release-meta"><span class="release-category">UI/UX</span><span class="release-model">12 wheat cruiser</span></div>
-        <p>Tap “Would ride” or “Needs work” to assess a route without filling out a form. The reaction saves immediately; extra details are optional.</p>
-        <p>Flag an issue, suggest a better option or add a comment when there’s more to explain. Reactions and best-route choices are tracked separately so comparing alternatives doesn’t imply a preference.</p>
-      </article>
-      <article class="release-note" aria-labelledby="release-12-title">
-        <time class="release-date" datetime="2026-12-07">December 7, 2026</time>
-        <h3 id="release-12-title">Faster route planning with OSRM</h3>
-        <div class="release-meta"><span class="release-category">Core Infrastructure</span><span class="release-model">12 wheat cruiser</span></div>
-        <p>The planner now uses a dedicated routing engine to reduce waiting while keeping bike infrastructure ahead of ordinary streets—even when the ride takes longer.</p>
-        <ul>
-          <li>Faster route calculations, with up to three rides to compare.</li>
-          <li>Bike paths, lanes and boulevards remain the priority.</li>
-          <li>Less map data to draw on phones, to help with zooming and browsing.</li>
-        </ul>
-        <p class="release-caveat">The first search after the service has been idle can still take longer. Mobile reliability is still being tested.</p>
-      </article>
-    </section>
-    <h2>Model backlog priorities</h2>
-    <p>These are the model improvements I plan to explore next. I’ll update this public list as rider feedback and
-      data reviews shape my priorities.</p>
-    <p class="backlog-key">Status: Suggested, Working, Testing or Deployed.</p>
-    <table class="backlog-table" aria-label="Model backlog priorities">
-      <thead>
-        <tr>
-          <th scope="col">Item</th>
-          <th scope="col">Description</th>
-          <th scope="col">Status</th>
-          <th scope="col">Date added</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td data-label="Item">Road surface quality and condition</td>
-          <td data-label="Description">
-            <p>Test whether rough pavement, unpaved surfaces or poor road
-              condition should increase a segment’s route cost, while preserving the preference for bike infrastructure.
-            </p>
-            <p><strong>Data sources:</strong> City of Tucson and Pima County public GIS
-              pavement-condition and street-maintenance layers; PAG regional datasets as another possible source. I
-              still need to confirm which datasets are available, their coverage and how recently they were updated.</p>
-          </td>
-          <td data-label="Status"><span class="backlog-status" data-status="suggested">Suggested</span></td>
-          <td data-label="Date added"><time datetime="2026-11-26">Nov 26, 2026</time></td>
-        </tr>
-      </tbody>
-    </table>
-    <p>Have another idea for how routes should be scored? Use <strong>Give feedback</strong> in the <a href="../">route
-        planner</a>, then choose <strong>An idea → Suggest a new routing criterion</strong>. Tell me what the model
-      should consider and why; include a possible dataset if you know one.</p>
-    <h2>Help improve it</h2>
-    <ul>
-      <li>Would you take one of these routes? If not, where would you go instead?</li>
-      <li>Is the extra distance worth the bike infrastructure or crossing?</li>
-      <li>Do the weights reflect the roads you know?</li>
-      <li>Is the map missing a lane, connection, crossing or access restriction?</li>
-      <li>Do the alternatives give you a useful choice?</li>
-    </ul>
-    <p>Use <strong>Give feedback</strong> in the planner to flag an issue. The planner saves trip requests, including exact
-      start/end points and route calculations, under a random browser ID so I can investigate. Detailed research
-      records are kept for 180 days; identifier-free summaries are retained afterward. No email or account is required.
-    </p>
-    <div class="notice">This is a beta. Check conditions, construction and entrances before riding. Route suggestions do not guarantee safe passage.</div>
 
+    <section class="brand-note card" aria-labelledby="name-title">
+      <img src="/assets/swah-veh-logo.svg?no-inline" width="150" height="125" alt="">
+      <div>
+        <p class="eyebrow">A little desert attitude</p>
+        <h2 id="name-title">Why swah-veh?</h2>
+        <p>It's a cheeky phonetic spelling of the Spanish <em>suave</em>, a nod to the Southern Arizona way of saying smooth, chill and unhurried. The name captures the spirit of a ride with room to breathe.</p>
+        <p>The javelina (collared peccary) is a fitting Tucson mascot. Picture it on a bicycle, cruising the washes and quiet neighborhood streets, taking the comfortable way through town.</p>
+        <p class="tagline">Stress-free bike routes in Tucson.</p>
+      </div>
+    </section>
   </main>
-  <script type="module" src="methodology.js"></script>
-</body></html>
+  <script type="module" src="./methodology.js"></script>
+</body>
+</html>
