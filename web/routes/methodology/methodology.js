@@ -1,5 +1,6 @@
 const el = id => document.getElementById(id);
 const presets = ['lowest', 'balanced', 'fastest'];
+const publicRelease = 'v1.0 — "Javelina Trot"';
 
 el('back-to-map').addEventListener('click', event => {
   if (!window.opener) return;
@@ -65,7 +66,6 @@ async function loadMethodology() {
     if (!response.ok) throw Error('Settings unavailable');
     const data = await response.json();
     const model = data.model;
-    el('version').textContent = 'Internal model · ' + model.version + (data.evaluation ? ' · Saved evaluation: ' + data.evaluation : '');
     el('model-status').textContent = ['experimental_uncalibrated', 'in_testing'].includes(model.status)
       ? 'In testing' : (model.status || 'unknown').replaceAll('_', ' ');
 
@@ -76,7 +76,9 @@ async function loadMethodology() {
         : 'Deployed · date unavailable';
     }
 
-    setupCopy(showJSON(el('model-json'), data));
+    // Use the public release label without changing any returned costing values.
+    const releaseMetadata = {...data, model: {...model, version: publicRelease, release_date: '2026-12-22'}};
+    setupCopy(showJSON(el('model-json'), releaseMetadata));
     for (const preset of presets) {
       const options = data.rider_presets?.[preset];
       if (model.engine === 'valhalla' && options && Number.isInteger(data.policy?.alternates)) {
@@ -94,7 +96,7 @@ async function loadMethodology() {
       el('route-count').textContent = String(data.policy.alternates + 1);
     }
   } catch {
-    el('version').textContent = 'The current model settings could not be loaded. Refresh to try again.';
+    el('model-status').textContent = 'Settings unavailable';
     for (const preset of presets) el('preset-' + preset).textContent = 'Settings unavailable.';
     el('model-json').textContent = 'Settings unavailable.';
   }

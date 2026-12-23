@@ -45,7 +45,7 @@
           <div><dt>Status</dt><dd id="model-status">In testing</dd></div>
           <div><dt>Environment</dt><dd id="deployment-date">Local preview</dd></div>
         </dl>
-        <p class="model-version" id="version" role="status">Loading engine settings…</p>
+        <p class="model-version" id="version"><time datetime="2026-12-22">Released December 22, 2026</time></p>
       </aside>
     </section>
 
@@ -73,7 +73,7 @@
 
     <section class="section" aria-labelledby="costing-title">
       <h2 id="costing-title">Under the hood</h2>
-      <p class="section-intro">Actual request settings from the current routing service. A higher road preference permits more road travel, while a higher surface penalty makes rough routes less attractive. Choose the preference that fits today's ride.</p>
+      <p class="section-intro">Actual request settings for v1.0 — Javelina Trot from the current routing service. A higher road preference permits more road travel, while a higher surface penalty makes rough routes less attractive. Choose the preference that fits today's ride. Future v1.1+ release notes will record changes to the routing parameters and mapped network.</p>
       <div class="preset-grid">
         <article class="card preset-card">
           <div class="preset-title"><h3>Lowest Stress</h3><span class="default-badge">Default</span></div>
@@ -102,7 +102,7 @@
         <p class="source-note">Reference <a href="https://github.com/valhalla/valhalla/blob/3.9.3/src/sif/bicyclecost.cc" target="_blank" rel="noopener noreferrer">Valhalla 3.9.3 bicycle costing source</a> and <a href="https://valhalla.github.io/valhalla/api/route/api-reference/" target="_blank" rel="noopener noreferrer">API documentation</a>.</p>
         <details class="model-details">
           <summary>Complete routing metadata</summary>
-          <p>The response includes the internal engine model identifier, policy and preset values.</p>
+          <p>The model is labeled with its public release name. Policy and preset values come directly from the routing service.</p>
           <button id="copy-model" type="button" class="secondary-button" disabled>Copy model JSON</button>
           <span id="copy-model-status" role="status" aria-live="polite"></span>
           <pre><code id="model-json">Loading model metadata…</code></pre>
@@ -111,31 +111,46 @@
     </section>
 
     <section class="section" aria-labelledby="overrides-title">
-      <h2 id="overrides-title">Local knowledge, built into the map</h2>
-      <p class="section-intro">The regional source data is compared against existing OSM geometry using a proximity threshold of 12 meters and bearing alignment under 20 degrees. Matched ways receive the appropriate bike-facility tags. Missing segments are added only where the mapped or reviewed evidence supports a built, connected path. Planned facilities, construction, stairs and restricted access are screened out before the routing tiles are built.</p>
-      <div class="notice"><strong>Tag and access rules.</strong> A shared-use path is exported as <code>highway=cycleway</code> with designated bicycle access. Striped and protected lanes retain <code>cycleway=lane</code> or <code>cycleway=track</code>. Bike boulevards keep their street geometry with <code>bicycle_road=yes</code> and shared-lane markings. Reviewed walking links retain <code>bicycle=dismount</code>. Raw evidence and existing turn restrictions are preserved.</div>
-      <div class="override-grid">
-        <article class="card">
-          <span class="facility-badge protected">Protected lanes</span>
-          <h3>6th Avenue &amp; North 4th Avenue</h3>
-          <p>Retain the reviewed protected 6th Avenue lane and the actual separated portion of North 4th Avenue. Shared traffic sections keep their underlying classification.</p>
-        </article>
-        <article class="card">
-          <span class="facility-badge boulevard">Bike boulevards</span>
-          <h3>3rd Street / University &amp; 9th Street</h3>
-          <p>Connect the reviewed campus and neighborhood corridors. At Euclid, the 9th Street HAWK includes a walk-bike crossing while existing turn restrictions remain.</p>
-        </article>
-        <article class="card">
+      <h2 id="overrides-title">Local Map Overrides</h2>
+      <p class="section-intro">Manual reviews patch real-world Tucson connections that are missing or misclassified in OSM and PAG data.</p>
+      <ul class="card override-list">
+        <li>
+          <div><h3>6th Avenue</h3><p>Reviewed separated lanes between Speedway Boulevard and 7th Street.</p></div>
+          <span class="facility-badge protected">Protected lane</span>
+        </li>
+        <li>
+          <div><h3>North 4th Avenue</h3><p>Separated section north of University Boulevard and reviewed shared-use underpass paths.</p></div>
+          <span class="facility-badge protected">Protected lane</span>
+        </li>
+        <li>
+          <div><h3>North Dodge Boulevard</h3><p>Reviewed project from Alvernon Way to Speedway Boulevard, with the green map display and the source bike-lane classification preserved.</p></div>
+          <span class="facility-badge protected">Protected lane</span>
+        </li>
+        <li>
+          <div><h3>3rd Street &amp; University Boulevard (UA Campus)</h3><p>Reviewed bike boulevard corridor and bicycle-permitted campus connections.</p></div>
+          <span class="facility-badge boulevard">Bike boulevard</span>
+        </li>
+        <li>
+          <div><h3>East 9th Street (1st Ave to Park Ave)</h3><p>Continuous boulevard classification, with a walk-bike HAWK crossing at Euclid and existing turn restrictions retained.</p></div>
+          <span class="facility-badge boulevard">Bike boulevard</span>
+        </li>
+        <li>
+          <div><h3>North Tucson Boulevard (Prince Rd to The Loop)</h3><p>Reviewed boulevard designation extends to the paved Loop connector.</p></div>
+          <span class="facility-badge boulevard">Bike boulevard</span>
+        </li>
+        <li>
+          <div><h3>Rillito Loop Connectors (Cactus Blvd, North-Bank Path &amp; Dodge Blvd Ramp)</h3><p>Cactus ends at the south bank. The Country Club bridge, north-bank path, Campbell ramps and marked Dodge crossing provide the mapped connections.</p></div>
           <span class="facility-badge loop">The Loop</span>
-          <h3>Rillito bridges &amp; ramps</h3>
-          <p>Use mapped crossings at Country Club and Campbell, with walk-bike sidewalk connections where bicycle access is unconfirmed. The approved Dodge crossing restores continuity along the south bank.</p>
-        </article>
-        <article class="card">
-          <span class="facility-badge boulevard">Local connectors</span>
-          <h3>Tucson Boulevard &amp; park paths</h3>
-          <p>Review the Prince-to-Loop boulevard and paved spur, Bear Down/Highland links, and verified park paths. Match the actual mapped nodes and avoid invented river or grade-separated crossings.</p>
-        </article>
-      </div>
+        </li>
+        <li>
+          <div><h3>7th Avenue &amp; Toole Avenue Railroad Crossing</h3><p>Existing Toole striped lanes and mapped 7th Avenue approaches retain their individual facility and crossing tags.</p></div>
+          <span class="facility-badge lane">Bike lane</span>
+        </li>
+      </ul>
+      <details class="card override-details">
+        <summary>How the map corrections are applied</summary>
+        <p>Regional data is aligned with OSM within 12 meters and under 20 degrees of bearing difference. Verified, built connections receive appropriate tags such as <code>highway=cycleway</code>, <code>cycleway=lane</code>, <code>cycleway=track</code>, or <code>bicycle_road=yes</code>. Reviewed walking links retain <code>bicycle=dismount</code>. Planned facilities, stairs and restricted access are screened out before routing tiles are built.</p>
+      </details>
     </section>
 
     <section class="section" aria-labelledby="context-title">
@@ -161,7 +176,6 @@
           </ul>
         </article>
       </div>
-      <p class="notice">Street conditions, closures and rider preferences change. Stress estimates are a guide to infrastructure and traffic exposure and do not measure crash risk. Inspect crossings and approaches before riding.</p>
     </section>
 
     <section class="section" aria-labelledby="feedback-title">

@@ -78,10 +78,9 @@ p + p { margin-top: 12px; }
 .model-version { font-size: 12px; overflow-wrap: anywhere; }
 .section { margin-top: 42px; }
 .section-intro { margin-bottom: 20px; }
-.architecture-grid, .preset-grid, .override-grid, .context-grid { display: grid; gap: 14px; }
+.architecture-grid, .preset-grid, .context-grid { display: grid; gap: 14px; }
 .architecture-grid, .preset-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.override-grid, .context-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.override-grid { margin-top: 14px; }
+.context-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .notice code { overflow-wrap: anywhere; font-size: .88em; }
 .card-kicker { display: block; margin-bottom: 8px; }
 .card p { font-size: 15px; }
@@ -118,10 +117,18 @@ details > p { margin-top: 10px; }
 .model-details pre { margin-top: 12px; }
 .model-details button { margin: 12px 0 0; }
 #copy-model-status { margin-left: 10px; font-size: 13px; }
-.facility-badge { display: inline-block; color: white; padding: 2px 9px; border-radius: 6px; font-size: 12px; font-weight: 750; margin-bottom: 10px; }
+.override-list { list-style: none; margin: 0; padding-block: 4px; }
+.override-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding-block: 15px; }
+.override-list li + li { border-top: 1px solid var(--swahveh-border-hairline); }
+.override-list h3 { font-size: 17px; margin: 0 0 4px; }
+.override-list p { color: var(--swahveh-ink-secondary); font-size: 14px; }
+.override-details { margin-top: 14px; }
+.override-details code { overflow-wrap: anywhere; }
+.facility-badge { display: inline-flex; flex: none; align-items: center; color: white; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 750; white-space: nowrap; }
 .facility-badge.protected { background: var(--swahveh-map-protected); }
 .facility-badge.boulevard { background: var(--swahveh-map-boulevard); }
 .facility-badge.loop { background: var(--swahveh-map-loop); }
+.facility-badge.lane { background: var(--swahveh-map-lane); color: #16222A; }
 .map-key { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .map-key li { display: flex; align-items: center; gap: 10px; font-weight: 650; }
 .swatch { flex: 0 0 30px; border-top: 4px solid var(--swahveh-map-loop); border-radius: 3px; }
@@ -153,7 +160,9 @@ details > p { margin-top: 10px; }
   .hero { padding-bottom: 26px; }
   .section { margin-top: 32px; }
   .card, .model-card { padding: 18px; }
-  .override-grid, .context-grid { grid-template-columns: 1fr; }
+  .context-grid { grid-template-columns: 1fr; }
+  .override-list { padding-block: 4px; }
+  .override-list li { flex-direction: column; gap: 8px; }
   .parameters dl div { grid-template-columns: 1fr; gap: 3px; }
   .brand-note { grid-template-columns: 1fr; gap: 8px; padding: 22px; }
   .brand-note img { width: 100px; }
