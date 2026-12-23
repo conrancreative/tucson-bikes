@@ -5,7 +5,7 @@
       "Bicycle Inter-Community Art & Salvage"
     ],
     "category": "Bike shop",
-    "address": "2001 North 7th Avenue, Tucson area, AZ",
+    "address": "2001 North 7th Avenue, Tucson, AZ",
     "lat": 32.246362,
     "lon": -110.970694
   },
@@ -40,14 +40,6 @@
     "address": "Tucson area, AZ",
     "lat": 32.227654,
     "lon": -110.954425
-  },
-  {
-    "name": "Hello Bicycle",
-    "aliases": [],
-    "category": "Bike shop",
-    "address": "Tucson area, AZ",
-    "lat": 32.267398,
-    "lon": -110.91401
   },
   {
     "name": "JJ Bicycles",
@@ -1248,5 +1240,21 @@
     "address": "Tucson area, AZ",
     "lat": 32.231893,
     "lon": -110.952567
+  },
+  {
+    "name": "Sonoran House",
+    "aliases": [],
+    "category": "Coffee shop",
+    "address": "1610 N Tucson Blvd, Tucson, AZ",
+    "lat": 32.24254267535937,
+    "lon": -110.93519707294672
+  },
+  {
+    "name": "Sonoran House Sam Hughes",
+    "aliases": [],
+    "category": "Restaurant",
+    "address": "2513 E 6th St, Tucson, AZ",
+    "lat": 32.22864739152898,
+    "lon": -110.93494097294672
   }
 ]
