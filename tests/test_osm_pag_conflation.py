@@ -217,3 +217,53 @@ class SharedUseAccessTests(unittest.TestCase):
         self.assertEqual(result['cycleway'],'crossing')
         with self.assertRaises(ValueError):
             curated_tags(tags,{**edge,'agency_facilities':[]},True)
+
+
+class ReviewedCrossingTests(unittest.TestCase):
+    def test_hawk_preserves_pedestrian_crossing_and_requires_dismount(self):
+        from export_osrm_network import curated_tags
+        raw = {'highway': 'footway', 'footway': 'crossing', 'crossing': 'pedestrian_signals'}
+        edge = {'walk_crossing': True, 'category': 'ordinary_unknown_speed', 'source': 'osm',
+                'highway': 'footway', 'name': 'Walk bike · 9th Street HAWK'}
+        tags = curated_tags(raw, edge, True)
+        self.assertEqual(tags['bicycle'], 'dismount')
+        self.assertEqual(tags['highway'], 'footway')
+        self.assertEqual(tags['crossing'], 'pedestrian_signals')
+        self.assertNotIn('cycleway', tags)
+        for change in [{'access': 'private'}, {'bicycle': 'no'}, {'footway': 'sidewalk'}]:
+            with self.assertRaises(ValueError):
+                curated_tags({**raw, **change}, edge, True)
+
+    def test_corridor_guard_checks_partial_ways_and_missing_sources(self):
+        from build_osm_pag_conflation import verify_reviewed_corridors
+        config = {'reviewed_corridors': [{'ways': [], 'partial': {'7': [1, 2]},
+                                          'facility': 'Bike Boulevard'}],
+                  'campus_bicycle_ways': [], 'paved_loop_spurs': [8]}
+        boulevard = {'way_id': 7, 'reviewed_facility': 'Bike Boulevard', 'category': 'bike_boulevard'}
+        path = {'way_id': 8, 'reviewed_facility': 'Shared-Use Path', 'category': 'shared_use_path'}
+        verify_reviewed_corridors({'edges': [boulevard, path, {'way_id': 7}]}, config)
+        with self.assertRaisesRegex(ValueError, 'Missing reviewed'):
+            verify_reviewed_corridors({'edges': [path]}, config)
+        with self.assertRaisesRegex(ValueError, 'classification'):
+            verify_reviewed_corridors({'edges': [boulevard, {**path, 'category': 'bike_lane'}]}, config)
+
+    @unittest.skipUnless(os.getenv('RUN_CONFLATION_TESTS') == '1', 'Requires local regional export')
+    def test_reviewed_map_links_match_routing_export(self):
+        import json
+        from collections import defaultdict
+        root = Path.home()/'.local/share/tucson-bikes/osrm/tucson-loop-conflation'
+        features = json.loads((root/'osm_facilities.geojson').read_text())['features']
+        facilities = defaultdict(set)
+        for feature in features:
+            props = feature['properties']
+            facilities[int(props['source_id'])].add(props['facility_type'])
+        requirements = json.loads(Path('config/infrastructure_requirements.json').read_text())
+        for review in requirements['reviewed_corridors']:
+            for way in [*review['ways'], *map(int, review.get('partial', {}))]:
+                self.assertEqual(facilities[way], {review['facility']}, way)
+        self.assertEqual(facilities[924590883], {'Bike Boulevard'})
+        for way in [16900064, 50525553, *requirements['campus_bicycle_ways'], *requirements['paved_loop_spurs']]:
+            self.assertEqual(facilities[way], {'Shared-Use Path'}, way)
+        # No track markup on the commercial tram / shared-lane section.
+        for way in [40342816, 448789588, 869767612]:
+            self.assertNotIn('Separated Bike Lane', facilities[way])

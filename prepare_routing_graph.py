@@ -125,7 +125,25 @@ def prepare(connection, raw_scope="tucson_3mi"):
         if physical not in physical_context:
             physical_context[physical] = context.match(edge, bundle["nodes"])
         edge["road_context"] = physical_context[physical]
-        information = classify_edge(edge, model)
+        facility = edge.get('reviewed_corridor')
+        if facility:
+            # Keep original PAG matches in provenance, classify the reviewed geometry separately.
+            reviewed = {**edge, 'agency_matches': [], 'corridor_inheritance':
+                        {'source': 'osm', 'facility_type': facility}}
+            information = classify_edge(reviewed, model)
+            information['agency_ids'] = sorted(m['objectid'] for m in edge['agency_matches'])
+            information['source'] = 'pag' if edge['agency_matches'] else 'osm'
+            if facility == 'Bike Boulevard':
+                # Named boulevard membership does not erase shared-lane warnings or cost.
+                if information['category'] == 'signed_bike_route' and information['shared_lane']:
+                    information['category'] = 'bike_boulevard'
+                information['boulevard_corridors'] = [edge['tags']['name']]
+            information['reviewed_facility'] = facility
+        else:
+            information = classify_edge(edge, model)
+        if edge.get('walk_crossing'):
+            information.update(walk_crossing=True, name='Walk bike · 9th Street HAWK')
+            information['warnings'].append('Dismount and walk across Euclid at the signal.')
         if edge['reason'] in ('pag_shared_use_footway','agency_shared_use_crossing_over_osm_access_no'):
             information['pag_access_exception']=edge['reason']
             information['warnings'].append('Bicycle access inferred from PAG shared-use mapping. Check posted signs.')

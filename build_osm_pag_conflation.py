@@ -183,6 +183,7 @@ def main():
         connection.set_session(readonly=True,isolation_level="REPEATABLE READ")
         graph = prepare(connection,SCOPE)
         verify_open_sources(connection,graph)
+        verify_reviewed_corridors(graph, config)
         CACHE.mkdir(parents=True,exist_ok=True)
         version='graph-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         graph_dir=CACHE/version
@@ -219,26 +220,51 @@ def verify_open_sources(connection, graph):
             raise ValueError(f"Unavailable PAG source on {edge['id']}: {excluded & sources}")
 
 
+def verify_reviewed_corridors(graph, config):
+    """Fail before publishing if a reviewed way disappears or loses its classification."""
+    classes = {'Bike Boulevard': 'bike_boulevard', 'Separated Bike Lane': 'separated_bike_lane',
+               'Bike Route': 'signed_bike_route', 'Shared-Use Path': 'shared_use_path'}
+    expected = {way: review['facility'] for review in config['reviewed_corridors']
+                for way in [*review['ways'], *map(int, review.get('partial', {}))]}
+    expected.update({way: 'Shared-Use Path' for way in
+                     config['campus_bicycle_ways'] + config['paved_loop_spurs']})
+    seen = set()
+    for edge in graph['edges']:
+        facility = edge.get('reviewed_facility')
+        if not facility:
+            continue
+        way = edge['way_id']
+        if expected.get(way) != facility or edge['category'] != classes[facility]:
+            raise ValueError(f'Recheck classification of OSM way {way}')
+        seen.add(way)
+    if missing := expected.keys() - seen:
+        raise ValueError(f'Missing reviewed corridor ways: {sorted(missing)}')
+
+
 def write_osm_facilities(output, graph):
-    """Display only OSM fallback segments that actually passed the routing filters."""
+    """Display OSM fallback and reviewed links from the final routable graph."""
     kinds={'shared_use_path':'Shared-Use Path','separated_bike_lane':'Separated Bike Lane',
            'bike_lane':'Bike Lane','bike_boulevard':'Bike Boulevard','signed_bike_route':'Bike Route'}
+    config = json.loads((ROOT/'config/infrastructure_requirements.json').read_text())
+    links = set(config['reviewed_map_links'])
     features=[]
     seen=set()
     for edge in graph['edges']:
-        if edge['source']!='osm' or edge['physical_id'] in seen:
+        if edge['physical_id'] in seen:
+            continue
+        if edge['source']!='osm' and not edge.get('reviewed_facility') and edge['way_id'] not in links:
             continue
         kind=kinds.get(edge['category'])
         if not kind:
             continue
         seen.add(edge['physical_id'])
-        if edge['shared_lane'] and kind=='Bike Route':
+        if edge['shared_lane'] and kind=='Bike Route' and not edge.get('reviewed_facility'):
             kind='Shared lane (mixed traffic)'
         elif kind=='Bike Lane' and ((edge['speed_mph'] or 0)>=35 or edge['highway'] in ('primary','secondary','trunk')):
             kind='Bike lane on busy road'
         features.append({'type':'Feature','id':'osm-'+edge['physical_id'],
             'geometry':{'type':'LineString','coordinates':[graph['nodes'][edge[k]]['coordinates'] for k in ('from','to')]},
-            'properties':{'source':'osm','source_id':str(edge['way_id']),'street':edge['name'],'facility_type':kind}})
+            'properties':{'source':'reviewed_corridor' if edge.get('reviewed_facility') else 'osm','source_id':str(edge['way_id']),'street':edge['name'],'facility_type':kind}})
     (output/'osm_facilities.geojson').write_text(json.dumps({'type':'FeatureCollection','features':features},separators=(',',':')))
 
 

@@ -6,6 +6,45 @@
   "target_tagged_length_fraction": 1.0,
   "bike_boulevards": "every_PAG_boulevard_section_and_named_corridor_must_be_accounted_for",
   "unmatched_sections": "report_and_resolve_never_silently_drop",
+  "reviewed_corridors": [
+    {
+      "name": "East 9th Street",
+      "facility": "Bike Boulevard",
+      "ways": [1473995965, 411261723, 1550820050, 1550820049, 1550820046, 1550820047, 1435059520, 1550820045, 1550820051],
+      "partial": {"1435059518": [14105358439, 175349791, 7477543914, 175349794]},
+      "evidence": "PAG 427, 3rd Avenue to Park only. Retain Euclid right-turn restrictions."
+    },
+    {
+      "name": "East University Boulevard",
+      "facility": "Bike Boulevard",
+      "ways": [34689590, 448785787, 448785794, 448785796, 448785798, 915223291, 1371330427, 448783940, 448783944, 34689597, 237052100],
+      "evidence": "West University continuation between PAG 144 and 5647, including the campus entrance at 6974."
+    },
+    {
+      "name": "North Tucson Boulevard",
+      "facility": "Bike Route",
+      "ways": [377922841, 112752339],
+      "evidence": "PAG 7680–7683, Prince to the asphalt spur. Shared traffic, excluding same-name side streets."
+    },
+    {
+      "name": "North 4th Avenue",
+      "facility": "Separated Bike Lane",
+      "ways": [646124013],
+      "evidence": "OSM cycleway:both=track north of University only. PAG 7954–7959 south to 9th are shared markings."
+    }
+  ],
+  "campus_bicycle_ways": [16913084, 16913088, 529300886, 700341633],
+  "paved_loop_spurs": [231404914],
+  "reviewed_map_links": [924590883, 16900064, 50525553],
+  "euclid_hawk": {
+    "pag_crossing": 69,
+    "pag_route": 427,
+    "crosswalks": {
+      "1045117240": [14105358442, 9615141172, 13725910665],
+      "1482327649": [13725910665, 13725910666, 13725910663, 13725910667, 13725910664],
+      "1045117237": [9615141161, 14105358444, 13725910664]
+    }
+  },
   "pag_osm_street_aliases": {
     "2": [
       "West Ajo Highway"

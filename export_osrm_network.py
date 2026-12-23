@@ -54,6 +54,10 @@ def curated_tags(raw, edge, bidirectional):
             tags['cycleway']='shared_lane'
         else:
             tags['lcn']='yes'
+    if edge.get('walk_crossing'):
+        if raw.get('footway') != 'crossing' or raw.get('highway') != 'footway' or 'bicycle' in raw:
+            raise ValueError('Expected a reviewed pedestrian crossing')
+        tags.update(highway='footway', bicycle='dismount', foot='yes')
     if exception:
         tags['tucson:access_basis']=exception
         tags.update(highway='cycleway',bicycle='designated')
@@ -213,7 +217,7 @@ def export(destination, source, infrastructure_first=False, *, graph_dir=None, m
             with (stage/'bucket1_tag_overrides.csv').open('w',newline='') as stream:
                 rows=csv.writer(stream);rows.writerow(('osm_way_id','export_way_id','tags'))
                 for export_id,item in mapping.items():
-                    if item['original_osm_way_id'] and any(e['source'] in ('pag','project_override','city_project') for e in item['edges']) and item['curated_tags']!=item['raw_tags']:
+                    if item['original_osm_way_id'] and any(e.get('reviewed_facility') or e.get('walk_crossing') or e['source'] in ('pag','project_override','city_project') for e in item['edges']) and item['curated_tags']!=item['raw_tags']:
                         rows.writerow((item['original_osm_way_id'],export_id,json.dumps(item['curated_tags'],sort_keys=True)))
         shutil.copy2(ROOT/'routing/osrm'/('bicycle-infra.lua' if infrastructure_first else 'bicycle.lua'),stage/'bicycle.lua')
         turn_rows=[]

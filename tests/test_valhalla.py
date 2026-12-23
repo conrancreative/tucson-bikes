@@ -72,3 +72,52 @@ class ValhallaTests(unittest.TestCase):
                     # Snapping to the through trail would bypass the new spur.
                     self.assertLess(dist(points[0] if start==tip else points[-1],tip)*111320,3)
                     self.assertIn('access spur',str(leg['maneuvers']).lower())
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_reviewed_corridors_in_both_directions(self):
+        # Check the default suggestion without through points or forced headings.
+        for name, start, finish, max_km in [
+            ('9th', (-110.96396, 32.223847), (-110.95645, 32.223857), .80),
+            ('Tucson', (-110.935222, 32.27230), (-110.936, 32.28145), 1.18),
+            ('University', (-110.9655, 32.23165), (-110.9437, 32.23176), 2.25),
+            ('Fourth', (-110.96557, 32.2244), (-110.96563, 32.23163), .85),
+            ('Cactus', (-110.93104, 32.27390), (-110.93108, 32.27478), .11),
+            ('Highland', (-110.95059, 32.23310), (-110.950845, 32.23425), .15),
+        ]:
+            for a, b in [(start, finish), (finish, start)]:
+                with self.subTest(corridor=name, origin=a):
+                    result = router.route({'locations': [dict(lon=x, lat=y) for x, y in (a, b)]}, port=8002)
+                    leg = result['trip']['legs'][0]
+                    line = router.coordinates(leg['shape'])
+                    self.assertLess(leg['summary']['length'], max_km)
+                    for point, endpoint in [(line[0], a), (line[-1], b)]:
+                        self.assertAlmostEqual(point[0], endpoint[0], delta=.0001)
+                        self.assertAlmostEqual(point[1], endpoint[1], delta=.0001)
+                    instructions = ' '.join(m['instruction'] for m in leg['maneuvers'])
+                    if name == '9th':
+                        self.assertNotIn('Florita', instructions)
+                        self.assertTrue(any(m['travel_mode'] == 'pedestrian' and 'Walk bike' in m['instruction']
+                                            for m in leg['maneuvers']))
+                        self.assertTrue(all(32.22370 < lat < 32.22395 for lon, lat in line))
+                    elif name == 'University':
+                        self.assertIn('University Boulevard', instructions)
+                        self.assertNotIn('East 2nd Street', instructions)
+                    elif name == 'Fourth':
+                        self.assertIn('North 4th Avenue', instructions)
+                    elif name == 'Tucson':
+                        self.assertIn('North Tucson Boulevard', instructions)
+                        self.assertIn('Rillito River Path', instructions)
+                        self.assertTrue(any(abs(lon + 110.935328) < .00004 and
+                                            abs(lat - 32.279196) < .00004 for lon, lat in line))
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_ninth_crossing_remains_available_with_other_presets(self):
+        points = [dict(lon=-110.96396, lat=32.223847), dict(lon=-110.95645, lat=32.223857)]
+        for locations in [points, points[::-1]]:
+            for preset in ('balanced', 'fastest'):
+                with self.subTest(preset=preset, origin=locations[0]):
+                    result = router.route(dict(locations=locations, preset=preset), port=8002)
+                    # A walk-bike crossing can cost more time than riding around the block.
+                    options = [result, *result.get('alternates', [])] if preset == 'fastest' else [result]
+                    self.assertTrue(any('Walk bike' in str(option['trip']['legs'][0]['maneuvers'])
+                                        for option in options))
