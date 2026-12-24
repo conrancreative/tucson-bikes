@@ -135,6 +135,7 @@ details > p { margin-top: 10px; }
 .swatch.protected { border-color: var(--swahveh-map-protected); }
 .swatch.boulevard { border-color: var(--swahveh-map-boulevard); }
 .swatch.lane { border-color: var(--swahveh-map-lane); }
+.swatch.chill { border-color: var(--swahveh-map-chill); }
 .swatch.traffic { border-top: 3px dashed var(--swahveh-map-traffic); }
 .context-grid ul:not(.map-key) { padding-left: 20px; margin: 0; }
 .context-grid ul:not(.map-key) li + li { margin-top: 9px; }

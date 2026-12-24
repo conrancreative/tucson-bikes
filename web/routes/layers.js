@@ -33,7 +33,7 @@ export function layers(map,ready,notify){
       const intersection=[p.Street,p.Intersecti].filter(Boolean).join(' & ')
       popup=mapPopup(map,feature.geometry.coordinates,intersection||'Mapped crossing',p.SignalType?'Crossing type · '+p.SignalType:'Push-button crossing')
     }else{
-      const categories={loop:'The Loop',path:'Protected lanes & paths',boulevard:'Low Stress',lane:'Striped Bike Lane',traffic:'More Traffic'}
+      const categories={loop:'The Loop',path:'Protected lanes & paths',boulevard:'Low Stress',lane:'Striped Bike Lane',chill:'Chill streets',traffic:'More Traffic'}
       const facility=p.facility_type||categories[p.kind]
       const name=[p.street,p.bikeway_name].find(value=>value&&!/^unnamed\b/i.test(value))||facility
       popup=mapPopup(map,lngLat,name,[facility,categories[p.kind]].filter((value,index,array)=>value&&array.indexOf(value)===index).join(' · '))
@@ -56,7 +56,7 @@ export function layers(map,ready,notify){
     layout:{'line-join':'round','line-cap':id==='traffic'?'butt':'round'},
     paint:{'line-color':color,'line-width':width,...extra}})
   const source=(id,data)=>map.addSource(id,{type:'geojson',data})
-  const bikeways=['traffic','lane','boulevard','path','loop']
+  const bikeways=['chill','traffic','lane','boulevard','path','loop']
   const toggle=id=>{
     const ids=id==='wards'?['wards','wards-fill','wards-labels']:[id]
     for(const layer of ids)if(map.getLayer(layer)){
@@ -82,8 +82,8 @@ export function layers(map,ready,notify){
     source('streets',collection(features))
     const before=map.getLayer('proposed')?'proposed':map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates-casing'
     const width=['interpolate',['linear'],['zoom'],11,2,14,3,16,4.5]
-    for(const [id,color] of [['traffic',brandColor('map-traffic')],['lane',brandColor('map-lane')],['boulevard',brandColor('map-boulevard')],['path',brandColor('map-protected')],['loop',brandColor('map-loop')]]){
-      line(id,'streets',color,width,id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.55}:{'line-opacity':.84})
+    for(const [id,color] of [['chill',brandColor('map-chill')],['traffic',brandColor('map-traffic')],['lane',brandColor('map-lane')],['boulevard',brandColor('map-boulevard')],['path',brandColor('map-protected')],['loop',brandColor('map-loop')]]){
+      line(id,'streets',color,width,id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.55}:{'line-opacity':id==='chill' ? .78 : .84})
       map.setFilter(id,['==',['get','kind'],id])
       map.moveLayer(id,before)
     }
@@ -133,7 +133,7 @@ export function layers(map,ready,notify){
         const rows=await publicRows('api_wards?select=ward,council_member,geometry')
         const wards=wardsToGeoJSON(rows)
         source(id,wards)
-        const before=map.getLayer('traffic')?'traffic':map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
+        const before=map.getLayer('chill')?'chill':map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
         map.addLayer({id:'wards-fill',source:id,type:'fill',paint:{
           'fill-color':['match',['to-string',['get','ward']],
             '1','#8FB8E8','2','#95C9A3','3','#C6ADE6','4','#E9A6AB','5','#E7C88F','6','#8EC9CD','#B6C2BF'],

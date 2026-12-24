@@ -17,6 +17,7 @@ Use the lowercase wordmark **swah-veh** and the solid Tucson Terracotta javelina
 | `--swahveh-map-protected` | `#0F3D34` Roadrunner Pine | Separated and protected bike lanes |
 | `--swahveh-map-boulevard` | `#1D6FA5` Sky Cerulean | Neighborhood bike boulevards |
 | `--swahveh-map-lane` | `#D98A1C` Desert Marigold | Striped bike lanes |
+| `--swahveh-map-chill` | `#4E8B63` Agave Green | Chill streets |
 | `--swahveh-map-traffic` | `#8B9593` Mountain Slate | Dashed higher-traffic shared roads |
 
 Use the map tokens for MapLibre paint colors and corresponding stress breakdowns. UI actions use primary ink, while the selected route and stress preset use accent gold. Keep copy neutral or in first-person singular.

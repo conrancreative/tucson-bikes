@@ -1,0 +1,26 @@
+[
+  {
+    "name": "North Highland Avenue",
+    "from": "E 6th St",
+    "to": "E Speedway Blvd",
+    "neighborhood": "University",
+    "notes": "Quiet campus-adjacent connector",
+    "bbox": [-110.9513, 32.22778, -110.9506, 32.2361]
+  },
+  {
+    "name": "North Alicia Avenue",
+    "from": "W Wetmore Rd",
+    "to": "W Furreys Ln",
+    "neighborhood": "Flowing Wells",
+    "notes": "Sample connector for review",
+    "bbox": [-111.0108, 32.28704, -111.0105, 32.28849]
+  },
+  {
+    "name": "North Frey Avenue",
+    "from": "W la Osa Dr",
+    "to": "W Schafer St",
+    "neighborhood": "Flowing Wells",
+    "notes": "Sample connector across Wetmore for review",
+    "bbox": [-111.0076, 32.28563, -111.0072, 32.28774]
+  }
+]

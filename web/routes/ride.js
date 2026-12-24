@@ -44,7 +44,7 @@ export function rideMode(map,notify,fit){
     if(!navigator.geolocation)return notify('Allow location access to start a ride. GPS needs a secure connection.')
     ride=route
     document.body.classList.add('riding')
-    for(const id of ['traffic','lane','boulevard','path','loop','proposed','alternates','alternates-casing','thefts','wards','wards-fill','wards-labels','stations']){
+    for(const id of ['chill','traffic','lane','boulevard','path','loop','proposed','alternates','alternates-casing','thefts','wards','wards-fill','wards-labels','stations']){
       if(!map.getLayer(id))continue
       savedVisibility.set(id,map.getLayoutProperty(id,'visibility')||'visible')
       map.setLayoutProperty(id,'visibility','none')

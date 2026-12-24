@@ -70,7 +70,7 @@ function summary(){
   el('summary-time').textContent=r?Math.max(1,Math.round(r.time/60))+' min · '+r.miles.toFixed(1)+' mi':'Plan a ride'
   el('summary-badges').hidden=!r
   if(r){
-    el('low-stress').textContent=r.stress?'~'+Math.round(r.stress.loop+r.stress.path+r.stress.boulevard)+'% Low-Stress':'Low-stress estimate unavailable'
+    el('low-stress').textContent=r.stress?'~'+Math.round(r.stress.loop+r.stress.path+r.stress.boulevard+r.stress.chill)+'% Low-Stress':'Low-stress estimate unavailable'
   }
 }
 for(const id of ['sheet','search']){
@@ -152,7 +152,7 @@ map.on('click',event=>{
   }
   const project=hit(['proposed'])[0]
   if(project){inspect(project,event.lngLat);return}
-  const bikeway=hit(['loop','path','boulevard','lane','traffic'])[0]
+  const bikeway=hit(['loop','path','boulevard','lane','traffic','chill'])[0]
   if(bikeway){inspect(bikeway,event.lngLat);return}
   if(routes.length){
     if(innerWidth<768)snap('peek')
@@ -183,7 +183,7 @@ function render(){
     gain(r.geometry.coordinates).then(feet=>{elevation.textContent='Estimated climb · '+feet+' ft'}).catch(()=>{})
     index.then(tree=>{
       r.stress=tree?breakdown(r.geometry.coordinates,tree):null
-      const low=r.stress?Math.round(r.stress.loop+r.stress.path+r.stress.boulevard):null
+      const low=r.stress?Math.round(r.stress.loop+r.stress.path+r.stress.boulevard+r.stress.chill):null
       metrics.textContent=low==null?'No stress estimate':'~'+low+'% low-stress'
       if(r.stress){
         bar.replaceChildren(...Object.entries(r.stress).map(([kind,share])=>{
@@ -192,7 +192,7 @@ function render(){
           segment.style.width=share+'%'
           return segment
         }))
-        const labels={loop:'Loop',path:'Protected / paths',boulevard:'Boulevard',lane:'Lane',traffic:'Other roads'}
+        const labels={loop:'Loop',path:'Protected / paths',boulevard:'Boulevard',lane:'Lane',chill:'Chill streets',traffic:'Other roads'}
         const percentages=Object.entries(r.stress).map(([kind,share])=>[labels[kind],Math.round(share)]).filter(([,share])=>share>0)
         const text=percentages.map(([label,share])=>share+'% '+label).join(' · ')
         detail.textContent=text

@@ -21,7 +21,7 @@ from local_router import CACHE, ROOT
 
 EXPORT = Path.home() / '.local/share/tucson-bikes/osrm/tucson-loop-conflation'
 TYPES = ('bike_boulevard', 'enhanced_bike_route', 'signed_bike_route', 'bike_lane',
-         'separated_bike_lane', 'shared_use_path', 'loop', 'ordinary')
+         'separated_bike_lane', 'shared_use_path', 'loop', 'chill_street', 'ordinary')
 
 
 def aligned(a, b):

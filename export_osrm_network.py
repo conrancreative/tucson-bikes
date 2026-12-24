@@ -62,6 +62,7 @@ def curated_tags(raw, edge, bidirectional):
             tags['lcn'] = 'yes'
         else:
             tags.update(bicycle_road='yes',cycleway='shared_lane',lcn='yes')
+    elif category=='chill_street':tags['cyclestreet']='yes'
     elif category=='signed_bike_route':
         if edge.get('shared_lane') or any(k.startswith('cycleway') and v=='shared_lane' for k,v in raw.items()):
             tags['cycleway']='shared_lane'

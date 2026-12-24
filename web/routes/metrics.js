@@ -26,6 +26,7 @@ export function stress(p){
   if(p.source==='county_loop'&&['Shared-Use Path','Loop soft-surface trail'].includes(p.facility_type))return 'loop'
   if(['Shared-Use Path','Separated Bike Lane'].includes(p.facility_type))return 'path'
   if(['Bike Boulevard','Enhanced Bike Route'].includes(p.facility_type))return 'boulevard'
+  if(p.facility_type==='Chill streets')return 'chill'
   if(p.facility_type==='Loop access review')return
   if(p.facility_description==='Shared Lane Markings'||/\b(speedway|broadway)\b/i.test(p.street))return 'traffic'
   if(['Bike Lane','Bike Lane - Frontage Road'].includes(p.facility_type))return 'lane'
@@ -46,7 +47,7 @@ export function corridorIndex(features,all=false){
 }
 export function breakdown(line,index){
   let total=0
-  const lengths={loop:0,path:0,boulevard:0,lane:0,traffic:0}
+  const lengths={loop:0,path:0,boulevard:0,lane:0,chill:0,traffic:0}
   for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],len=meters(a,b),count=Math.ceil(len/15)
     const [dx,dy]=vector(a,b)
@@ -60,7 +61,7 @@ export function breakdown(line,index){
         const [px,py]=vector(a,[x,y]),t=Math.max(0,Math.min(1,(px*u+py*v)/(u*u+v*v)))
         return Math.hypot(px-u*t,py-v*t)<12
       })
-      const kind=['loop','path','boulevard','lane','traffic'].find(k=>aligned.some(s=>s.kind===k))||'traffic'
+      const kind=['loop','path','boulevard','lane','traffic','chill'].find(k=>aligned.some(s=>s.kind===k))||'traffic'
       lengths[kind]+=len/count
     }
   }

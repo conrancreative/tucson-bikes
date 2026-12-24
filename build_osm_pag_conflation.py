@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 import pickle
+import subprocess
+from collections import Counter
 from datetime import datetime, timezone
 from contextlib import closing
 from pathlib import Path
@@ -179,7 +181,7 @@ def build_input_key(connection, source, cache, reopenings=None):
     inputs.update(json.dumps(reopenings or {}, sort_keys=True).encode())
     files=(source,ROOT/'construction_reopen.py',cache/'tucson-loop-trails.geojson',cache/'tucson-loop-reference.geojson',
            *(ROOT/name for name in ('config/infrastructure_requirements.json','config/routing_model.json',
-             'config/routing_policy.json','sql/20_osm_pag_conflation.sql','build_osm_pag_conflation.py',
+             'config/routing_policy.json','web/data/chill-streets.json','sql/20_osm_pag_conflation.sql','build_osm_pag_conflation.py',
              'loop_missing_geometry.py','validate_routing_network.py','prepare_routing_graph.py',
              'export_osrm_network.py','local_router.py','bike_project_overrides.py','build_bikeway_catalog.py',
              'bicycle_evidence.py','routing_crossings.py','routing/osrm/bicycle-infra.lua')))
@@ -206,6 +208,60 @@ def covered_length(line, fragments):
     return min(line.length,total)
 
 
+def aligned_facilities(connection):
+    """Guard private SQL matches even where graph classification lacks that evidence."""
+    labels = {'Separated Bike Lane': 'Protected lane', 'Bike Lane - Frontage Road': 'Bike lane',
+              'Bike Route': 'Signed bike route', 'Bike Lane': 'Bike lane', 'Bike Boulevard': 'Bike boulevard'}
+    with connection.cursor() as cursor:
+        cursor.execute("""select distinct on (osm_way_id, osm_segment)
+                          osm_way_id, osm_segment - 1, source, facility
+                          from osm_pag_conflation.segments where disposition='aligned_match'
+                          order by osm_way_id, osm_segment, source='loop' desc, source='project' desc, segment_id""")
+        return {(way, segment): 'The Loop' if source == 'loop' else labels.get(kind, kind)
+                for way, segment, source, kind in cursor}
+
+
+def apply_chill_streets(graph, entries, loop_ways, aligned):
+    """Apply only to complete OSM segments after all facility decisions."""
+    tiers = {'shared_use_path': 'Shared-use path', 'separated_bike_lane': 'Protected lane',
+             'bike_boulevard': 'Bike boulevard', 'enhanced_bike_route': 'Enhanced bike route',
+             'bike_lane': 'Bike lane', 'signed_bike_route': 'Signed bike route'}
+    by_name = {}
+    for index, entry in enumerate(entries):
+        by_name.setdefault(entry['name'].strip().casefold(), []).append(index)
+    matched, warnings, changed = set(), set(), set()
+    for edge in graph['edges']:
+        candidates = by_name.get(edge['name'].casefold())
+        if not candidates or edge['way_id'] <= 0:
+            continue
+        for index in candidates:
+            west, south, east, north = entries[index]['bbox']
+            if not all(west <= x <= east and south <= y <= north
+                       for x, y in (graph['nodes'][edge[k]]['coordinates'] for k in ('from', 'to'))):
+                continue
+            matched.add(index)
+            segment = int(edge['physical_id'].split(':')[1].split('.')[0])
+            mapped = aligned.get((edge['way_id'], segment))
+            on_loop = edge['way_id'] in loop_ways or mapped == 'The Loop'
+            tier = 'The Loop' if on_loop else tiers.get(edge['category'], mapped)
+            if tier:
+                warnings.add(f"Skipped override on {edge['name']}: already classified as {tier}")
+            elif (edge['category'] in ('ordinary_below_30', 'ordinary_unknown_speed')
+                  and edge['source'] == 'ordinary_street' and not edge['agency_facilities']
+                  and edge['highway'] in ('residential', 'unclassified')
+                  and not edge['last_resort'] and (edge['lanes'] or 0) < 4):
+                edge.update(category='chill_street', source='chill_street', factor=1.55)
+                changed.add(edge['physical_id'])
+    for index, entry in enumerate(entries):
+        if index not in matched:
+            warnings.add(f"No complete OSM segments matched {entry['name']} in {entry['bbox']}")
+    for warning in sorted(warnings):
+        print('Warning:', warning, flush=True)
+    graph['metadata']['category_edges'] = dict(Counter(e['category'] for e in graph['edges']))
+    graph['metadata']['classification_precedence'].append('chill_street')
+    print(f'Chill streets: {len(changed)} physical segments', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, default=Path.home()/'.cache/tucson-bikes')
@@ -214,6 +270,8 @@ def main():
     parser.add_argument('--refresh-county', action='store_true')
     parser.add_argument('--sql-only', action='store_true', help='Refresh private source snapshot and conflation for inspection')
     args = parser.parse_args()
+    subprocess.run(['node', 'scripts/validate-chill.mjs'], cwd=ROOT, check=True)
+    streets = json.loads((ROOT/'web/data/chill-streets.json').read_text())
     load_dotenv(ROOT/'.env')
     config = json.loads((ROOT/'config/infrastructure_requirements.json').read_text())
     with closing(psycopg2.connect(os.environ['DATABASE_URL'], connect_timeout=5)) as connection:
@@ -232,6 +290,7 @@ def main():
                 print(json.dumps(previous,indent=2));return
         connection.set_session(readonly=True,isolation_level="REPEATABLE READ")
         graph = prepare(connection, SCOPE, reopenings)
+        apply_chill_streets(graph, streets, set(config['rillito_loop_ways']), aligned_facilities(connection))
         applied = {e['way_id'] for e in graph['edges'] if e.get('auto_reopened')}
         if applied != reopenings.keys():
             raise ValueError(f'Construction decisions missing from graph: {reopenings.keys() - applied}')
@@ -277,6 +336,8 @@ def verify_exported_facilities(path, graph):
         if category in ('bike_boulevard', 'enhanced_bike_route'):
             valid &= tags.get('lcn') == 'yes' and (tags.get('highway') == 'footway' or
                       (tags.get('bicycle_road') == 'yes' and tags.get('cycleway') == 'shared_lane'))
+        elif category == 'chill_street':
+            valid &= tags.get('cyclestreet') == 'yes' and tags.get('highway') in ('residential', 'unclassified')
         elif category == 'signed_bike_route':
             valid &= tags.get('lcn') == 'yes' or tags.get('cycleway') == 'shared_lane'
         elif category in ('bike_lane', 'separated_bike_lane'):
@@ -368,7 +429,7 @@ def verify_boulevard_segments(connection, graph):
 
 def write_osm_facilities(output, graph):
     """Display OSM fallback and reviewed links from the final routable graph."""
-    kinds={'shared_use_path':'Shared-Use Path','separated_bike_lane':'Separated Bike Lane',
+    kinds={'chill_street':'Chill streets','shared_use_path':'Shared-Use Path','separated_bike_lane':'Separated Bike Lane',
            'bike_lane':'Bike Lane','bike_boulevard':'Bike Boulevard','signed_bike_route':'Bike Route'}
     config = json.loads((ROOT/'config/infrastructure_requirements.json').read_text())
     loop_ways = set(config['rillito_loop_ways'])
@@ -379,7 +440,7 @@ def write_osm_facilities(output, graph):
         if edge['physical_id'] in seen:
             continue
         # PAG centerlines can skip traffic circles, bridges and inherited junctions.
-        if (edge['source'] != 'osm' and edge['category'] != 'bike_boulevard'
+        if (edge['source'] != 'osm' and edge['category'] not in ('bike_boulevard', 'chill_street')
                 and not edge.get('reviewed_facility') and edge['way_id'] not in links):
             continue
         on_loop = edge['way_id'] in loop_ways and edge['category'] == 'shared_use_path'
@@ -437,7 +498,7 @@ def write_summary(connection, output, graph, area, build_key, version):
     # source segment using the same local distance and bearing thresholds.
     seen=set();lines=[]
     for edge in edges:
-        if edge['physical_id'] in seen or edge['category'].startswith('ordinary_'):
+        if edge['physical_id'] in seen or edge['category'] == 'chill_street' or edge['category'].startswith('ordinary_'):
             continue
         seen.add(edge['physical_id'])
         lines.append(LineString([graph['nodes'][n]['metric'] for n in (edge['from'],edge['to'])]))
