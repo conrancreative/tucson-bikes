@@ -92,3 +92,99 @@ class ConstructionAuditTests(unittest.TestCase):
         self.assertEqual(crossings, 1)
         self.assertGreater(lane_count, 80)
         self.assertGreaterEqual(len(geometry['coordinates']), lane_count)
+
+
+class AutoReopeningTests(unittest.TestCase):
+    def setUp(self):
+        self.raw = {'highway': 'construction', 'construction': 'residential'}
+        self.live = {'version': 3, 'tags': {'highway': 'residential'}, 'nodes': [1, 2, 3]}
+
+    def decision(self, way=42, ends=(1, 3), blocked=(), protected=(), conflict='', live=None, raw=None):
+        from audit_construction import decide
+        network = ({way: [1, 2, 3]}, set(ends), set(blocked), set(protected))
+        return decide(way, raw or self.raw, 2, live or self.live, network, conflict, False)[0]
+
+    def test_stale_requires_newer_open_revision_and_two_connections(self):
+        self.assertEqual(self.decision()['highway'], 'residential')
+        for changes in [{'version': 2}, {'tags': self.raw}, {'nodes': [1, 4, 3]}, {'visible': False},
+                        {'tags': {'highway': 'proposed'}}, {'tags': {'highway': 'motorway'}}]:
+            self.assertIsNone(self.decision(live={**self.live, **changes}))
+        self.assertIsNone(self.decision(ends=(1, 2)))
+        self.assertIsNone(self.decision(blocked=(2,)))
+        self.assertIsNone(self.decision(protected=(42,)))
+        self.assertIsNone(self.decision(way=340575227))
+
+    def test_access_and_proposals_cannot_be_overridden(self):
+        for change in [{'access': 'private'}, {'bicycle': 'no'}, {'vehicle': 'destination'},
+                       {'bicycle:conditional': 'no @ (Mo)'}, {'proposed': 'residential'}, {'oneway': 'yes'}]:
+            self.assertIsNone(self.decision(raw={**self.raw, **change}))
+            self.assertIsNone(self.decision(live={**self.live, 'tags': {**self.live['tags'], **change}}))
+
+    def test_partial_closure_vetoes_even_completed_path(self):
+        from audit_construction import conflicts, decide
+        path = LineString([(0, 0), (2000, 0)])
+        crossing = LineString([(100, -10), (100, 10)]).buffer(1)
+        way = 1545908501
+        tags = {'highway': 'construction', 'construction': 'cycleway'}
+        current = {'tags': tags, 'version': 1, 'nodes': [1, 2]}
+        network = ({way: [1, 2]}, set(), set(), set())
+        self.assertIsNotNone(decide(way, tags, 1, current, network, '', True)[0])
+        for key in ('County closures', 'County trails', '22nd', 'Aviation', 'ROW'):
+            conflict = conflicts({key: (STRtree([crossing]), [{}], 'oid')}, path)
+            self.assertIsNone(decide(way, tags, 1, current, network, conflict, True)[0])
+
+    def test_manifest_is_bound_to_day_extract_and_manual_reviews(self):
+        from tempfile import TemporaryDirectory
+        from construction_reopen import binding, load_reopenings
+        from unittest.mock import MagicMock
+        with TemporaryDirectory() as folder:
+            source, path = Path(folder)/'extract', Path(folder)/'manifest'
+            source.write_bytes(b'test')
+            data = dict(binding(source), reopened=[self.decision(), self.decision(way=WAY)])
+            cursor = MagicMock()
+            path.write_text(json.dumps(data))
+            self.assertEqual(set(load_reopenings(cursor, source, path)), {42})
+            for key in ('as_of', 'extract_sha256', 'requirements_sha256'):
+                path.write_text(json.dumps({**data, key: 'stale'}))
+                self.assertFalse(load_reopenings(cursor, source, path))
+
+    def test_reopening_changes_only_curated_tags(self):
+        from construction_reopen import reopen
+        record = self.decision()
+        with self.assertRaises(ValueError):
+            reopen(self.raw, [1, 3], record)
+        tags = reopen(self.raw, [1, 2, 3], record)
+        edge = dict(tags, name='Example', auto_reopened=record['basis'], category='ordinary_unknown_speed',
+                    source='ordinary_street')
+        exported = curated_tags(self.raw, edge, True)
+        self.assertEqual(exported['highway'], 'residential')
+        self.assertNotIn('construction', exported)
+        self.assertIn('construction', self.raw)
+
+    def test_live_closure_reporting_needs_same_name_and_extent(self):
+        from audit_construction import confirmed_closure
+        line = LineString([(0, 0), (500, 0)])
+        layers = {key: (STRtree([]), [], 'id') for key in ('22nd', 'Aviation', 'County trails')}
+        layers['County closures'] = (STRtree([line]), [{'id': 1, 'StreetName': 'Example', 'Status': 'Closed'}], 'id')
+        self.assertEqual(confirmed_closure(layers, {'name': 'Example'}, line)[0], CLOSED)
+        self.assertIsNone(confirmed_closure(layers, {'name': 'Cross Street'}, line))
+
+    @unittest.skipUnless(os.getenv('RUN_CONFLATION_TESTS') == '1', 'Requires local PBF')
+    def test_all_approved_pairs_reach_the_export(self):
+        from construction_reopen import MANIFEST
+        root = Path.home()/'.local/share/tucson-bikes/osrm/tucson-loop-conflation'
+        summary = json.loads((root/'conflation_summary.json').read_text())
+        if not summary.get('auto_reopened'):
+            self.skipTest('No automated reopenings in this build')
+        records = json.loads(MANIFEST.read_text())['reopened']
+        self.assertEqual(sorted(r['way_id'] for r in records), summary['auto_reopened'])
+        pending = {tuple(sorted(pair)) for r in records for pair in zip(r['node_ids'], r['node_ids'][1:])}
+        nodes = json.loads((root/'node_ids.json').read_text())
+        for way in osmium.FileProcessor(root/'network.osm.pbf', osmium.osm.WAY):
+            pair = tuple(sorted(nodes[str(n.ref)] for n in way.nodes))
+            if pair in pending:
+                self.assertNotIn('construction', way.tags)
+                self.assertNotIn(way.tags.get('highway'), ('construction', 'proposed'))
+                self.assertIn(way.tags.get('bicycle'), ('yes', 'designated'))
+                pending.remove(pair)
+        self.assertFalse(pending)

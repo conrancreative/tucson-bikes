@@ -1,9 +1,10 @@
-"""Audit Tucson/Loop road construction against agency records without changing access.
+"""Audit Tucson/Loop road construction against agency records and optionally stage safe reopenings.
 
 Run with .venv/bin/python audit_construction.py. One row per OSM way. Official
 notices are dated manual reviews. Proximity, proposed projects and missing permits
 are never sufficient to open or close a road.
 """
+import argparse
 import csv
 import json
 import os
@@ -23,6 +24,7 @@ from pyproj import Transformer
 from shapely import STRtree, from_wkb, transform, unary_union
 from shapely.geometry import shape
 
+from construction_reopen import KINDS, MANIFEST, WASH_IDS, binding, eligible, protected_ids, safe
 from import_osm_network import verify_local, sha256_file
 
 ROOT = Path(__file__).resolve().parent
@@ -39,7 +41,13 @@ TIP_FIELDS = 'TipID,ProjectName,DevelopmentStatus,inApprovedTIP,Archived'
 ACTIVE = (f"DATE_EXPIRE >= DATE '{AS_OF}' AND (DATE_START <= DATE '{AS_OF}' OR DATE_START IS NULL)"
           " AND DATE_FINAL IS NULL AND PERMIT_STATUS IN ('Issued','Inspections','Inspections Complete')")
 BRIDGE_LAYERS = CITY+'Bike_Detour_for_Aviation_Pathway_and_22nd_St_WFL1/FeatureServer/'
+COUNTY = 'https://gisdata.pima.gov/arcgis1/rest/services/GISOpenData/'
 LAYERS = {
+    'County closures': ('https://utility.arcgis.com/usrsvcs/servers/3c09d5f52cde43c7bd4d90d0bd657a24/rest/services/Transportation/RoadClosures/MapServer/0', 'Status,StreetName,Notes', '1=1'),
+    'County trails': (COUNTY+'Community2/MapServer/7', 'NAME,STATUS,BIKE', "STATUS='CLOSED'"),
+    'County projects': (COUNTY+'Transportation/MapServer/18', 'Street_Name,Status,Project_Name,End_Date',
+                        f"Status='Active Construction' OR (Status LIKE 'Complete%' AND End_Date >= DATE '{AS_OF.year-1}-01-01')"),
+    'RTA': (CITY+'RTA_Projects_localcopy/FeatureServer/35', 'RTAProjectName,Location,Complete', '1=1'),
     'Aviation': (BRIDGE_LAYERS+'0', 'Label', '1=1'),
     '22nd': (BRIDGE_LAYERS+'1', 'Label', '1=1'),
     'Holiday': (CITY+'Holiday_ROW_Restrictions/FeatureServer/2', 'Street_Name,Restriction_Period', '1=1'),
@@ -66,7 +74,10 @@ def arc_layer(key):
     url, fields, where = LAYERS[key]
     metadata = fetch(url, f='json')
     oid = next(f['name'] for f in metadata['fields'] if f['type'] == 'esriFieldTypeOID')
-    ids = fetch(url+'/query', where=where, returnIdsOnly='true', f='json')['objectIds'] or []
+    response = fetch(url+'/query', where=where, returnIdsOnly='true', f='json')
+    ids = response['objectIds'] or []
+    if response.get('exceededTransferLimit') or (not ids and key in ('22nd', 'Aviation', 'TIP line', 'City projects', 'County projects')):
+        raise ValueError(f'Incomplete {key} inventory')
     rows = {}
     for start in range(0, len(ids), 250):
         batch = ids[start:start+250]
@@ -78,6 +89,8 @@ def arc_layer(key):
         raise ValueError(f'Incomplete {key} response')
     features = [f for f in rows.values() if f.get('geometry')]
     lines = [transform(shape(f['geometry']), METRIC, interleaved=False) for f in features]
+    if len(features) != len(ids) or any(g.is_empty or not g.is_valid for g in lines):
+        raise ValueError(f'Unusable geometry in {key}')
     print(key, len(features), 'spatial features,', len(ids)-len(features), 'without geometry', flush=True)
     return key, (STRtree(lines), [f['properties'] for f in features], oid)
 
@@ -95,6 +108,12 @@ def agency_matches(layers, line):
                 permits.append(f"{key} {p['PERMIT']} {label} to {expiry}")
             elif key in ('Aviation', '22nd'):
                 restrictions.append(f"{p['Label']} {p[oid]}")
+            elif key in ('County closures', 'County trails'):
+                restrictions.append(f"{key} {p[oid]} {p.get('StreetName') or p.get('NAME')}")
+            elif key == 'County projects':
+                projects.append(f"County {p[oid]} {p['Project_Name']} ({p['Status']})")
+            elif key == 'RTA':
+                projects.append(f"RTA {p['RTAProjectName']} (complete: {p['Complete']})")
             elif key == 'Holiday':
                 restrictions.append(f"Permit restrictions only: {p['Street_Name']} ({p['Restriction_Period']})")
             elif key == 'Move Tucson':
@@ -198,11 +217,11 @@ def classify(i, tags, version, current, crossing, today, completed_path=False, b
         return NONROAD, 'Building or land-use feature outside the road network.', ''
     if tags.get('bicycle') == 'no' and 'Construction project ended' in tags.get('note', ''):
         return OTHER, 'Historical project note. Keep the independent bicycle restriction.', ''
+    if name == 'Julian Wash Greenway' and i in WASH_IDS:
+        return CLOSED, 'County lists Kino to Irvington as closed indefinitely. Keep closed.', WASH
     if today <= date(2027, 1, 31):
         if name == 'East 22nd Street' and bridge_overlap >= .8:
             return CLOSED, 'City bridge closure between Cherrybell and Tucson Boulevard. Keep closed.', BRIDGE
-        if name == 'Julian Wash Greenway' and i in {340575227, 1534170302}:
-            return CLOSED, 'County lists Kino to Irvington as closed indefinitely. Keep closed.', WASH
     if (str(i) in crossing['crosswalks'] and name == crossing['street']
             and tags.get('construction') == crossing['reopened_from']):
         return STALE, 'RTA confirmed the pedestrian crossing open. Reviewed walk-bike link only.', crossing['source_url']
@@ -224,7 +243,105 @@ def classify(i, tags, version, current, crossing, today, completed_path=False, b
     return REVIEW, 'No conclusive segment-specific opening or closure notice. Retain current access.', ''
 
 
+def topology(cursor, ways):
+    cursor.execute("""select osm_id,node_ids from raw_osm_ways where scope_key='tucson_loop'
+                      and osm_id=any(%s) and st_coveredby(geom,(select st_envelope(study_area)
+                      from osm_network_snapshots where scope_key='tucson_loop'))""", (list(ways),))
+    chains = dict(cursor)
+    endpoints = {n for ids in chains.values() for n in (ids[0], ids[-1])}
+    cursor.execute("""select osm_id,node_ids,tags from raw_osm_ways where scope_key='tucson_loop'
+                      and node_ids && %s::bigint[]""", (list(endpoints),))
+    neighbors = [ids for way, ids, tags in cursor if way not in ways
+                 and tags.get('highway') in KINDS and safe(tags) and not flagged(tags)]
+    cursor.execute("""select osm_id,tags from raw_osm_nodes where scope_key='tucson_loop'
+                      and tags <> '{}'::jsonb""")
+    blocked = {n for n, tags in cursor if not safe(tags) or flagged(tags)}
+    connected = {n for ids in neighbors for n in ids if n in endpoints and not blocked.intersection(ids)}
+    return chains, connected, blocked, protected_ids(cursor)
+
+
+def live_nodes_match(record, line):
+    # A way's version does not change when a mapper moves or restricts a node.
+    from shapely.geometry import LineString
+    nodes = {}
+    ids = record['node_ids']
+    for start in range(0, len(ids), 150):
+        batch = ids[start:start+150]
+        for node in fetch(OSM.replace('ways.json', 'nodes.json'), nodes=','.join(map(str, batch)))['elements']:
+            tags = node.get('tags', {})
+            if node.get('visible', True) and safe(tags) and not flagged(tags):
+                nodes[node['id']] = METRIC(node['lon'], node['lat'])
+    return (set(ids) == nodes.keys() and
+            line.equals_exact(LineString([nodes[n] for n in ids]), tolerance=.05))
+
+
+def confirmed_closure(layers, tags, line):
+    # Require the same street or trail for the report. A crossing or nearby
+    # point still vetoes a reopening, even where the closed way is ambiguous.
+    name = (tags.get('name') or '').strip().casefold()
+    if not name:
+        return None
+    for key in ('22nd', 'Aviation', 'County trails', 'County closures'):
+        tree, data, oid = layers[key]
+        for j in tree.query(line, predicate='dwithin', distance=20):
+            p = data[j]
+            if key == 'County closures':
+                if (p.get('Status') or '').casefold() != 'closed':
+                    continue
+                label = p.get('StreetName')
+            else:
+                label = {'22nd': 'East 22nd Street', 'Aviation': 'Aviation Path'}.get(key, p.get('NAME'))
+            if (name == (label or '').strip().casefold()
+                    and line.intersection(tree.geometries[j].buffer(20)).length >= .8 * line.length):
+                return CLOSED, f'Active closure in {key} record {p[oid]}.', LAYERS[key][0]
+    return None
+
+
+def conflicts(layers, line):
+    reasons = set()
+    for key, (tree, data, _) in layers.items():
+        for j in tree.query(line, predicate='dwithin', distance=50 if key == 'County closures' else 20):
+            p = data[j]
+            if (key in ('22nd', 'Aviation', 'County closures', 'County trails')
+                    or LAYERS[key][1] == PERMIT_FIELDS
+                    or p.get('Status') == 'Active Construction'
+                    or p.get('PublicStatus') == 'In Construction'
+                    or (not p.get('Archived') and 'construction' in (p.get('DevelopmentStatus') or '').lower())):
+                reasons.add(key)
+    return ', '.join(sorted(reasons))
+
+
+def decide(way, tags, version, current, network, conflict, complete):
+    chains, connected, blocked, protected = network
+    ids = chains.get(way)
+    live = current.get('tags', {})
+    if way in protected or way in WASH_IDS:
+        return None, 'Protected review'
+    if conflict:
+        return None, 'Conflict: '+conflict
+    if not ids or not eligible(tags) or not safe(live) or blocked.intersection(ids):
+        return None, 'Outside scope or restricted'
+    if ids[0] == ids[-1] or ids != current.get('nodes') or current.get('visible') is False:
+        return None, 'Missing or changed OSM geometry'
+    if (complete and way == 1545908501 and version == current.get('version') == 1
+            and tags == live == {'highway': 'construction', 'construction': 'cycleway'}):
+        kind, basis = 'cycleway', 'PAG TIP 3.23'
+    elif (current.get('version', 0) > version and live.get('highway') in KINDS
+          and not flagged(live) and tags.get('name') == live.get('name')
+          and {ids[0], ids[-1]} <= connected):
+        kind, basis = live['highway'], 'newer OSM and two open endpoints'
+    else:
+        return None, 'Insufficient completion or connectivity evidence'
+    return dict(way_id=way, node_ids=ids, highway=kind, basis=basis,
+                pbf_version=version, live_version=current['version']), basis
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--auto-fix', action='store_true', help='Stage same-day decisions for regional conflation')
+    args = parser.parse_args()
+    if args.auto_fix:
+        MANIFEST.unlink(missing_ok=True)
     load_dotenv(ROOT/'.env')
     config = json.loads((ROOT/'config/infrastructure_requirements.json').read_text())
     crossing = next(r for r in config['boulevard_walk_links'] if 'reopened_from' in r)
@@ -233,17 +350,33 @@ def main():
         with db.cursor() as cursor:
             verify_local(cursor)
             ways, labels, pag, names, streets = load_sources(cursor)
+            network = topology(cursor, ways)
+            snapshot = binding(PBF)
     with ThreadPoolExecutor(5) as pool:
         layers = dict(pool.map(arc_layer, LAYERS))
     bridge_mask = unary_union(layers['22nd'][0].geometries).buffer(20)
     latest = read_current(ways)
-    rows = []
+    rows, reopened = [], []
     for i, (tags, edited, version, line, regional) in ways.items():
         current = latest.get(i, {})
         live = current.get('tags', {})
+        complete = i == 1545908501 and naranja_complete(layers, line)
         status, reason, source = classify(i, tags, version, current, crossing, AS_OF,
-                                          i == 1545908501 and naranja_complete(layers, line),
+                                          complete,
                                           line.intersection(bridge_mask).length / line.length)
+        if regional and status not in (CLOSED, PLANNED, OTHER):
+            closure = confirmed_closure(layers, tags, line)
+            if closure:
+                status, reason, source = closure
+        conflict = conflicts(layers, line)
+        record, decision = decide(i, tags, version, current, network,
+                                  conflict or (CLOSED if status == CLOSED else ''),
+                                  complete)
+        if record and not live_nodes_match(record, line):
+            record, decision = None, 'Changed or restricted live OSM nodes'
+        if record:
+            reopened.append(record)
+            reason = f'Eligible for automated reopening based on {decision}.'
         point = line.interpolate(.5, normalized=True)
         lon, lat = GEOGRAPHIC(point.x, point.y)
         context = sorted({labels[j] for j in pag.query(line, predicate='dwithin', distance=15)})
@@ -254,7 +387,7 @@ def main():
             name = 'Naranja Drive multi-use path'
         near = streets.nearest(point)
         reference = names[near] if not tags.get('name') and point.distance(streets.geometries[near]) < 500 else ''
-        rows.append(dict(status=status, street=name, nearest_named_road=reference,
+        rows.append(dict(status=status, auto_decision=decision, eligible=bool(record), street=name, nearest_named_road=reference,
                          latitude=round(lat, 6), longitude=round(lon, 6),
                          osm_way=i, reason=reason, notice_url=source, as_of=str(AS_OF),
                          osm_url=f'https://www.openstreetmap.org/way/{i}', in_network_extract=regional,
@@ -266,8 +399,8 @@ def main():
                          live_version=current.get('version'), live_highway=live.get('highway'),
                          live_bicycle=live.get('bicycle'), live_construction=live.get('construction'),
                          live_proposed=live.get('proposed:highway') or live.get('proposed'), live_access=live.get('access'),
-                         live_check_date=live.get('check_date'), city_restrictions_20m=restrictions,
-                         active_permits_20m=permits, city_projects_20m=projects,
+                         live_check_date=live.get('check_date'), agency_restrictions_20m=restrictions,
+                         active_permits_20m=permits, agency_projects_20m=projects,
                          pag_features_15m=' | '.join(context), pag_tip_20m=tip))
     order = [STALE, CLOSED, REVIEW, PLANNED, OTHER, NONROAD]
     rows.sort(key=lambda r: (order.index(r['status']), r['street'], r['osm_way']))
@@ -284,6 +417,16 @@ def main():
         'layers': {k: dict(url=url, where=where, fields=fields, features=len(layers[k][1]))
                    for k, (url, fields, where) in LAYERS.items()}
     }, indent=2) + '\n')
+    if args.auto_fix:
+        active = sum(r['status'] == CLOSED for r in rows)
+        temp = MANIFEST.with_suffix('.json.tmp')
+        temp.write_text(json.dumps(dict(snapshot, reopened=reopened, active=active), indent=2)+'\n')
+        temp.replace(MANIFEST)
+        summary = f'Construction audit on {AS_OF} — {len(reopened)} reopened, {active} confirmed active closures ({len(rows)} ways checked)'
+        print(summary)
+        if os.getenv('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as report:
+                print(summary, file=report)
     print(len(rows), 'rows,', len(latest), 'live OSM records', Counter(r['status'] for r in rows), OUTPUT)
 
 

@@ -142,6 +142,9 @@ jobs:
       - name: Refresh County Loop and match reviewed projects to current OSM
         run: python .github/scripts/prepare_network.py
 
+      - name: Audit live closures and stage verified construction reopenings
+        run: python audit_construction.py --auto-fix
+
       - name: Build the conflated Tucson and Loop network
         run: python build_osm_pag_conflation.py
 
@@ -168,4 +171,7 @@ jobs:
           path: |
             build/beta/
             build/network/
+            build/construction_audit.csv
+            build/construction_audit.sources.json
+            build/auto_reopened_construction.json
             deploy/cloudflare/wrangler.jsonc

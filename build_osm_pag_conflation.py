@@ -23,6 +23,7 @@ from shapely.strtree import STRtree
 from shapely import from_wkb
 import math
 
+from construction_reopen import load_reopenings
 from extract_osm_network import extract
 from import_osm_network import import_snapshot, read_provenance, sha256_file, verify_local
 from import_osm_bicycle_routes import import_routes
@@ -172,9 +173,10 @@ def record_reviewed_boulevards(cursor, config):
          from osm_pag_conflation.segments where source in ('reviewed_corridor','reviewed_crossing'))) where scope_key=%s""", (SCOPE,))
 
 
-def build_input_key(connection, source, cache):
+def build_input_key(connection, source, cache, reopenings=None):
     inputs=hashlib.sha256()
-    files=(source,cache/'tucson-loop-trails.geojson',cache/'tucson-loop-reference.geojson',
+    inputs.update(json.dumps(reopenings or {}, sort_keys=True).encode())
+    files=(source,ROOT/'construction_reopen.py',cache/'tucson-loop-trails.geojson',cache/'tucson-loop-reference.geojson',
            *(ROOT/name for name in ('config/infrastructure_requirements.json','config/routing_model.json',
              'config/routing_policy.json','sql/20_osm_pag_conflation.sql','build_osm_pag_conflation.py',
              'loop_missing_geometry.py','validate_routing_network.py','prepare_routing_graph.py',
@@ -218,7 +220,9 @@ def main():
         refresh_conflation(connection,trails,config)
         if args.sql_only:
             return
-        build_key=build_input_key(connection,source,args.cache)
+        with connection.cursor() as cursor:
+            reopenings = load_reopenings(cursor, source)
+        build_key=build_input_key(connection,source,args.cache,reopenings)
         connection.commit()
         summary_file=args.output/'conflation_summary.json'
         if summary_file.exists() and (args.output/'network.osm.pbf').exists():
@@ -226,7 +230,11 @@ def main():
             if previous.get('input_sha256')==build_key and (CACHE/previous['graph_version']/'graph.pickle').exists():
                 print(json.dumps(previous,indent=2));return
         connection.set_session(readonly=True,isolation_level="REPEATABLE READ")
-        graph = prepare(connection,SCOPE)
+        graph = prepare(connection, SCOPE, reopenings)
+        applied = {e['way_id'] for e in graph['edges'] if e.get('auto_reopened')}
+        if applied != reopenings.keys():
+            raise ValueError(f'Construction decisions missing from graph: {reopenings.keys() - applied}')
+        graph['metadata']['auto_reopened'] = sorted(applied)
         verify_open_sources(connection,graph)
         verify_reviewed_corridors(graph, config)
         verify_boulevard_segments(connection, graph)
@@ -425,7 +433,7 @@ def write_summary(connection, output, graph, area, build_key, version):
     total_loop=sum(x[0] for x in coverage.values());covered_loop=sum(x[1] for x in coverage.values())
     hard_loop=sum(v[0] for i,v in coverage.items() if surfaces.get(i)=='HARD')
     hard_covered=sum(v[1] for i,v in coverage.items() if surfaces.get(i)=='HARD')
-    summary={'scope':SCOPE,'input_sha256':build_key,'graph_version':version,'pag_sections':pag,'bucket_1_matched_osm_ways':matches,'bucket_1_exported_original_ways':len(exported_overrides),'bucket_2_exported_synthetic_segments':len(synthetic),
+    summary={'scope':SCOPE,'auto_reopened':graph['metadata']['auto_reopened'],'input_sha256':build_key,'graph_version':version,'pag_sections':pag,'bucket_1_matched_osm_ways':matches,'bucket_1_exported_original_ways':len(exported_overrides),'bucket_2_exported_synthetic_segments':len(synthetic),
              'loop_reference_pieces':loop_pieces,'loop_reference_meters':loop_m,'open_loop_source_sections':len(coverage),
              'open_loop_source_meters':round(total_loop,2),'open_loop_aligned_meters':round(covered_loop,2),
              'open_loop_uncovered_meters':round(total_loop-covered_loop,2),

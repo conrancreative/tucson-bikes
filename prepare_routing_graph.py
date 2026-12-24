@@ -88,9 +88,9 @@ class RoadContext:
         return result
 
 
-def prepare(connection, raw_scope="tucson_3mi"):
+def prepare(connection, raw_scope="tucson_3mi", reopenings=None):
     model = json.loads((ROOT / "config/routing_model.json").read_text())
-    bundle = build(connection, raw_scope)
+    bundle = build(connection, raw_scope, reopenings)
     verify_bundle(bundle)
     with connection.cursor() as cursor:
         cursor.execute("select osm_id,tags,members from raw_osm_restrictions where scope_key=%s order by osm_id", (raw_scope,))
@@ -144,6 +144,8 @@ def prepare(connection, raw_scope="tucson_3mi"):
             information['reviewed_facility'] = facility
         else:
             information = classify_edge(edge, model)
+        if reopenings and edge['way_id'] in reopenings:
+            information['auto_reopened'] = reopenings[edge['way_id']]['basis']
         if edge.get('plaza_access') == 'walk':
             information.update(plaza_walk=True, name='Walk bike · Campbell Avenue')
             information['warnings'].append('Walk the bike along the Campbell sidewalk.')

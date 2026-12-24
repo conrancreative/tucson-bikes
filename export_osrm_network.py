@@ -38,6 +38,8 @@ def curated_tags(raw, edge, bidirectional):
     if (raw.get('access') in ('no','private') and not exception) or raw.get('bicycle') in ('no','dismount','use_sidepath') or raw.get('highway')=='steps':
         raise ValueError('Cannot turn a restricted way into a bicycle facility')
     tags={k:v for k,v in raw.items() if not (k.startswith('oneway') or k in ('bicycle:forward','bicycle:backward') or k.endswith(':oneway'))}
+    if edge.get('auto_reopened'):
+        tags.pop('construction', None)
     tags.update(highway=edge['highway'], name=edge['name'], bicycle='yes',
                 oneway='no' if bidirectional else 'yes')
     tags['oneway:bicycle']=tags['oneway']

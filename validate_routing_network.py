@@ -817,7 +817,8 @@ def reopened_crosswalk(tags, nodes, review, way):
     return {**{k: v for k, v in tags.items() if k != 'construction'}, 'highway': 'footway', 'footway': 'crossing'}
 
 
-def build(connection, raw_scope=SCOPE):
+def build(connection, raw_scope=SCOPE, reopenings=None):
+    from construction_reopen import reopen
     regional = raw_scope == "tucson_loop"
     routing_scope = "tucson_loop" if regional else "tucson_city"
     from bike_project_overrides import load_edge_overrides,inherit_roundabout_facilities
@@ -1022,6 +1023,8 @@ def build(connection, raw_scope=SCOPE):
     for way_index, (identifier, ids, tags, geo, metric_geo) in enumerate(ways):
         if identifier in reopened:
             tags = reopened_crosswalk(tags, ids, reopened[identifier], identifier)
+        elif regional and reopenings and identifier in reopenings:
+            tags = reopen(tags, ids, reopenings[identifier])
         kind = tags.get("highway")
         if kind not in ROADS | PATHS and kind!="trunk":
             excluded["way_type:" + str(kind)] += 1
