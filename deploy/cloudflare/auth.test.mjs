@@ -124,6 +124,10 @@ test('Valhalla uses the tester session, origin check, shared limiter and private
  assert.equal(response.status,200);
 });
 test('compiled MapLibre workers and TuGo stay behind the beta gate',async()=>{
+ const projects='/assets/proposed-projects-ABC_123.geojson'
+ assert.equal((await handle(new Request(origin+projects),env,services)).status,303)
+ assert.equal(await (await handle(await request(projects),env,services)).text(),'asset')
+ assert.equal((await handle(await request('/assets/private.geojson'),env,services)).status,404)
  const asset='/assets/maplibre-gl-worker-ABC_123.js'
  assert.equal((await handle(new Request(origin+asset),env,services)).status,303)
  assert.equal(await (await handle(await request(asset),env,services)).text(),'asset')

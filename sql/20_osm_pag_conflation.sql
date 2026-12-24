@@ -80,7 +80,8 @@ begin
       and w.tags->>'highway' in ('cycleway','path','footway','pedestrian','residential','living_street','unclassified','primary','secondary','tertiary','primary_link','secondary_link','tertiary_link','service','trunk')
       and (w.tags->>'highway' not in ('footway','pedestrian') or w.tags->>'bicycle'='yes')
       and not exists (select 1 from jsonb_each_text(w.tags) kv
-          where (kv.key in ('bridge','tunnel','construction','proposed','abandoned','disused') and kv.value <> 'no')
+          where (kv.key in ('bridge','tunnel','construction','proposed','abandoned','disused') and kv.value <> 'no'
+                 and not (kv.key='proposed' and kv.value='cycleway' and w.tags->>'highway'<>'cycleway'))
              or (kv.key in ('layer','level') and kv.value <> '0'))
       and st_length(d.geom)>0.05;
     create index on conflation_osm_edges using gist (geom);

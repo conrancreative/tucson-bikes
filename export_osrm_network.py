@@ -38,6 +38,8 @@ def curated_tags(raw, edge, bidirectional):
     if (raw.get('access') in ('no','private') and not exception) or raw.get('bicycle') in ('no','dismount','use_sidepath') or raw.get('highway')=='steps':
         raise ValueError('Cannot turn a restricted way into a bicycle facility')
     tags={k:v for k,v in raw.items() if not (k.startswith('oneway') or k in ('bicycle:forward','bicycle:backward') or k.endswith(':oneway'))}
+    if tags.get('proposed') == 'cycleway':
+        tags.pop('proposed')
     if edge.get('auto_reopened'):
         tags.pop('construction', None)
     tags.update(highway=edge['highway'], name=edge['name'], bicycle='yes',
@@ -50,7 +52,12 @@ def curated_tags(raw, edge, bidirectional):
         if key=='cycleway' or key.startswith('cycleway:') or key in ('bicycle_road','cyclestreet','lcn','rcn'):
             tags.pop(key)
     # Keep physical ways truthful: a boulevard remains a street, not a cycleway.
-    if category=='shared_use_path':
+    if edge.get('preserve_street_tags'):
+        for key, value in raw.items():
+            if key in ('bicycle_road','cyclestreet','lcn','rcn','cycleway') or key.startswith('cycleway:'):
+                if not key.endswith(':oneway'):
+                    tags[key] = value
+    elif category=='shared_use_path':
         tags.update(highway='cycleway',foot='yes',bicycle='designated')
     elif category=='separated_bike_lane':tags['cycleway']='track'
     elif category=='bike_lane':tags['cycleway']='lane'

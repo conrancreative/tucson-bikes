@@ -1,3 +1,4 @@
+import proposedUrl from '../data/proposed-projects.geojson?url'
 import tugoMarker from '../assets/tugo-marker.svg?inline'
 import crosswalkMarker from '../assets/crosswalk-marker.svg?inline'
 import {brandColor} from '../shared/brand.js'
@@ -24,7 +25,9 @@ export function layers(map,ready,notify){
   function inspect(feature,lngLat){
     const p=feature.properties
     closePopup()
-    if(feature.layer.id==='stations'){
+    if(feature.layer.id==='proposed'){
+      popup=mapPopup(map,lngLat,p.name,'Proposed upgrade · Not yet built').setMaxWidth('min(340px, calc(100vw - 24px))')
+    }else if(feature.layer.id==='stations'){
       popup=mapPopup(map,feature.geometry.coordinates,p.name,(p.bikes_available??'?')+' bikes · '+(p.spots_available??'?')+' open docks')
     }else if(feature.layer.id==='crossings'){
       const intersection=[p.Street,p.Intersecti].filter(Boolean).join(' & ')
@@ -77,7 +80,7 @@ export function layers(map,ready,notify){
       if(kind)features.push({type:'Feature',geometry:f.geometry,properties:{kind,street:f.properties.street||'',bikeway_name:f.properties.bikeway_name||'',facility_type:f.properties.facility_type||''}})
     }
     source('streets',collection(features))
-    const before=map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates'
+    const before=map.getLayer('proposed')?'proposed':map.getStyle().layers.find(l=>l.type==='symbol')?.id||'alternates-casing'
     const width=['interpolate',['linear'],['zoom'],11,2,14,3,16,4.5]
     for(const [id,color] of [['traffic',brandColor('map-traffic')],['lane',brandColor('map-lane')],['boulevard',brandColor('map-boulevard')],['path',brandColor('map-protected')],['loop',brandColor('map-loop')]]){
       line(id,'streets',color,width,id==='traffic'?{'line-dasharray':[2,2],'line-opacity':.55}:{'line-opacity':.84})
@@ -119,7 +122,14 @@ export function layers(map,ready,notify){
     loading.add(id)
     note.textContent='Loading…'
     try{
-      if(id==='wards'){
+      if(id==='proposed'){
+        source(id,await json(proposedUrl))
+        map.addLayer({id,source:id,type:'line',
+          layout:{'line-join':'round','line-cap':'butt',visibility:'none'},
+          paint:{'line-color':brandColor('brand-terracotta'),'line-dasharray':[3,3],
+            'line-width':['interpolate',['linear'],['zoom'],11,2,14,3,16,4]}
+        },'alternates-casing')
+      }else if(id==='wards'){
         const rows=await publicRows('api_wards?select=ward,council_member,geometry')
         const wards=wardsToGeoJSON(rows)
         source(id,wards)
@@ -178,6 +188,10 @@ export function layers(map,ready,notify){
       toggle(id)
     }catch{el(id).checked=false;note.textContent='Couldn’t load this layer. Try again later.'}
     finally{loading.delete(id)}
+  }
+  el('proposed').onchange=()=>{
+    if(!el('proposed').checked)closePopup()
+    load('proposed')
   }
   for(const id of ['wards','thefts','stations'])el(id).onchange=()=>load(id)
   setInterval(()=>{if(el('stations').checked&&!document.hidden)load('stations')},300000)

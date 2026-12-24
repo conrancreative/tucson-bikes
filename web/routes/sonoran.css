@@ -307,6 +307,7 @@ li{padding:7px 0;border-bottom:1px solid #ddd}
 .layer-swatch.path::before {border-color:var(--swahveh-map-protected)}
 .layer-swatch.boulevard::before {border-color:var(--cerulean)}
 .layer-swatch.lane::before {border-color:var(--lane)}
+.layer-swatch.proposed::before {height:3px;border:0;border-radius:0;background:repeating-linear-gradient(to right,var(--swahveh-brand-terracotta) 0 6px,transparent 6px 12px)}
 .layer-swatch.traffic::before {border-top:3px dashed var(--slate)}
 .station-popup strong {display:block;font-weight:600;color:var(--pine);font-size:14px}
 .station-popup small {display:block;color:var(--swahveh-ink-secondary);font-size:12px;margin-top:3px}

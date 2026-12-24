@@ -151,6 +151,7 @@ jobs:
       - name: Build matching Valhalla tiles and frontend map assets
         run: |
           ./run_valhalla_local.sh --build-only
+          python export_proposed_projects.py
           npm ci --no-audit --no-fund
           npm run build
           python export_beta_bundle.py

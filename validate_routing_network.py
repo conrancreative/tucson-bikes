@@ -125,8 +125,16 @@ def facility_breakpoints(line, tags, agency):
     return cuts
 
 
+def current_way_tags(tags):
+    # An upgrade on an existing street says nothing about current access.
+    if tags.get('highway') in ROADS | {'trunk', 'path', 'footway', 'pedestrian'} and tags.get('proposed') == 'cycleway':
+        return {k: v for k, v in tags.items() if k != 'proposed'}
+    return tags
+
+
 def edge_status(tags, matches, node_tags=(), osm_routes=()):
     """Do not decide ordinary-road speed/lane thresholds on Tom's behalf."""
+    tags = current_way_tags(tags)
     exception = pag_path_exception(tags) if any(pag_path_proof(m) for m in matches) else None
     if (tags.get('access') in ('no','private') and not exception) or tags.get('bicycle') in ('no','dismount','use_sidepath'):
         return 'blocked', 'restricted_access'
@@ -1025,6 +1033,7 @@ def build(connection, raw_scope=SCOPE, reopenings=None):
             tags = reopened_crosswalk(tags, ids, reopened[identifier], identifier)
         elif regional and reopenings and identifier in reopenings:
             tags = reopen(tags, ids, reopenings[identifier])
+        tags = current_way_tags(tags)
         kind = tags.get("highway")
         if kind not in ROADS | PATHS and kind!="trunk":
             excluded["way_type:" + str(kind)] += 1

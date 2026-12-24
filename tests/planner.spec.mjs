@@ -43,3 +43,33 @@ test('plan, compare, navigate and review feedback on mobile',async({page})=>{
   await expect(page.locator('#body')).toBeHidden()
   expect(errors).toEqual([])
 })
+
+test('proposed upgrades sit over existing streets and start hidden',async({page})=>{
+  await page.route('https://tiles.openfreemap.org/**',r=>r.fulfill({json:{
+    version:8,sources:{},layers:[{id:'background',type:'background'}]
+  }}))
+  const copper={type:'Feature',geometry:{type:'LineString',coordinates:[[-110.956,32.254],[-110.93,32.254]]},
+    properties:{street:'East Copper Street',facility_type:'Bike Route'}}
+  await page.route('**/api/bike-routes',r=>r.fulfill({json:{routes:{features:[copper]}}}))
+  await page.goto('http://127.0.0.1:4173/routes/')
+  const toggle=page.getByRole('checkbox',{name:'Proposed bike projects'})
+  const title=page.locator('.station-popup strong')
+  // East Copper at the initial 390 x 844 camera position.
+  const inspect=async name=>{
+    await expect(async()=>{
+      await page.mouse.click(296,279)
+      await expect(title).toHaveText(name,{timeout:400})
+    }).toPass({timeout:6000})
+  }
+  await page.click('#layers')
+  await expect(toggle).not.toBeChecked()
+  await toggle.check()
+  await page.click('#close-layers')
+  await inspect('Flower / Copper Bike Boulevard')
+  await expect(page.locator('.station-popup small')).toHaveText('Proposed upgrade · Not yet built')
+  await page.click('#layers')
+  await toggle.uncheck()
+  await page.click('#close-layers')
+  await expect(title).toHaveCount(0)
+  await inspect('East Copper Street')
+})

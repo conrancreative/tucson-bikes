@@ -32,7 +32,8 @@ export async function handle(request,env,services){
  }
  const isBrandAsset=/^\/assets\/(?:swah-veh-logo|favicon|apple-touch-icon|icon-192|icon-512|app-store-icon-1024)(?:-[\w-]+)?\.(?:svg|png|ico)$/.test(path)
   ||/^\/assets\/manifest-[\w-]+\.json$/.test(path);
- const isAsset=assets.has(path)||isBrandAsset||/^\/assets\/[\w.-]+\.(js|css|woff2)$/.test(path);
+ const isAsset=assets.has(path)||isBrandAsset||/^\/assets\/proposed-projects-[\w-]+\.geojson$/.test(path)
+  ||/^\/assets\/[\w.-]+\.(js|css|woff2)$/.test(path);
  const research=path==='/research/'||path==='/api/research-summary';
  if(!['GET','HEAD','POST'].includes(request.method))return new Response('Method not allowed',{status:405});
  if(research){

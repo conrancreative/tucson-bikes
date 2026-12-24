@@ -111,6 +111,9 @@ def refresh_conflation(connection, trails, config):
             reviews = dict(config.get('pag_source_reviews', {}))
             cursor.execute("select objectid,payload->'properties' from raw_pag_bikeways")
             for identifier, properties in cursor:
+                street = config.get('residential_route_reviews', {}).get(str(identifier))
+                if street and (street != properties.get('STREET') or properties.get('BIKERTE_DS') != 'Residential Streets'):
+                    raise ValueError(f'Recheck residential PAG evidence {identifier}')
                 if agency_status(properties) != 'existing_source_record':
                     reviews[str(identifier)] = {'availability':'not_open'}
             aliases = config.get('pag_osm_street_aliases', {})
@@ -235,6 +238,7 @@ def main():
         if applied != reopenings.keys():
             raise ValueError(f'Construction decisions missing from graph: {reopenings.keys() - applied}')
         graph['metadata']['auto_reopened'] = sorted(applied)
+        preserve_residential_routes(graph, config)
         verify_open_sources(connection,graph)
         verify_reviewed_corridors(graph, config)
         verify_boulevard_segments(connection, graph)
@@ -261,6 +265,20 @@ def main():
         pointer=CACHE/'.latest.tmp'
         pointer.write_text(version)
         pointer.replace(CACHE/'latest')
+
+
+def preserve_residential_routes(graph, config):
+    """B-607 remains an enhanced route without assuming boulevard markings."""
+    reviewed = set(map(int, config.get('residential_route_reviews', {})))
+    evidence = set()
+    for edge in graph['edges']:
+        if edge['category'] == 'enhanced_bike_route' and reviewed.intersection(edge['agency_ids']):
+            edge['preserve_street_tags'] = True
+            evidence.add(edge['id'])
+    for edge in graph['edges']:
+        junction = edge.get('junction_inheritance') or {}
+        if edge['category'] == 'enhanced_bike_route' and evidence.intersection(junction.get('evidence_edges', [])):
+            edge['preserve_street_tags'] = True
 
 
 def verify_open_sources(connection, graph):

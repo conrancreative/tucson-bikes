@@ -150,6 +150,8 @@ map.on('click',event=>{
     const i=Number(alternative.properties.routeIndex)
     if(routes[i]&&i!==selected){select(i);return}
   }
+  const project=hit(['proposed'])[0]
+  if(project){inspect(project,event.lngLat);return}
   const bikeway=hit(['loop','path','boulevard','lane','traffic'])[0]
   if(bikeway){inspect(bikeway,event.lngLat);return}
   if(routes.length){
