@@ -1,7 +1,7 @@
 """Build a reproducible, private network-validation bundle from local snapshots.
 
 This is a directed inspection graph, not a route recommendation service. No
-geometric snapping joins roads. Every connection uses a genuine shared OSM ID.
+proximity joins roads. Reviewed junction corrections use explicit OSM endpoints.
 Run with .venv/bin/python validate_routing_network.py. Database reads only.
 """
 
@@ -771,6 +771,52 @@ def attach_reviewed_path_endpoint(point, way_id, edges, nodes, next_node, to_wgs
     return node,next_node-1
 
 
+def align_dodge_junction(ways, overrides, project):
+    """Use the reviewed common endpoint on the old extract without reversing Grant traffic."""
+    review = project['grant_junction']
+    anchor = review['anchor']
+    required = {review['anchor_way'], *(a['way'] for a in review['arms'])}
+    by_id = {w[0]: w for w in ways if w[0] in required}
+    if set(by_id) != required:
+        raise ValueError('Recheck missing Dodge approach')
+    if all(a['old_end'] not in by_id[a['way']][1] for a in review['arms']):
+        north, south = (by_id[a['way']][1] for a in review['arms'])
+        if north[0] != south[-1]:
+            raise ValueError('Recheck Dodge branch connection')
+        return
+    _, ids, _, geo, metric = by_id[review['anchor_way']]
+    if ids[-1] != anchor or math.dist(geo['coordinates'][-1], review['updated_location']) > .000012:
+        raise ValueError('Recheck Dodge median endpoint')
+    for arm in review['arms']:
+        way, old, neighbor = arm['way'], arm['old_end'], arm['neighbor']
+        _, nodes, tags, line, projected = by_id[way]
+        if old not in nodes:
+            raise ValueError('Partial Dodge alignment update')
+        idx = nodes.index(old)
+        if (idx not in (0, len(nodes)-1) or nodes[1 if idx == 0 else -2] != neighbor
+                or tags.get('oneway') != 'yes' or tags.get('name') != project['road_name']
+                or math.dist(projected['coordinates'][idx], metric['coordinates'][-1]) > 15):
+            raise ValueError(f'Recheck Dodge approach {way}')
+        obsolete = overrides.pop((arm['grant_way'], *sorted((old, anchor))))
+        current = overrides.pop((way, *sorted((old, neighbor))))
+        if not obsolete['is_junction'] or obsolete['id'] != project['project_id'] or current['id'] != project['project_id']:
+            raise ValueError('Recheck Dodge project limits')
+        overrides[way, *sorted((anchor, neighbor))] = current
+        nodes[idx] = anchor
+        line['coordinates'][idx] = geo['coordinates'][-1]
+        projected['coordinates'][idx] = metric['coordinates'][-1]
+
+
+def reopened_crosswalk(tags, nodes, review, way):
+    """An operational pedestrian signal permits walking only on the reviewed median."""
+    if (nodes != review['crosswalks'][str(way)] or tags.get('name') != review['street']
+            or tags.get('highway') != 'construction' or tags.get('construction') != review['reopened_from']
+            or any(k.split(':')[0] in ('access', 'bicycle', 'vehicle', 'oneway', 'barrier', 'proposed', 'foot')
+                   for k in tags)):
+        raise ValueError(f'Recheck reopened crossing {way}')
+    return {**{k: v for k, v in tags.items() if k != 'construction'}, 'highway': 'footway', 'footway': 'crossing'}
+
+
 def build(connection, raw_scope=SCOPE):
     regional = raw_scope == "tucson_loop"
     routing_scope = "tucson_loop" if regional else "tucson_city"
@@ -785,6 +831,8 @@ def build(connection, raw_scope=SCOPE):
     corridors = {}
     boulevard_bridge = set()
     walks = {}
+    reopened = {}
+    directional_arms = set()
     plaza = {}
     dodge = set()
     dodge_trail = None
@@ -940,6 +988,10 @@ def build(connection, raw_scope=SCOPE):
         bridge_source = next((r for r in agency if r['id'] == bridge_review['pag_id']
                               and r['facility_type'] == 'Bike Boulevard'), None)
         signals = {c['public']['source_id']: c for c in controls if c['layer'] == 'Push Button Crossings'}
+        for project in requirements['required_projects']:
+            if 'grant_junction' in project:
+                align_dodge_junction(ways, project_overrides, project)
+                directional_arms.update(a['way'] for a in project['grant_junction']['arms'])
         walk_masks = {}
         for review in requirements['boulevard_walk_links']:
             if 'pag_route' in review:
@@ -947,7 +999,14 @@ def build(connection, raw_scope=SCOPE):
                                and r['facility_type'] in ('Bike Boulevard', 'Enhanced Bike Route')), None)
                 if not source:
                     raise ValueError(f"Missing open PAG route for {review['name']}")
-                walk_masks[review['name']] = source['metric'].buffer(15)
+                mask = source['metric'].buffer(15)
+                if 'reopened_from' in review:
+                    control = signals.get(str(review['pag_crossing']))
+                    if not control or control['properties'].get('SignalType') != 'Hawk':
+                        raise ValueError(f"Missing HAWK at {review['name']}")
+                    mask = mask.intersection(control['metric'].buffer(15))
+                    reopened.update({int(w): review for w in review['crosswalks']})
+                walk_masks[review['name']] = mask
             else:
                 control = signals.get(str(review['pag_crossing']))
                 if not control or control['properties'].get('SignalType') != 'BikeHawk':
@@ -961,6 +1020,8 @@ def build(connection, raw_scope=SCOPE):
     next_synthetic_node=-1
     to_wgs=Transformer.from_crs(32612,4326,always_xy=True).transform
     for way_index, (identifier, ids, tags, geo, metric_geo) in enumerate(ways):
+        if identifier in reopened:
+            tags = reopened_crosswalk(tags, ids, reopened[identifier], identifier)
         kind = tags.get("highway")
         if kind not in ROADS | PATHS and kind!="trunk":
             excluded["way_type:" + str(kind)] += 1
@@ -1169,7 +1230,8 @@ def build(connection, raw_scope=SCOPE):
             partial_memberships=partial_boulevard_memberships(line,tags,candidates,matches) if state=='supported' and evidence['bicycle_candidate'] else []
             if project:
                 evidence={**evidence,'source':'project_override','reason':'completed_project_update','project_id':project['id']}
-            edge_orientations=([True,False] if project and not project['is_junction'] and not direction_review else orientations)
+            both_ways = project and not project['is_junction'] and not direction_review and identifier not in directional_arms
+            edge_orientations = [True, False] if both_ways else orientations
             # Retain physical edges with pending/blocked direction too, but do
             # not silently grant traversability when direction is unknown.
             for forward in edge_orientations or [True]:
@@ -1188,6 +1250,8 @@ def build(connection, raw_scope=SCOPE):
                 if walk:
                     edges[-1]['walk_crossing'] = crossing['name']
                     edges[-1]['walk_subtype'] = subtype
+                    if identifier in reopened:
+                        edges[-1]['reopened_crossing'] = crossing
                 if identifier in campus or identifier in spurs:
                     edges[-1]['reviewed_corridor'] = 'Shared-Use Path'
                 edges[-1]['project_override']=project

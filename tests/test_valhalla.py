@@ -37,6 +37,28 @@ class ValhallaTests(unittest.TestCase):
                 router.route({'locations': locations})
 
     @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_speedway_connections_across_grant(self):
+        cases = [
+            ('Palo Verde', (-110.91824, 32.236096), (-110.91835, 32.25412), 2.06),
+            ('Dodge', (-110.913988, 32.236276), (-110.9141788, 32.2728012), 4.14),
+        ]
+        for street, south, north, limit in cases:
+            for ends in [(south, north), (north, south)]:
+                with self.subTest(street=street, start=ends[0]):
+                    points = [dict(lon=x, lat=y) for x, y in ends]
+                    trip = router.route(dict(locations=points, preset='lowest'), port=8002)['trip']
+                    leg = trip['legs'][0]
+                    self.assertLess(leg['summary']['length'], limit)
+                    self.assertFalse(any('East Grant Road' in m['instruction'] for m in leg['maneuvers']))
+                    walks = [m for m in leg['maneuvers'] if m['travel_mode'] == 'pedestrian']
+                    if street == 'Palo Verde':
+                        self.assertEqual(len(walks), 1)
+                        self.assertIn('Walk bike · Palo Verde at Grant', walks[0]['instruction'])
+                    else:
+                        self.assertFalse(walks)
+                    self.assertTrue(all(abs(lon - south[0]) < .0006 for lon, lat in router.coordinates(leg['shape'])))
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
     def test_tucson_and_rillito(self):
         import preview_server
         for start, finish in [([-110.989, 32.225], [-110.827, 32.239]),

@@ -173,6 +173,16 @@
   },
   "boulevard_walk_links": [
     {
+      "name": "Palo Verde at Grant",
+      "street": "North Palo Verde Boulevard",
+      "pag_crossing": 31,
+      "pag_route": 388,
+      "reopened_from": "residential",
+      "crosswalks": {"1472174921": [7193505380, 7193505379]},
+      "source_url": "https://rtamobility.com/news/project-update-grant-road-34-all-lanes-to-open-alvernon-to-sparkman/",
+      "evidence": "RTA confirmed the pedestrian crossing operational on November 4, 2026. Walk at the HAWK between the Grant carriageways. No general through-traffic permission."
+    },
+    {
       "name": "Arcadia at 5th Street",
       "pag_crossing": 64,
       "approach_meters": 55,
@@ -488,6 +498,24 @@
     ]
   },
   "required_projects": [
+    {
+      "project_id": "0cf9e397-190c-5c2a-b6a7-1ac7a5783995",
+      "road_name": "North Dodge Boulevard",
+      "from": "East Speedway Boulevard",
+      "to": "North Alvernon Way",
+      "facility_type": "Bike Lane",
+      "grant_junction": {
+        "source_url": "https://www.openstreetmap.org/way/1593562742",
+        "evidence": "December 12, 2026 OSM revision joins both one-way Dodge arms at 14482563614. Its location is within one metre of the older median endpoint 13508393618. Replace the two offset turns along westbound Grant only on the old alignment.",
+        "anchor_way": 1472174917,
+        "anchor": 13508393618,
+        "updated_location": [-110.9140532, 32.2506835],
+        "arms": [
+          {"way": 1472174916, "old_end": 13924146297, "neighbor": 8067759243, "grant_way": 1472174915},
+          {"way": 1527976974, "old_end": 13924146299, "neighbor": 13924146300, "grant_way": 1472174913}
+        ]
+      }
+    },
     {
       "project_id": "210f10ba-470d-5d9c-b2d1-a5399029842b",
       "road_name": "6th Avenue",

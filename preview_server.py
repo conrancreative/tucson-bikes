@@ -120,7 +120,7 @@ def clip_map_to_city(data, boundary, scope_key="tucson_city"):
     return data
 
 
-def regional_osm_facilities():
+def regional_osm_facilities(projects):
     """Use the same vetted OSM-only sections as the published local graph."""
     root = Path.home()/'.local/share/tucson-bikes/osrm/tucson-loop-conflation'
     facilities = root/'osm_facilities.geojson'
@@ -129,7 +129,12 @@ def regional_osm_facilities():
     summary=json.loads((root/'conflation_summary.json').read_text())
     if summary['graph_version'] != (CACHE/'latest').read_text().strip():
         return []
-    return json.loads(facilities.read_text())['features']
+    data = json.loads(facilities.read_text())
+    for project in projects:
+        pid = project['properties']['source_id']
+        if project['_current'] and pid in data.get('project_geometry', {}):
+            project['geometry'] = data['project_geometry'][pid]
+    return data['features']
 
 
 def merge_reviewed_boulevards(routes, facilities):
@@ -297,7 +302,7 @@ def bike_route_data():
                     scope_key='tucson_loop'
                     # The older city catalog cannot substitute for regional PAG inventory.
                     inventory=None
-                    routes = merge_reviewed_boulevards(routes, regional_osm_facilities())
+                    routes = merge_reviewed_boulevards(routes, regional_osm_facilities(projects))
                     cursor.execute("select objectid,properties,st_asgeojson(geom)::json from osm_pag_conflation.loop_trails order by objectid")
                     loop_reviews=requirements.get('county_loop_source_reviews',{})
                     for identifier,properties,geometry in cursor:

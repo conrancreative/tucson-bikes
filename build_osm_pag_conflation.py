@@ -123,6 +123,23 @@ def refresh_conflation(connection, trails, config):
             execute_values(cursor, 'insert into osm_pag_conflation.required_project values %s',
                 [(p['project_id'],) for p in config['required_projects']])
             cursor.execute('select osm_pag_conflation.refresh(%s)', (SCOPE,))
+            for review in config['boulevard_walk_links']:
+                if 'reopened_from' not in review:
+                    continue
+                for way, nodes in review['crosswalks'].items():
+                    cursor.execute("""insert into osm_pag_conflation.segments
+                        (segment_id, source, source_id, name, street, facility, geom, osm_way_id,
+                         osm_segment, tag_overrides, disposition)
+                        select -osm_id, 'reviewed_crossing', osm_id::text, %s, tags->>'name',
+                               'Walk bike', st_transform(geom,32612), osm_id, 1,
+                               '{"highway":"footway","footway":"crossing","bicycle":"dismount","foot":"yes"}',
+                               'reviewed_crossing'
+                        from raw_osm_ways where scope_key=%s and osm_id=%s and node_ids=%s::bigint[]
+                        and tags->>'name'=%s and tags->>'highway'='construction' and tags->>'construction'=%s
+                        and not tags ?| array['access','vehicle','foot','bicycle','barrier','proposed','oneway']""",
+                        (review['name'], SCOPE, int(way), nodes, review['street'], review['reopened_from']))
+                    if cursor.rowcount != 1:
+                        raise ValueError(f'Recheck reopened crossing {way}')
             record_reviewed_boulevards(cursor, config)
             cursor.execute("select source,bucket,disposition,count(*),count(distinct source_id),sum(st_length(geom)) from osm_pag_conflation.segments group by 1,2,3 order by 1,2,3")
             print('PostGIS conflation counts (source, bucket, disposition, pieces, sections, metres):', *cursor.fetchall(), sep='\n', flush=True)
@@ -152,7 +169,7 @@ def record_reviewed_boulevards(cursor, config):
         """, rows, template='(%s::bigint,%s,%s::bigint[])', page_size=len(rows))
     cursor.execute("""update osm_pag_conflation.state set segment_fingerprint=md5(segment_fingerprint ||
         (select string_agg(source_id || ':' || osm_segment::text, ',' order by segment_id)
-         from osm_pag_conflation.segments where source='reviewed_corridor')) where scope_key=%s""", (SCOPE,))
+         from osm_pag_conflation.segments where source in ('reviewed_corridor','reviewed_crossing'))) where scope_key=%s""", (SCOPE,))
 
 
 def build_input_key(connection, source, cache):
@@ -213,6 +230,7 @@ def main():
         verify_open_sources(connection,graph)
         verify_reviewed_corridors(graph, config)
         verify_boulevard_segments(connection, graph)
+        verify_project_links(graph, config)
         CACHE.mkdir(parents=True,exist_ok=True)
         version='graph-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         graph_dir=CACHE/version
@@ -247,6 +265,27 @@ def verify_open_sources(connection, graph):
         sources.update((edge.get('corridor_inheritance') or {}).get('pag_evidence_ids', []))
         if excluded & sources:
             raise ValueError(f"Unavailable PAG source on {edge['id']}: {excluded & sources}")
+
+
+def verify_project_links(graph, config):
+    """Reject incomplete projects or missing dismount directions before publishing tiles."""
+    for review in config['boulevard_walk_links']:
+        if 'reopened_from' not in review:
+            continue
+        for way, (a, b) in review['crosswalks'].items():
+            directions = {(e['from'], e['to']) for e in graph['edges']
+                          if e['way_id'] == int(way) and e.get('walk_crossing')}
+            if directions != {(a, b), (b, a)}:
+                raise ValueError(f'Recheck reopened crossing {way}')
+    for project in config['required_projects']:
+        edges = [e for e in graph['edges'] if (e.get('project_override') or {}).get('id') == project['project_id']]
+        expected = {'Bike Lane': 'bike_lane', 'Separated Bike Lane': 'separated_bike_lane'}[project['facility_type']]
+        if not edges or any(e['category'] != expected for e in edges):
+            raise ValueError(f"Recheck {project['road_name']} project classification")
+        if 'grant_junction' in project:
+            lengths = {e['physical_id']: e['meters'] for e in edges}
+            if sum(lengths.values()) < 4000:
+                raise ValueError('Incomplete Speedway to Alvernon bike lane')
 
 
 def verify_reviewed_corridors(graph, config):
@@ -323,7 +362,18 @@ def write_osm_facilities(output, graph):
         features.append({'type':'Feature','id':'osm-'+edge['physical_id'],
             'geometry':{'type':'LineString','coordinates':[graph['nodes'][edge[k]]['coordinates'] for k in ('from','to')]},
             'properties':{'source':source,'source_id':str(edge['way_id']),'street':edge['name'],'facility_type':kind}})
-    (output/'osm_facilities.geojson').write_text(json.dumps({'type':'FeatureCollection','features':features},separators=(',',':')))
+    # Keep project UUIDs separate from the OSM feature collection's numeric way IDs.
+    project_geometry = {}
+    for project in config['required_projects']:
+        if 'grant_junction' not in project:
+            continue
+        pid = project['project_id']
+        lines = {e['physical_id']: [graph['nodes'][e[k]]['coordinates'] for k in ('from', 'to')]
+                 for e in graph['edges'] if (e.get('project_override') or {}).get('id') == pid}
+        if lines:
+            project_geometry[pid] = {'type': 'MultiLineString', 'coordinates': list(lines.values())}
+    data = {'type': 'FeatureCollection', 'features': features, 'project_geometry': project_geometry}
+    (output/'osm_facilities.geojson').write_text(json.dumps(data, separators=(',', ':')))
 
 
 def write_summary(connection, output, graph, area, build_key, version):

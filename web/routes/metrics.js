@@ -22,8 +22,6 @@ export async function reports(){
 const vector=(a,b)=>[(b[0]-a[0])*94200,(b[1]-a[1])*110900]
 export const meters=(a,b)=>Math.hypot(...vector(a,b))
 export function stress(p){
-  // The requested green project highlight is display-only. Keep the source facility intact.
-  if(p.source==='project_override'&&p.source_id==='0cf9e397-190c-5c2a-b6a7-1ac7a5783995')return 'path'
   if(p.source==='rillito_loop')return 'loop'
   if(p.source==='county_loop'&&['Shared-Use Path','Loop soft-surface trail'].includes(p.facility_type))return 'loop'
   if(['Shared-Use Path','Separated Bike Lane'].includes(p.facility_type))return 'path'

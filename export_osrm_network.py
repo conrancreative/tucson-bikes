@@ -27,6 +27,11 @@ from local_router import CACHE, ROOT, ENGINE_SHA256
 
 
 def curated_tags(raw, edge, bidirectional):
+    if edge.get('reopened_crossing'):
+        from validate_routing_network import reopened_crosswalk
+        if not edge.get('walk_crossing') or not bidirectional:
+            raise ValueError('Missing dismount directions on reopened crossing')
+        raw = reopened_crosswalk(raw, [edge['from'], edge['to']], edge['reopened_crossing'], edge['way_id'])
     exception = edge.get('pag_access_exception')
     if exception and (exception != pag_path_exception(raw) or not any(pag_path_proof(m) for m in edge['agency_facilities'])):
         raise ValueError('Missing PAG shared-use evidence for access exception')

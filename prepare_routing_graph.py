@@ -150,6 +150,8 @@ def prepare(connection, raw_scope="tucson_3mi"):
         elif edge.get('plaza_access') == 'drive':
             information['name'] = "St. Philip’s Plaza"
         if edge.get('walk_crossing'):
+            if edge.get('reopened_crossing'):
+                information['reopened_crossing'] = edge['reopened_crossing']
             information.update(walk_crossing=True, walk_subtype=edge['walk_subtype'],
                                name='Walk bike · ' + edge['walk_crossing'])
             information['warnings'].append('Dismount and walk across Euclid at the signal.'
