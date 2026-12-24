@@ -783,13 +783,16 @@ def build(connection, raw_scope=SCOPE):
     surface_connector_ids=set(requirements.get('pag_reviewed_surface_connectors',[]))
     on_street_connectors=requirements.get('pag_on_street_connectors',{})
     corridors = {}
-    walks = set()
+    boulevard_bridge = set()
+    walks = {}
     plaza = {}
     dodge = set()
     dodge_trail = None
     campus = set()
     spurs = set()
     if regional:
+        bridge_review = requirements['boulevard_bridge']
+        boulevard_bridge = set(bridge_review['ways'])
         for review in requirements['reviewed_corridors']:
             for way in review['ways']:
                 corridors[way] = review, None
@@ -805,8 +808,11 @@ def build(connection, raw_scope=SCOPE):
         campus = set(requirements['campus_bicycle_ways'])
         spurs = set(requirements['paved_loop_spurs'])
         hawk = requirements['euclid_hawk']
-        walks = {(int(way), a, b) for way, chain in hawk['crosswalks'].items()
-                 for a, b in zip(chain, chain[1:])}
+        for crossing in [dict(hawk, name='9th Street HAWK'), *requirements['boulevard_walk_links']]:
+            for key, subtype in [('crosswalks', 'crossing'), ('sidewalks', 'sidewalk'), ('footways', None)]:
+                for way, chain in crossing.get(key, {}).items():
+                    for a, b in zip(chain, chain[1:]):
+                        walks[int(way), a, b] = crossing, subtype
     completed_roads={way_id:review for review in requirements.get('completed_road_facilities',[])
                      for way_id in review['osm_way_ids']}
     with connection.cursor() as cursor:
@@ -931,6 +937,23 @@ def build(connection, raw_scope=SCOPE):
         if (not signal or signal['properties'].get('SignalType') != 'Hawk' or not route
                 or route['metric'].distance(signal['metric']) > 15):
             raise ValueError('Missing open 9th Street route or Euclid HAWK evidence')
+        bridge_source = next((r for r in agency if r['id'] == bridge_review['pag_id']
+                              and r['facility_type'] == 'Bike Boulevard'), None)
+        signals = {c['public']['source_id']: c for c in controls if c['layer'] == 'Push Button Crossings'}
+        walk_masks = {}
+        for review in requirements['boulevard_walk_links']:
+            if 'pag_route' in review:
+                source = next((r for r in agency if r['id'] == review['pag_route']
+                               and r['facility_type'] in ('Bike Boulevard', 'Enhanced Bike Route')), None)
+                if not source:
+                    raise ValueError(f"Missing open PAG route for {review['name']}")
+                walk_masks[review['name']] = source['metric'].buffer(15)
+            else:
+                control = signals.get(str(review['pag_crossing']))
+                if not control or control['properties'].get('SignalType') != 'BikeHawk':
+                    raise ValueError(f"Missing BikeHAWK at {review['name']}")
+                walk_masks[review['name']] = control['metric'].buffer(review.get('approach_meters', 40))
+        walk_masks['9th Street HAWK'] = signal['metric'].buffer(25)
     tree = STRtree([a["metric"] for a in agency])
     edges, nodes, excluded = [], {}, Counter()
     agency_used = set()
@@ -942,6 +965,9 @@ def build(connection, raw_scope=SCOPE):
         if kind not in ROADS | PATHS and kind!="trunk":
             excluded["way_type:" + str(kind)] += 1
             continue
+        review_chain = corridors.get(identifier, (None, None))[1]
+        if review_chain and not review_chain.issubset(zip(ids, ids[1:])):
+            raise ValueError(f'Recheck reviewed node chain on way {identifier}')
         points, metric_points = geo["coordinates"], metric_geo["coordinates"]
         if len(ids) != len(points) or len(ids) != len(metric_points):
             raise ValueError(f"Source node/geometry mismatch on OSM way {identifier}")
@@ -1049,11 +1075,22 @@ def build(connection, raw_scope=SCOPE):
                                     'edge_coverage':round(fraction,4),'distance_m':max(item[5] for item in group),
                                     'bearing_degrees':max(item[6] for item in group)})
             review, pairs = corridors.get(identifier, (None, None))
-            if pairs is not None and (a, b) not in pairs:
+            # Facility cuts introduce synthetic nodes inside a reviewed OSM segment.
+            original = int(index.split('.')[0])
+            if pairs is not None and (ids[original], ids[original + 1]) not in pairs:
                 review = None
             if review and (tags.get('name') != review['name'] or kind not in ROADS
+                           or (review.get('junction') and tags.get('junction') != review['junction'])
                            or (review['facility'] == 'Separated Bike Lane' and tags.get('cycleway:both') != 'track')):
                 raise ValueError(f'Recheck corridor way {identifier}')
+            if identifier in boulevard_bridge:
+                if (kind != 'footway' or tags.get('footway') != 'sidewalk' or tags.get('bicycle') != 'yes'
+                        or not bridge_source or not bridge_source['metric'].buffer(50).covers(line)):
+                    raise ValueError(f'Recheck Michigan bicycle bridge {identifier}')
+                review = {'facility': 'Bike Boulevard', 'corridor': 'Michigan Street bicycle bridge'}
+                if not any(m['objectid'] == bridge_review['pag_id'] for m in matches):
+                    matches.append({'objectid': bridge_review['pag_id'], 'facility_type': 'Bike Boulevard',
+                                    'method': 'reviewed_bicycle_bridge'})
             dodge_link = (identifier, a, b) in dodge
             if dodge_link:
                 if (kind != 'footway' or tags.get('footway') not in ('crossing','sidewalk')
@@ -1072,13 +1109,17 @@ def build(connection, raw_scope=SCOPE):
                         or any(tagged_nodes.get(n, {}).get('foot', 'yes') != 'yes' for n in (a, b))
                         or access_link == 'walk' and (matches or tags.get('footway') not in ('sidewalk', 'crossing'))):
                     raise ValueError(f'Recheck Campbell access on {identifier}')
-            walk = (identifier, a, b) in walks
-            if walk and (kind != 'footway' or tags.get('footway') != 'crossing'
-                         or 'bicycle' in tags or tags.get('foot', 'yes') != 'yes'
-                         or tags.get('access', 'yes') != 'yes' or tags.get('vehicle') or matches
-                         or not signal['metric'].buffer(25).covers(line)
-                         or any(tagged_nodes.get(n, {}).get('foot', 'yes') != 'yes' for n in (a, b))):
-                raise ValueError(f'Recheck Euclid crosswalk {identifier}')
+            walk = walks.get((identifier, a, b))
+            if walk:
+                crossing, subtype = walk
+                relation = crossing.get('osm_relation')
+                if (kind != 'footway' or tags.get('footway') != subtype or 'bicycle' in tags
+                        or tags.get('foot', 'yes') != 'yes' or tags.get('access', 'yes') != 'yes'
+                        or tags.get('vehicle') or matches
+                        or (relation and relation not in osm_routes[identifier])
+                        or not walk_masks[crossing['name']].covers(line)
+                        or any(tagged_nodes.get(n, {}).get('foot', 'yes') != 'yes' for n in (a, b))):
+                    raise ValueError(f'Recheck {crossing["name"]} walk link {identifier}')
             completed_road=completed_roads.get(identifier)
             if completed_road:
                 if (tags.get('name') not in completed_road['street_names'] or kind not in ROADS
@@ -1123,7 +1164,7 @@ def build(connection, raw_scope=SCOPE):
                 if state != 'supported':
                     raise ValueError(f'Blocked walking connection {identifier}: {reason}')
                 evidence = {'source': 'osm', 'bicycle_candidate': True, 'facility_types': [],
-                            'reason': 'walk_bike_at_hawk' if walk else 'walk_bike_at_campbell'}
+                            'reason': 'walk_bike_on_reviewed_link' if walk else 'walk_bike_at_campbell'}
                 reason = evidence['reason']
             partial_memberships=partial_boulevard_memberships(line,tags,candidates,matches) if state=='supported' and evidence['bicycle_candidate'] else []
             if project:
@@ -1143,8 +1184,10 @@ def build(connection, raw_scope=SCOPE):
                     edges[-1]['plaza_access'] = access_link
                 if review and not project:
                     edges[-1]['reviewed_corridor'] = review['facility']
+                    edges[-1]['reviewed_name'] = review.get('corridor') or tags.get('name') or 'Boulevard traffic circle'
                 if walk:
-                    edges[-1]['walk_crossing'] = True
+                    edges[-1]['walk_crossing'] = crossing['name']
+                    edges[-1]['walk_subtype'] = subtype
                 if identifier in campus or identifier in spurs:
                     edges[-1]['reviewed_corridor'] = 'Shared-Use Path'
                 edges[-1]['project_override']=project
@@ -1164,8 +1207,8 @@ def build(connection, raw_scope=SCOPE):
         if not plaza.keys() <= connected:
             raise ValueError(f'Recheck plaza access: {plaza.keys() - connected}')
         actual = {(e['way_id'], e['from'], e['to']) for e in edges if e.get('walk_crossing')}
-        if actual != walks | {(way, b, a) for way, a, b in walks}:
-            raise ValueError('Recheck Euclid HAWK crosswalk geometry and directions')
+        if actual != walks.keys() | {(way, b, a) for way, a, b in walks}:
+            raise ValueError('Recheck boulevard crosswalk geometry and directions')
     reviewed_paths=dict(requirements.get('pag_completed_paths',{}))
     if regional:
         for source_id,record in requirements.get('county_loop_completed_paths',{}).items():
@@ -1404,7 +1447,7 @@ def verify_bundle(bundle):
         assert edge["from"] in bundle["nodes"] and edge["to"] in bundle["nodes"]
         assert edge["from"] != edge["to"] and edge["meters"] > 0
         if edge["status"] == "supported":
-            assert edge["direction_resolved"] and edge["evidence"]["bicycle_candidate"]
+            assert edge["direction_resolved"] and edge["evidence"]["bicycle_candidate"], edge["id"]
     for transition in bundle["forbidden_transitions"] + bundle["controlled_movements"]:
         arriving, leaving = edges[transition["from_edge"]], edges[transition["to_edge"]]
         assert arriving["to"] == leaving["from"] == transition["via_node"]

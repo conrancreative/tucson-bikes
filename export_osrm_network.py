@@ -48,7 +48,11 @@ def curated_tags(raw, edge, bidirectional):
     elif category=='separated_bike_lane':tags['cycleway']='track'
     elif category=='bike_lane':tags['cycleway']='lane'
     elif category in ('bike_boulevard','enhanced_bike_route'):
-        tags.update(bicycle_road='yes',cycleway='shared_lane',lcn='yes')
+        if edge['highway'] == 'footway':
+            # Keep explicit sidewalk permission without implying a shared traffic lane.
+            tags['lcn'] = 'yes'
+        else:
+            tags.update(bicycle_road='yes',cycleway='shared_lane',lcn='yes')
     elif category=='signed_bike_route':
         if edge.get('shared_lane') or any(k.startswith('cycleway') and v=='shared_lane' for k,v in raw.items()):
             tags['cycleway']='shared_lane'
@@ -59,7 +63,9 @@ def curated_tags(raw, edge, bidirectional):
             raise ValueError('Expected Campbell pedestrian access')
         tags.update(highway='footway', bicycle='dismount', foot='yes')
     if edge.get('walk_crossing'):
-        if raw.get('footway') != 'crossing' or raw.get('highway') != 'footway' or 'bicycle' in raw:
+        subtype = edge.get('walk_subtype', 'crossing')
+        if (subtype not in ('crossing', 'sidewalk', None) or raw.get('footway') != subtype
+                or raw.get('highway') != 'footway' or 'bicycle' in raw):
             raise ValueError('Expected a reviewed pedestrian crossing')
         tags.update(highway='footway', bicycle='dismount', foot='yes')
     if exception:

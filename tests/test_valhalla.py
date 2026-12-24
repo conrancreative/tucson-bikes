@@ -74,6 +74,52 @@ class ValhallaTests(unittest.TestCase):
                     self.assertIn('access spur',str(leg['maneuvers']).lower())
 
     @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_sam_hughes_lowest_stress_uses_the_entire_jog(self):
+        points = [dict(lon=-110.943976, lat=32.223843), dict(lon=-110.931071, lat=32.226622)]
+        streets = ['East 9th Street', 'North Plumer Avenue', 'East 7th Street']
+        for direction in (1, -1):
+            with self.subTest(direction=direction):
+                result = router.route(dict(locations=points[::direction], preset='lowest'), port=8002)
+                leg = result['trip']['legs'][0]
+                self.assertEqual([m['street_names'][0] for m in leg['maneuvers'] if m.get('street_names')],
+                                 streets[::direction])
+                line = router.coordinates(leg['shape'])[::direction]
+                # Check both turns and the actual Tucson Boulevard crossing without via points.
+                for x, y in [(-110.939504, 32.224), (-110.939544, 32.226556), (-110.935315, 32.226586)]:
+                    self.assertTrue(any(abs(lon-x) < .00002 and abs(lat-y) < .00002 for lon, lat in line))
+                self.assertLess(leg['summary']['length'], 1.53)
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_boulevard_walk_links_keep_dismount_directions(self):
+        for name, a, b, limit in [
+            ('Swan', (-110.893124, 32.232571), (-110.89243, 32.232883), .12),
+            ('Valencia', (-110.973399, 32.133677), (-110.972854, 32.134201), .12),
+            # Stop at the west path entrance, before the offset Tucson Boulevard crossing.
+            ('Bantam', (-110.9357, 32.15483), (-110.935266, 32.155638), .16),
+            ('Lester', (-110.9458, 32.24374), (-110.94412, 32.24264), .32),
+        ]:
+            for endpoints in [(a, b), (b, a)]:
+                with self.subTest(crossing=name, start=endpoints[0]):
+                    locations = [dict(lon=x, lat=y) for x, y in endpoints]
+                    result = router.route(dict(locations=locations, preset='lowest'), port=8002)
+                    leg = result['trip']['legs'][0]
+                    self.assertLess(leg['summary']['length'], limit)
+                    self.assertTrue(any(m['travel_mode'] == 'pedestrian' and 'Walk bike' in m['instruction']
+                                        for m in leg['maneuvers']))
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
+    def test_arcadia_northbound_walks_at_fifth(self):
+        points = [dict(lon=-110.88817, lat=32.22844), dict(lon=-110.888298, lat=32.22964)]
+        for direction in (1, -1):
+            result = router.route(dict(locations=points[::direction], preset='lowest'), port=8002)
+            leg = result['trip']['legs'][0]
+            self.assertLess(leg['summary']['length'], .19)
+            walks = [m for m in leg['maneuvers'] if m['travel_mode'] == 'pedestrian']
+            self.assertEqual(bool(walks), direction == 1)
+            if walks:
+                self.assertIn('Walk bike · Arcadia', walks[0]['instruction'])
+
+    @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
     def test_reviewed_corridors_in_both_directions(self):
         # Check the default suggestion without through points or forced headings.
         for name, start, finish, max_km in [

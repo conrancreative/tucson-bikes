@@ -123,8 +123,36 @@ def refresh_conflation(connection, trails, config):
             execute_values(cursor, 'insert into osm_pag_conflation.required_project values %s',
                 [(p['project_id'],) for p in config['required_projects']])
             cursor.execute('select osm_pag_conflation.refresh(%s)', (SCOPE,))
+            record_reviewed_boulevards(cursor, config)
             cursor.execute("select source,bucket,disposition,count(*),count(distinct source_id),sum(st_length(geom)) from osm_pag_conflation.segments group by 1,2,3 order by 1,2,3")
             print('PostGIS conflation counts (source, bucket, disposition, pieces, sections, metres):', *cursor.fetchall(), sep='\n', flush=True)
+
+
+def record_reviewed_boulevards(cursor, config):
+    """Keep exact OSM reviews separate from the raw PAG matches and their distance tests."""
+    reviews = [r for r in config['reviewed_corridors'] if r['facility'] == 'Bike Boulevard']
+    reviews.append({'name': 'Michigan Street bicycle bridge', 'ways': config['boulevard_bridge']['ways']})
+    rows = [(way, r.get('corridor') or r['name'] or 'Boulevard traffic circle',
+             r.get('partial', {}).get(str(way))) for r in reviews
+            for way in [*r['ways'], *map(int, r.get('partial', {}))]]
+    execute_values(cursor, """
+        with reviews(way_id, corridor, chain) as (values %s)
+        insert into osm_pag_conflation.segments
+          (segment_id, source, source_id, name, street, facility, geom, osm_way_id,
+           osm_segment, tag_overrides, disposition)
+        select -row_number() over(order by w.osm_id, d.path), 'reviewed_corridor', w.osm_id::text,
+               r.corridor, w.tags->>'name', 'Bike Boulevard', d.geom, w.osm_id, d.path[1],
+               case when w.tags->>'highway'='footway' then '{"bicycle":"yes","lcn":"yes"}'::jsonb
+                    else osm_pag_conflation.bike_tags('Bike Boulevard') end, 'reviewed_corridor'
+        from reviews r join raw_osm_ways w on w.osm_id=r.way_id and w.scope_key='tucson_loop'
+        cross join lateral st_dumpsegments(st_transform(w.geom,32612)) d
+        where r.chain is null or exists (
+            select 1 from generate_subscripts(r.chain,1) i
+            where r.chain[i]=w.node_ids[d.path[1]] and r.chain[i+1]=w.node_ids[d.path[1]+1])
+        """, rows, template='(%s::bigint,%s,%s::bigint[])', page_size=len(rows))
+    cursor.execute("""update osm_pag_conflation.state set segment_fingerprint=md5(segment_fingerprint ||
+        (select string_agg(source_id || ':' || osm_segment::text, ',' order by segment_id)
+         from osm_pag_conflation.segments where source='reviewed_corridor')) where scope_key=%s""", (SCOPE,))
 
 
 def build_input_key(connection, source, cache):
@@ -184,6 +212,7 @@ def main():
         graph = prepare(connection,SCOPE)
         verify_open_sources(connection,graph)
         verify_reviewed_corridors(graph, config)
+        verify_boulevard_segments(connection, graph)
         CACHE.mkdir(parents=True,exist_ok=True)
         version='graph-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         graph_dir=CACHE/version
@@ -226,6 +255,7 @@ def verify_reviewed_corridors(graph, config):
                'Bike Route': 'signed_bike_route', 'Bike Lane': 'bike_lane', 'Shared-Use Path': 'shared_use_path'}
     expected = {way: review['facility'] for review in config['reviewed_corridors']
                 for way in [*review['ways'], *map(int, review.get('partial', {}))]}
+    expected.update({way: 'Bike Boulevard' for way in config.get('boulevard_bridge', {}).get('ways', [])})
     expected.update({way: 'Shared-Use Path' for way in
                      config['campus_bicycle_ways'] + config['paved_loop_spurs']})
     seen = set()
@@ -241,6 +271,27 @@ def verify_reviewed_corridors(graph, config):
         raise ValueError(f'Missing reviewed corridor ways: {sorted(missing)}')
 
 
+def verify_boulevard_segments(connection, graph):
+    """Require every reviewed segment, even if other parts of the way survived."""
+    with connection.cursor() as cursor:
+        cursor.execute("""select osm_way_id, osm_segment - 1, st_length(geom)
+                          from osm_pag_conflation.segments where source='reviewed_corridor'""")
+        expected = {(way, index): meters for way, index, meters in cursor}
+    seen = set()
+    for edge in graph['edges']:
+        if edge.get('reviewed_facility') != 'Bike Boulevard' or edge['physical_id'] in seen:
+            continue
+        seen.add(edge['physical_id'])
+        segment = int(edge['physical_id'].split(':')[1].split('.')[0])
+        key = edge['way_id'], segment
+        if key not in expected:
+            raise ValueError(f'Unexpected reviewed boulevard segment {key}')
+        expected[key] -= edge['meters']
+    missing = [key for key, meters in expected.items() if abs(meters) > .01]
+    if missing:
+        raise ValueError(f'Incomplete reviewed boulevard segments: {missing}')
+
+
 def write_osm_facilities(output, graph):
     """Display OSM fallback and reviewed links from the final routable graph."""
     kinds={'shared_use_path':'Shared-Use Path','separated_bike_lane':'Separated Bike Lane',
@@ -253,7 +304,9 @@ def write_osm_facilities(output, graph):
     for edge in graph['edges']:
         if edge['physical_id'] in seen:
             continue
-        if edge['source']!='osm' and not edge.get('reviewed_facility') and edge['way_id'] not in links:
+        # PAG centerlines can skip traffic circles, bridges and inherited junctions.
+        if (edge['source'] != 'osm' and edge['category'] != 'bike_boulevard'
+                and not edge.get('reviewed_facility') and edge['way_id'] not in links):
             continue
         on_loop = edge['way_id'] in loop_ways and edge['category'] == 'shared_use_path'
         kind = 'Shared-Use Path' if on_loop else kinds.get(edge['category'])
@@ -264,7 +317,7 @@ def write_osm_facilities(output, graph):
             kind='Shared lane (mixed traffic)'
         elif kind=='Bike Lane' and ((edge['speed_mph'] or 0)>=35 or edge['highway'] in ('primary','secondary','trunk')):
             kind='Bike lane on busy road'
-        source = 'reviewed_corridor' if edge.get('reviewed_facility') else 'osm'
+        source = 'reviewed_corridor' if edge.get('reviewed_facility') else edge['source']
         if on_loop:
             source = 'rillito_loop'
         features.append({'type':'Feature','id':'osm-'+edge['physical_id'],

@@ -140,7 +140,7 @@ def prepare(connection, raw_scope="tucson_3mi"):
                 # Named boulevard membership does not erase shared-lane warnings or cost.
                 if information['category'] == 'signed_bike_route' and information['shared_lane']:
                     information['category'] = 'bike_boulevard'
-                information['boulevard_corridors'] = [edge['tags']['name']]
+                information['boulevard_corridors'] = [edge['reviewed_name']]
             information['reviewed_facility'] = facility
         else:
             information = classify_edge(edge, model)
@@ -150,8 +150,11 @@ def prepare(connection, raw_scope="tucson_3mi"):
         elif edge.get('plaza_access') == 'drive':
             information['name'] = "St. Philip’s Plaza"
         if edge.get('walk_crossing'):
-            information.update(walk_crossing=True, name='Walk bike · 9th Street HAWK')
-            information['warnings'].append('Dismount and walk across Euclid at the signal.')
+            information.update(walk_crossing=True, walk_subtype=edge['walk_subtype'],
+                               name='Walk bike · ' + edge['walk_crossing'])
+            information['warnings'].append('Dismount and walk across Euclid at the signal.'
+                                           if edge['walk_crossing'] == '9th Street HAWK'
+                                           else 'Dismount and walk at ' + edge['walk_crossing'] + '.')
         if edge['reason'] in ('pag_shared_use_footway','agency_shared_use_crossing_over_osm_access_no'):
             information['pag_access_exception']=edge['reason']
             information['warnings'].append('Bicycle access inferred from PAG shared-use mapping. Check posted signs.')

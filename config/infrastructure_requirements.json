@@ -10,15 +10,122 @@
     {
       "name": "East 9th Street",
       "facility": "Bike Boulevard",
-      "ways": [1473995965, 411261723, 1550820050, 1550820049, 1550820046, 1550820047, 1435059520, 1550820045, 1550820051],
-      "partial": {"1435059518": [14105358439, 175349791, 7477543914, 175349794]},
-      "evidence": "PAG 427, 3rd Avenue to Park only. Retain Euclid right-turn restrictions."
+      "ways": [1055082683, 411261708, 1473995965, 411261723, 1550820050, 1550820049, 1550820046, 1550820047, 1435059520, 1550820045, 1550820051, 1435059518, 879502389, 879502390, 879502388, 16905508],
+      "corridor": "7th / Plumer / 9th Street Bike Boulevard",
+      "source_url": "https://maps-and-records.tucsonaz.gov/construction-plans/details/17007",
+      "evidence": "City U-2022-006 and OSM bicycle relation 20255386, 4th Avenue to Plumer. PAG 427, 8264 and 8261 are enhanced routes. Retain the Euclid HAWK and one-way approaches."
+    },
+    {
+      "name": "North Plumer Avenue",
+      "facility": "Bike Boulevard",
+      "ways": [1482327647],
+      "corridor": "7th / Plumer / 9th Street Bike Boulevard",
+      "evidence": "City U-2022-006 and OSM 20255386, 9th north to 7th only. PAG 3336 and 1920 stop at 8th."
+    },
+    {
+      "name": "East 7th Street",
+      "facility": "Bike Boulevard",
+      "ways": [16930564],
+      "corridor": "7th / Plumer / 9th Street Bike Boulevard",
+      "evidence": "City U-2022-006 and OSM 20255386, Plumer through Tucson Boulevard to the T at Treat. The next East 7th Street is disconnected."
+    },
+    {
+      "name": "East 5th Street",
+      "facility": "Bike Boulevard",
+      "ways": [16910586, 970797245, 772045353, 772045357],
+      "partial": {"1552433618": [8104080354, 9339390609, 9339390610, 175295367, 8573424528, 3388503700, 14116480648, 6261183348]},
+      "source_url": "https://maps-and-records.tucsonaz.gov/construction-plans/details/17007",
+      "evidence": "City U-2022-006, 6th Avenue to Euclid. PAG 7427 continues farther west as an enhanced route."
+    },
+    {
+      "name": "North 9th Avenue",
+      "facility": "Bike Boulevard",
+      "ways": [1169747966, 1001822910, 442480226, 1001810722],
+      "partial": {"178740187": [175388257, 7625571052, 175353979, 7786251062, 9851913615, 175388259, 6970913410, 175356766, 8284946597, 8284946596, 8284946610, 175292105, 8609780250, 8285250418, 175388260, 8285250434, 175293701, 7466460269, 175273513, 7028926249, 175388262, 6970913423, 6970913413, 9517239989, 9517239967, 8660984708, 5843253401, 5843253414]},
+      "source_url": "https://maps-and-records.tucsonaz.gov/construction-plans/details/17007",
+      "evidence": "City U-2022-006, southern street approach through 2nd and Adams to Grant. Keep the separate cycleway and campus access as mapped."
+    },
+    {
+      "name": "West 4th Street",
+      "facility": "Bike Boulevard",
+      "ways": [1001822912],
+      "evidence": "City U-2022-006, one-way traffic circle on 9th Avenue only."
+    },
+    {
+      "name": "West 2nd Street",
+      "facility": "Bike Boulevard",
+      "ways": [985357485],
+      "evidence": "City U-2022-006, 9th to 10th Avenue."
+    },
+    {
+      "name": "North 10th Avenue",
+      "facility": "Bike Boulevard",
+      "ways": [985357484, 885466348],
+      "partial": {"890527054": [175287569, 9356650233, 9356650235, 4394387144, 4394386960, 4394387132, 4394386971, 175287572]},
+      "evidence": "City U-2022-006, 2nd to Speedway and Drachman to Adams. The project skips PCC."
+    },
+    {
+      "name": "West Adams Street",
+      "facility": "Bike Boulevard",
+      "ways": [],
+      "partial": {"16927154": [175388257, 175287572]},
+      "evidence": "City U-2022-006, 9th to 10th Avenue."
+    },
+    {
+      "name": "North Castro Avenue",
+      "facility": "Bike Boulevard",
+      "ways": [893758101, 1459721211],
+      "partial": {"16913128": [175268077, 9286721874, 9286721871, 7148379945, 7786243095, 175416731, 175416733, 6950570527, 6950570526, 175416735]},
+      "evidence": "City U-2022-006, Grant to Blacklidge only."
+    },
+    {
+      "name": "West Blacklidge Drive",
+      "facility": "Bike Boulevard",
+      "ways": [1472447879],
+      "evidence": "City U-2022-006, Castro to Balboa (PAG 897). The larger Blacklidge project is separate."
+    },
+    {
+      "name": "North Balboa Avenue",
+      "facility": "Bike Boulevard",
+      "ways": [1472447877, 1472447878],
+      "evidence": "City U-2022-006, Blacklidge to Fort Lowell."
+    },
+    {
+      "name": null,
+      "facility": "Bike Boulevard",
+      "ways": [970797244, 442480204, 1534648600, 1534648586, 839503253],
+      "junction": "roundabout",
+      "evidence": "City U-2022-006 traffic circles on 5th and the 9th/10th jog, plus OSM 1023596 at Rosewood and Sahuara. Retain one-way travel."
+    },
+    {
+      "name": "South Treat Avenue",
+      "facility": "Bike Boulevard",
+      "ways": [672758582],
+      "evidence": "OSM Treat bicycle relation 1023625 crosses the short mapped bridge between boulevard sections."
+    },
+    {
+      "name": "South Liberty Avenue",
+      "facility": "Bike Boulevard",
+      "ways": [294936782],
+      "evidence": "OSM 17302032 and PAG 8153/8154 follow this residential bridge."
+    },
+    {
+      "name": "West 42nd Street",
+      "facility": "Bike Boulevard",
+      "ways": [884555551],
+      "evidence": "OSM Liberty bicycle boulevard 17302032, between Liberty and 10th, including the PAG 8184 turn."
+    },
+    {
+      "name": "North 6th Avenue",
+      "facility": "Bike Boulevard",
+      "ways": [410135606],
+      "evidence": "PAG 2319 and OSM 6136420 at Sahuaro. Preserve shared-lane warnings on this short jog."
     },
     {
       "name": "East University Boulevard",
       "facility": "Bike Boulevard",
-      "ways": [34689590, 448785787, 448785794, 448785796, 448785798, 915223291, 1371330427, 448783940, 448783944, 34689597, 237052100],
-      "evidence": "West University continuation between PAG 144 and 5647, including the campus entrance at 6974."
+      "ways": [668806816, 34689590, 448785787, 448785794, 448785796, 448785798, 915223291, 1371330427, 448783940, 448783944, 34689597, 237052100],
+      "evidence": "PAG 144 uses West University for the East University approach to 4th. Continue to PAG 5647, including the campus entrance at 6974."
     },
     {
       "name": "North Tucson Boulevard",
@@ -33,6 +140,11 @@
       "evidence": "OSM cycleway:both=track north of University only. PAG 7954–7959 south to 9th are shared markings."
     }
   ],
+  "boulevard_bridge": {
+    "pag_id": 8186,
+    "ways": [643175009, 825294779, 825294780],
+    "evidence": "Michigan Street to Lamar Avenue over I-19. Both approaches and the separated bridge sidewalk have explicit OSM bicycle=yes. Keep footway geometry and access."
+  },
   "campus_bicycle_ways": [16913084, 16913088, 529300886, 700341633],
   "paved_loop_spurs": [231404914],
   "reviewed_map_links": [924590883, 16900064, 50525553],
@@ -59,6 +171,53 @@
       "315421399": [3215364142, 3215364137, 3215364130, 3215364125]
     }
   },
+  "boulevard_walk_links": [
+    {
+      "name": "Arcadia at 5th Street",
+      "pag_crossing": 64,
+      "approach_meters": 55,
+      "sidewalks": {
+        "1554565490": [9561771540, 14142852618],
+        "1038147503": [14142852618, 9561771541, 14142852619],
+        "1554565491": [14142852619, 9561771542],
+        "1038147505": [9561771542, 9561771545]
+      },
+      "crosswalks": {
+        "1038147508": [9561771545, 9561771576, 9561771577, 9561771562],
+        "1038147509": [9561771562, 9561771579]
+      },
+      "evidence": "PAG 124 and BikeHAWK 64. From designated cycleway 1554565487, walk the west approach and signalized crossing to Arcadia. Keep the divided one-way streets and right turn onto 5th."
+    },
+    {
+      "name": "Bantam Road path entrance",
+      "pag_route": 8168,
+      "footways": {"670967865": [360730352, 6283273343]},
+      "evidence": "Walk the first nine metres from the end of Bantam to designated cycleway 670967866. Cross Tucson Boulevard on the mapped bicycle connection, away from the offset PAG line."
+    },
+    {
+      "name": "Lester Street to Ring Road",
+      "pag_route": 7456,
+      "footways": {"1498694702": [13724585305, 13724585304, 13724585303, 13724585302, 13724585301, 13724585300, 13724585310, 13724585277, 13724585299, 13724560179, 13724585298, 13724585297]},
+      "sidewalks": {"561989826": [13724585309, 13724585305]},
+      "crosswalks": {"1498694703": [13724585309, 13724585306, 13724585307]},
+      "evidence": "PAG enhanced route follows the pedestrian connection from Lester at Martin to the Ring Road crossing. Walk to either carriageway and respect the one-way streets."
+    },
+    {
+      "name": "3rd Street at Swan",
+      "pag_crossing": 55,
+      "osm_relation": 1023596,
+      "crosswalks": {"660645134": [6185334338, 9829134941, 6185334340, 6185334347, 9829134942, 6185334354]},
+      "evidence": "PAG BikeHAWK and OSM bicycle route between cycleways 410135612 and 1071109690. Walk the footway."
+    },
+    {
+      "name": "Liberty route at Valencia",
+      "pag_crossing": 133,
+      "osm_relation": 17302032,
+      "crosswalks": {"1117678347": [10222395516, 10222401022, 10222401021, 10222395506]},
+      "sidewalks": {"1257264149": [11688963183, 8994682791, 10222395516]},
+      "evidence": "PAG BikeHAWK and OSM Liberty relation between cycleways 1117678350 and 1117678340. Walk the short approach and crossing."
+    }
+  ],
   "euclid_hawk": {
     "pag_crossing": 69,
     "pag_route": 427,
@@ -69,6 +228,8 @@
     }
   },
   "pag_osm_street_aliases": {
+    "571": ["West Cactus Canyon Pass"],
+    "8056": ["North Bald Eagle Road"],
     "2": [
       "West Ajo Highway"
     ],
@@ -230,7 +391,9 @@
       "South 10th Avenue"
     ],
     "8140": [
-      "South 10th Avenue"
+      "South 10th Avenue",
+      "West 43rd Street",
+      "West 44th Street"
     ],
     "8194": [
       "Maclovio Barraza Parkway"

@@ -234,6 +234,62 @@ class ReviewedCrossingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 curated_tags({**raw, **change}, edge, True)
 
+    def test_boulevard_audit_requires_exact_osm_membership(self):
+        from audit_bike_boulevards import audit
+        edge = dict(physical_id='7:0', way_id=7, category='bike_boulevard', to=2)
+        edge['from'] = 1
+        graph = {'nodes': {1: {'metric': (500000, 3500000)}, 2: {'metric': (500100, 3500000)}},
+                 'edges': [edge, dict(edge, **{'from': 2, 'to': 1})]}
+        parallel = LineString([(500000, 3500003), (500100, 3500003)])
+        records = [('raw_pag_bikeways', '42', 'Street', 'Bike Boulevard', parallel),
+                   ('osm_relation', '11/8', 'Street', 'OSM', parallel)]
+        pag, osm = audit(graph, [], records)
+        self.assertEqual(pag[5:9], (100, 0, 0, 0))
+        self.assertEqual(osm[5:9], (100, 100, 100, 100))
+
+    def test_plumer_map_replaces_only_the_two_superseded_pag_lines(self):
+        from preview_server import merge_reviewed_boulevards
+        routes = [{'id': n} for n in (1920, 3336, 3338, 8261)]
+        reviewed = {'id': 'osm-1482327647:1', 'properties': {
+            'source': 'reviewed_corridor', 'source_id': '1482327647', 'facility_type': 'Bike Boulevard'}}
+        self.assertEqual(merge_reviewed_boulevards(routes, []), routes)
+        self.assertEqual(merge_reviewed_boulevards(routes, [reviewed]), routes[2:] + [reviewed])
+
+    def test_boulevard_guard_catches_one_missing_piece_on_a_split_way(self):
+        from build_osm_pag_conflation import verify_boulevard_segments
+        connection = MagicMock()
+        cursor = connection.cursor.return_value.__enter__.return_value
+        cursor.__iter__.return_value = [(7, 0, 30)]
+        edge = dict(way_id=7, physical_id='7:0.0', meters=10, reviewed_facility='Bike Boulevard')
+        other = dict(edge, physical_id='7:0.1', meters=20)
+        verify_boulevard_segments(connection, {'edges': [edge, edge, other]})
+        with self.assertRaisesRegex(ValueError, 'Incomplete'):
+            verify_boulevard_segments(connection, {'edges': [edge, edge]})
+
+    @unittest.skipUnless(os.getenv('RUN_CONFLATION_TESTS') == '1', 'Requires local regional export')
+    def test_sam_hughes_graph_map_and_pbf_match(self):
+        import csv
+        import json
+        from collections import Counter
+        root = Path.home()/'.local/share/tucson-bikes/osrm/tucson-loop-conflation'
+        expected = Counter({'879502388': 1, '16905508': 13, '1482327647': 9, '16930564': 12})
+        features = json.loads((root/'osm_facilities.geojson').read_text())['features']
+        mapped = Counter(f['properties']['source_id'] for f in features
+                         if f['properties']['facility_type'] == 'Bike Boulevard'
+                         and f['properties']['source_id'] in expected)
+        self.assertEqual(mapped, expected)
+        with (root/'bucket1_tag_overrides.csv').open() as stream:
+            ids = {int(row['export_way_id']): row['osm_way_id'] for row in csv.DictReader(stream)
+                   if row['osm_way_id'] in expected}
+        verified = Counter()
+        for way in osmium.FileProcessor(str(root/'network.osm.pbf'), osmium.osm.WAY):
+            if way.id in ids:
+                verified[ids[way.id]] += 1
+                self.assertEqual(way.tags.get('tucson:facility'), 'bike_boulevard')
+                self.assertEqual(way.tags.get('bicycle_road'), 'yes')
+                self.assertEqual(way.tags.get('oneway:bicycle'), 'no')
+        self.assertEqual(verified, expected)
+
     def test_corridor_guard_checks_partial_ways_and_missing_sources(self):
         from build_osm_pag_conflation import verify_reviewed_corridors
         config = {'reviewed_corridors': [{'ways': [], 'partial': {'7': [1, 2]},
@@ -259,8 +315,15 @@ class ReviewedCrossingTests(unittest.TestCase):
             facilities[int(props['source_id'])].add(props['facility_type'])
         requirements = json.loads(Path('config/infrastructure_requirements.json').read_text())
         for review in requirements['reviewed_corridors']:
-            for way in [*review['ways'], *map(int, review.get('partial', {}))]:
+            for way in review['ways']:
                 self.assertEqual(facilities[way], {review['facility']}, way)
+            for way, chain in review.get('partial', {}).items():
+                # A partial review must not erase a different class beyond the last node.
+                selected = [f['properties']['facility_type'] for f in features
+                            if f['properties']['source_id'] == way
+                            and f['properties']['source'] == 'reviewed_corridor']
+                self.assertEqual(selected, [review['facility']] * (len(chain) - 1), way)
+        self.assertEqual(facilities[16913128], {'Bike Boulevard', 'Shared lane (mixed traffic)'})
         self.assertEqual(facilities[924590883], {'Bike Boulevard'})
         for way in [16900064, 50525553, *requirements['campus_bicycle_ways'], *requirements['paved_loop_spurs']]:
             self.assertEqual(facilities[way], {'Shared-Use Path'}, way)

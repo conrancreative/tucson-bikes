@@ -132,6 +132,22 @@ def regional_osm_facilities():
     return json.loads(facilities.read_text())['features']
 
 
+def merge_reviewed_boulevards(routes, facilities):
+    """Replace offset PAG lines only when their reviewed centerlines are present."""
+    reviewed = {int(p['source_id']) for f in facilities for p in [f['properties']]
+                if p.get('source') == 'reviewed_corridor' and p['facility_type'] == 'Bike Boulevard'}
+    replacements = {
+        1920: {1482327647}, 3336: {1482327647},  # Plumer, 9th to 8th
+        8261: {1435059518, 879502389, 879502390, 879502388, 16905508},
+        8264: {1435059518},
+        427: {411261708, 1473995965, 411261723, 1550820050, 1550820045, 1435059518},
+        4359: {1001822910}, 4335: {442480226}, 3764: {1001810722},
+        2901: {985357484, 885466348}, 897: {1472447879},
+    }
+    covered = {identifier for identifier, ways in replacements.items() if ways <= reviewed}
+    return [f for f in routes if f['id'] not in covered] + facilities
+
+
 def bike_route_data():
     with psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=5) as connection:
         connection.set_session(readonly=True)
@@ -281,7 +297,7 @@ def bike_route_data():
                     scope_key='tucson_loop'
                     # The older city catalog cannot substitute for regional PAG inventory.
                     inventory=None
-                    routes.extend(regional_osm_facilities())
+                    routes = merge_reviewed_boulevards(routes, regional_osm_facilities())
                     cursor.execute("select objectid,properties,st_asgeojson(geom)::json from osm_pag_conflation.loop_trails order by objectid")
                     loop_reviews=requirements.get('county_loop_source_reviews',{})
                     for identifier,properties,geometry in cursor:
