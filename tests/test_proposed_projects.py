@@ -1,11 +1,14 @@
 import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 import osmium
+from shapely import LineString
 
-from build_osm_pag_conflation import preserve_residential_routes
+from audit_proposed_projects import aligned
+from build_osm_pag_conflation import verify_exported_facilities
 from export_osrm_network import curated_tags
 from export_proposed_projects import OUTPUT, city_projects, project
 from validate_routing_network import edge_status
@@ -38,18 +41,30 @@ class ProposedProjectsTests(unittest.TestCase):
             self.assertEqual(edge_status(dict(tags, proposed='cycleway'), []), edge_status(tags, []))
         self.assertEqual(edge_status(dict(highway='proposed', proposed='cycleway'), [])[0], 'blocked')
 
-    def test_review_keeps_current_stress_and_physical_markings(self):
-        edge = dict(id='a', category='enhanced_bike_route', highway='residential',
-                    name='East Copper Street', source='pag', agency_ids=[7453])
-        junction = dict(edge, id='b', agency_ids=[], junction_inheritance={'evidence_edges': ['a']})
-        other = dict(edge, id='c', agency_ids=[500])
-        preserve_residential_routes({'edges': [edge, junction, other]}, {'residential_route_reviews': {'7453': 'E COPPER ST'}})
-        self.assertNotIn('preserve_street_tags', other)
-        for part in (edge, junction):
-            tags = curated_tags({'highway': 'residential', 'proposed': 'cycleway', 'cycleway:right': 'lane'}, part, True)
-            self.assertEqual(tags['tucson:facility'], 'enhanced_bike_route')
-            self.assertEqual(tags['cycleway:right'], 'lane')
-            self.assertFalse({'bicycle_road', 'proposed', 'cycleway'} & tags.keys())
+    def test_proposals_preserve_all_current_facilities(self):
+        for category in ('bike_boulevard', 'enhanced_bike_route', 'signed_bike_route',
+                         'bike_lane', 'separated_bike_lane', 'shared_use_path'):
+            with self.subTest(category=category):
+                edge = dict(category=category, highway='residential', name='Example', source='pag')
+                raw = {'highway': 'residential'}
+                self.assertEqual(curated_tags(raw, edge, True),
+                                 curated_tags(dict(raw, proposed='cycleway'), edge, True))
+
+    def test_final_check_rejects_missing_routing_tags_even_when_category_survives(self):
+        graph = {'edges': [dict(physical_id='a', category='enhanced_bike_route')]}
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/'network.osm.pbf'
+            with osmium.SimpleWriter(path) as writer:
+                writer.add_way(osmium.osm.mutable.Way(id=1, nodes=[1, 2], tags={
+                    'highway': 'residential', 'tucson:facility': 'enhanced_bike_route'}))
+            with self.assertRaisesRegex(ValueError, 'Lost enhanced_bike_route'):
+                verify_exported_facilities(path, graph)
+
+    def test_alignment_excludes_crossings_and_end_contacts(self):
+        line = LineString([(0, 0), (10, 0)])
+        self.assertTrue(aligned(line, LineString([(15, 2), (5, 2)])))
+        self.assertFalse(aligned(line, LineString([(5, -10), (5, 10)])))
+        self.assertFalse(aligned(line, LineString([(10, 0), (20, 0)])))
 
     @unittest.skipUnless(os.getenv('RUN_CONFLATION_TESTS') == '1', 'Requires local PBF')
     def test_copper_and_flower_export(self):
@@ -58,9 +73,14 @@ class ProposedProjectsTests(unittest.TestCase):
         for way in osmium.FileProcessor(path, osmium.osm.WAY):
             name = way.tags.get('name')
             if name in ('East Copper Street', 'East Flower Street') and way.tags.get('highway') == 'residential':
-                seen.add(name)
                 self.assertNotEqual(way.tags.get('tucson:facility'), 'bike_boulevard')
-                self.assertNotEqual(way.tags.get('bicycle_road'), 'yes')
+                if way.tags.get('tucson:facility') == 'enhanced_bike_route':
+                    seen.add(name)
+                    self.assertEqual(way.tags.get('bicycle_road'), 'yes')
+                    self.assertEqual(way.tags.get('cycleway'), 'shared_lane')
+                    self.assertEqual(way.tags.get('lcn'), 'yes')
+                elif way.tags.get('tucson:facility') == 'signed_bike_route':
+                    self.assertEqual(way.tags.get('lcn'), 'yes')
         self.assertEqual(seen, {'East Copper Street', 'East Flower Street'})
 
     @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')

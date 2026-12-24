@@ -52,12 +52,7 @@ def curated_tags(raw, edge, bidirectional):
         if key=='cycleway' or key.startswith('cycleway:') or key in ('bicycle_road','cyclestreet','lcn','rcn'):
             tags.pop(key)
     # Keep physical ways truthful: a boulevard remains a street, not a cycleway.
-    if edge.get('preserve_street_tags'):
-        for key, value in raw.items():
-            if key in ('bicycle_road','cyclestreet','lcn','rcn','cycleway') or key.startswith('cycleway:'):
-                if not key.endswith(':oneway'):
-                    tags[key] = value
-    elif category=='shared_use_path':
+    if category=='shared_use_path':
         tags.update(highway='cycleway',foot='yes',bicycle='designated')
     elif category=='separated_bike_lane':tags['cycleway']='track'
     elif category=='bike_lane':tags['cycleway']='lane'

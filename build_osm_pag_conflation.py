@@ -10,6 +10,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import osmium
 import psycopg2
 import requests
 from dotenv import load_dotenv
@@ -111,9 +112,6 @@ def refresh_conflation(connection, trails, config):
             reviews = dict(config.get('pag_source_reviews', {}))
             cursor.execute("select objectid,payload->'properties' from raw_pag_bikeways")
             for identifier, properties in cursor:
-                street = config.get('residential_route_reviews', {}).get(str(identifier))
-                if street and (street != properties.get('STREET') or properties.get('BIKERTE_DS') != 'Residential Streets'):
-                    raise ValueError(f'Recheck residential PAG evidence {identifier}')
                 if agency_status(properties) != 'existing_source_record':
                     reviews[str(identifier)] = {'availability':'not_open'}
             aliases = config.get('pag_osm_street_aliases', {})
@@ -238,7 +236,6 @@ def main():
         if applied != reopenings.keys():
             raise ValueError(f'Construction decisions missing from graph: {reopenings.keys() - applied}')
         graph['metadata']['auto_reopened'] = sorted(applied)
-        preserve_residential_routes(graph, config)
         verify_open_sources(connection,graph)
         verify_reviewed_corridors(graph, config)
         verify_boulevard_segments(connection, graph)
@@ -253,6 +250,7 @@ def main():
         with TemporaryDirectory(dir=args.output.parent) as temporary:
             stage=Path(temporary)/'artifact'
             export(stage,source,True,graph_dir=graph_dir,merge_synthetic=True)
+            verify_exported_facilities(stage/'network.osm.pbf', graph)
             write_summary(connection,stage,graph,area,build_key,version)
             if args.output.exists():
                 backup=Path(temporary)/'previous'
@@ -267,18 +265,29 @@ def main():
         pointer.replace(CACHE/'latest')
 
 
-def preserve_residential_routes(graph, config):
-    """B-607 remains an enhanced route without assuming boulevard markings."""
-    reviewed = set(map(int, config.get('residential_route_reviews', {})))
-    evidence = set()
-    for edge in graph['edges']:
-        if edge['category'] == 'enhanced_bike_route' and reviewed.intersection(edge['agency_ids']):
-            edge['preserve_street_tags'] = True
-            evidence.add(edge['id'])
-    for edge in graph['edges']:
-        junction = edge.get('junction_inheritance') or {}
-        if edge['category'] == 'enhanced_bike_route' and evidence.intersection(junction.get('evidence_edges', [])):
-            edge['preserve_street_tags'] = True
+def verify_exported_facilities(path, graph):
+    """Check real Valhalla inputs against current facilities, independent of plans."""
+    # The exporter assigns one-based way IDs in sorted physical segment order.
+    physical = {e['physical_id']: e['category'] for e in graph['edges']}
+    expected = [None] + [physical[key] for key in sorted(physical)]
+    for way in osmium.FileProcessor(path, osmium.osm.WAY):
+        category = expected[way.id]
+        tags = way.tags
+        valid = category is not None and category == tags.get('tucson:facility')
+        if category in ('bike_boulevard', 'enhanced_bike_route'):
+            valid &= tags.get('lcn') == 'yes' and (tags.get('highway') == 'footway' or
+                      (tags.get('bicycle_road') == 'yes' and tags.get('cycleway') == 'shared_lane'))
+        elif category == 'signed_bike_route':
+            valid &= tags.get('lcn') == 'yes' or tags.get('cycleway') == 'shared_lane'
+        elif category in ('bike_lane', 'separated_bike_lane'):
+            valid &= tags.get('cycleway') == ('lane' if category == 'bike_lane' else 'track')
+        elif category == 'shared_use_path':
+            valid &= tags.get('highway') == 'cycleway' and tags.get('bicycle') == 'designated'
+        if not valid:
+            raise ValueError(f'Lost {category} routing evidence on exported way {way.id}')
+        expected[way.id] = None
+    if any(expected):
+        raise ValueError('Missing physical segments in routing export')
 
 
 def verify_open_sources(connection, graph):

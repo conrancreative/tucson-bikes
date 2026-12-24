@@ -61,18 +61,19 @@ class ValhallaTests(unittest.TestCase):
     @unittest.skipUnless(os.getenv('RUN_VALHALLA_TESTS') == '1', 'Requires local Valhalla')
     def test_tucson_and_rillito(self):
         import preview_server
-        # The first trip lost a 21.934 km detour that depended on false Flower
-        # boulevard tags. Keep testing distinct alternatives in town and on the Loop.
-        for start, finish, minimum in [
-            ([-110.989, 32.225], [-110.827, 32.239], 1),
-            ([-110.989, 32.225], [-110.855, 32.239], 2),
-            ([-110.9928185, 32.2926926], [-110.9059105, 32.2745025], 2),
+        for start, finish in [
+            ([-110.989, 32.225], [-110.827, 32.239]),
+            ([-110.827, 32.239], [-110.989, 32.225]),
+            ([-110.989, 32.225], [-110.855, 32.239]),
+            ([-110.9928185, 32.2926926], [-110.9059105, 32.2745025]),
         ]:
             data = preview_server._calculate_route_data(dict(start=start, finish=finish))
             self.assertEqual(data['engine'], 'valhalla')
             routes = data['routes']
-            self.assertTrue(minimum <= len(routes) <= 3)
-            if minimum == 1:
+            self.assertIn(len(routes), (2, 3))
+            if [-110.827, 32.239] in (start, finish):
+                self.assertTrue(any('East Flower Street' in step.get('street_names', [])
+                                    for r in routes[1:] for step in r['maneuvers']))
                 self.assertLess(routes[0]['distance_meters'], 18000)
                 self.assertIn('East 3rd Street', routes[0]['via'])
             self.assertEqual(len({json.dumps([f['geometry'] for f in r['geojson']['features']])
