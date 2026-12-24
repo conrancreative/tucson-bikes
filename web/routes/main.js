@@ -1,4 +1,4 @@
-import {createIcons,MessageSquareText,MapPin,ArrowUpDown,Layers,LocateFixed,Plus,Minus,ChevronDown,Route,Navigation,X} from 'lucide'
+import {createIcons,MessageSquareText,MapPin,ArrowUpDown,Layers,LocateFixed,Plus,Minus,ChevronDown,ArrowLeft,ChevronRight,Route,Navigation,X} from 'lucide'
 import polyline from '@mapbox/polyline'
 import {tucsonMap,LngLatBounds} from '../shared/map.js'
 import {gain,breakdown} from './metrics.js'
@@ -6,9 +6,12 @@ import {layers,collection} from './layers.js'
 import {search} from './search.js'
 import {rideMode} from './ride.js'
 import {sheetControls} from './sheet.js'
+import catalog from '../data/chill-routes.json'
+import compiled from '../data/chill-routes-compiled.json'
+import {assembleRide,routeLegs} from './chill-routes.mjs'
 import './sonoran.css'
 
-createIcons({icons:{MessageSquareText,MapPin,ArrowUpDown,Layers,LocateFixed,Plus,Minus,ChevronDown,Route,Navigation,X}})
+createIcons({icons:{MessageSquareText,MapPin,ArrowUpDown,Layers,LocateFixed,Plus,Minus,ChevronDown,ArrowLeft,ChevronRight,Route,Navigation,X}})
 const el=id=>document.getElementById(id)
 const map=tucsonMap('map')
 const ready=map.once('load')
@@ -39,11 +42,12 @@ function syncFindRoutes(confirmed){
   go.setAttribute('aria-disabled',String(!confirmed))
 }
 go.addEventListener('click',event=>{
-  if(hasDestination())return
+  if(curated||hasDestination())return
   event.preventDefault()
   promptForDestination()
 })
 const presets=Array.from(document.querySelectorAll('#prefs [data-mode]'))
+let curated=false
 let routes=[],selected=0,token,preset='lowest',request
 const snap=sheetControls(el('sheet'),el('handle'))
 function collapseSidebar(collapsed){
@@ -86,6 +90,12 @@ function draw(){
   routeCrossings(active?.geometry)
 }
 function reset(){
+  curated=false
+  el('sidebar').classList.remove('curated')
+  el('chill-list').hidden=true
+  el('chill-back').hidden=true
+  el('chill-open').hidden=false
+  go.hidden=false
   request?.abort()
   closePopup()
   routes=[]
@@ -96,6 +106,7 @@ function reset(){
   syncFindRoutes(hasDestination())
   hideDestinationHelper()
   el('heading').textContent='Plan a ride'
+  el('body').scrollTop=0
   el('example').hidden=false
   notify()
   summary()
@@ -124,7 +135,7 @@ function select(i){
   clearPreview()
   selected=i
   Array.from(results.querySelectorAll('button')).forEach((button,j)=>button.setAttribute('aria-current',i===j))
-  el('heading').textContent=routes.length>1?'Ride '+(i+1)+' of '+routes.length:'1 ride'
+  el('heading').textContent=curated?routes[i].name:routes.length>1?'Ride '+(i+1)+' of '+routes.length:'1 ride'
   results.querySelector('.directions summary').textContent='Turn-by-turn directions ('+routes[i].steps.length+' steps)'
   results.querySelector('ol').replaceChildren(...routes[i].steps.map(s=>{
     const li=document.createElement('li')
@@ -154,12 +165,75 @@ map.on('click',event=>{
   if(project){inspect(project,event.lngLat);return}
   const bikeway=hit(['loop','path','boulevard','lane','traffic','chill'])[0]
   if(bikeway){inspect(bikeway,event.lngLat);return}
+  if(curated&&!routes.length){snap('half');return}
   if(routes.length){
     if(innerWidth<768)snap('peek')
     return
   }
   preview(event.lngLat.toArray())
 })
+const list=el('chill-list')
+for(const ride of catalog){
+  const button=document.createElement('button')
+  button.innerHTML='<small></small><strong></strong><span></span>'
+  button.querySelector('small').textContent=ride.neighborhood+' · '+ride.difficulty
+  button.querySelector('strong').textContent=ride.name
+  button.querySelector('span').textContent=ride.summary
+  button.onclick=()=>openRide(ride)
+  list.append(button)
+}
+
+function browse(){
+  clearPreview()
+  reset()
+  curated=true
+  el('sidebar').classList.add('curated')
+  el('chill-open').hidden=true
+  el('chill-back').hidden=false
+  el('chill-back').querySelector('span').textContent='Plan a ride'
+  el('heading').textContent=el('summary-time').textContent='Chill Routes'
+  go.hidden=true
+  list.hidden=false
+  snap('half')
+  list.firstElementChild.focus({preventScroll:true})
+}
+el('chill-open').onclick=browse
+el('chill-back').onclick=()=>{
+  if(list.hidden)browse()
+  else{
+    reset()
+    if(hasDestination())snap('half')
+    el('chill-open').focus()
+  }
+}
+
+async function openRide(ride){
+  list.hidden=true
+  el('chill-back').querySelector('span').textContent='Chill Routes'
+  el('chill-back').focus({preventScroll:true})
+  el('summary-time').textContent='Loading ride…'
+  request=new AbortController()
+  const {signal}=request
+  try{
+    const cached=compiled.find(c=>c.id===ride.id&&JSON.stringify(c.waypoints)===JSON.stringify(ride.waypoints))
+    const legs=cached?.legs??await routeLegs(ride.waypoints,'/route',{},signal)
+    if(signal.aborted)return
+    routes=[assembleRide(ride,legs)]
+    go.hidden=false
+    syncFindRoutes(true)
+    render()
+    const notes=document.createElement('p')
+    notes.className='chill-notes'
+    notes.textContent=ride.difficulty+' · '+ride.summary
+    results.prepend(notes)
+    drawn.then(draw)
+  }catch{
+    if(signal.aborted)return
+    browse()
+    notify('Couldn’t load this ride. Try again or pick another route.')
+  }
+}
+
 function render(){
   el('example').hidden=true
   go.textContent='GO'
@@ -223,15 +297,21 @@ for(const b of presets){
 }
 el('trip').onsubmit=async e=>{
   e.preventDefault()
+  if(curated){
+    if(routes.length)startRide(routes[selected])
+    return
+  }
   if(!hasDestination()){promptForDestination();return}
   if(routes.length)return startRide(routes[selected])
   snap('half')
   notify()
+  el('chill-open').disabled=true
   go.disabled=true
   go.textContent='Finding routes…'
   let signal
   try{
     const points=await getPoints()
+    if(curated)return
     snap('half')
     go.disabled=true
     go.textContent='Finding routes…'
@@ -257,10 +337,13 @@ el('trip').onsubmit=async e=>{
     render()
     drawn.then(draw)
   }catch(error){
-    if(signal?.aborted)return
+    if(curated||signal?.aborted)return
     reset()
     notify(error instanceof SyntaxError||error instanceof TypeError?'Couldn’t find routes right now. Try again in a bit.':error.message)
-  }finally{if(!signal?.aborted)syncFindRoutes(hasDestination())}
+  }finally{
+    el('chill-open').disabled=false
+    if(!curated&&!signal?.aborted)syncFindRoutes(hasDestination())
+  }
 }
 initProductFeedback(()=>token?{token,routes,selected}:null)
 if(new URLSearchParams(location.search).get('plan')==='hop-shop')el('example').click()

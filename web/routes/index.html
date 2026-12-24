@@ -32,6 +32,7 @@
 <button id="open-feedback" class="ml-auto" aria-label="Give feedback" title="Give feedback"><i data-lucide="message-square-text"></i></button>
 <button id="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
 </header>
+<button id="chill-back" hidden><i data-lucide="arrow-left"></i><span>Plan a ride</span></button>
 <div id="search-entry">
 <form id="trip" autocomplete="off">
 <div class="fields">
@@ -48,7 +49,9 @@
 <aside id="sheet" class="card" data-detent="peek">
 <button id="handle" aria-expanded="false" aria-controls="body"><span class="grabber"></span><span class="sr-only" id="heading">Plan a ride</span></button>
 <div id="sheet-summary"><div id="ride-summary"><strong id="summary-time">Plan a ride</strong><p id="brand-tagline">Stress-free bike routes in Tucson.</p><div id="summary-badges" hidden><span id="low-stress"></span></div></div><button id="go" class="cta" form="trip" aria-disabled="true">Find routes</button></div>
+<button id="chill-open" aria-controls="chill-list"><i data-lucide="route"></i>Chill Routes<i data-lucide="chevron-right"></i></button>
 <div id="body">
+<div id="chill-list" hidden></div>
 <div id="prefs" class="flex" aria-label="Riding preference">
 <button data-mode="lowest" aria-pressed="true" disabled>Lowest Stress</button><button data-mode="balanced" disabled>Balanced</button><button data-mode="fastest" disabled>Fastest</button>
 </div>

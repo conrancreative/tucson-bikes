@@ -6,7 +6,8 @@
   "scripts": {
     "validate:pois": "node scripts/validate-pois.mjs",
     "validate:chill": "node scripts/validate-chill.mjs",
-    "build": "npm run validate:pois && npm run validate:chill && vite build",
+    "validate:chill-routes": "node scripts/validate-chill-routes.mjs",
+    "build": "npm run validate:pois && npm run validate:chill && npm run validate:chill-routes && vite build",
     "dev": "vite --host 127.0.0.1 --open /routes/",
     "preview": "vite preview --host 127.0.0.1",
     "serve": "npm run preview",

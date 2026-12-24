@@ -1,0 +1,36 @@
+[
+  {
+    "id": "market-to-himmel",
+    "name": "Time Market to Himmel Park",
+    "neighborhood": "West University · Sam Hughes",
+    "summary": "Start at Time Market and cross the University of Arizona Main Mall on the way to Himmel Park.",
+    "difficulty": "Easy",
+    "waypoints": [
+      [32.231457, -110.964312],
+      [32.231893, -110.952567],
+      [32.233652, -110.934032]
+    ]
+  },
+  {
+    "id": "sweetwater-wetlands",
+    "name": "Ride to Sweetwater Wetlands",
+    "neighborhood": "Santa Cruz River · The Loop",
+    "summary": "Start at Santa Cruz River Park and follow The Loop north. Bring binoculars for a birding stop at Sweetwater Wetlands.",
+    "difficulty": "Easy",
+    "waypoints": [
+      [32.241463, -110.989685],
+      [32.278526, -111.025811]
+    ]
+  },
+  {
+    "id": "rillito-to-hop-shop",
+    "name": "Rillito to Hop Shop",
+    "neighborhood": "Rillito River · Dodge",
+    "summary": "Pick up the river path at St. Philip’s Plaza. Leave the path at Dodge for the last stretch to Tucson Hop Shop.",
+    "difficulty": "Easy",
+    "waypoints": [
+      [32.285019, -110.943122],
+      [32.265895, -110.913547]
+    ]
+  }
+]
